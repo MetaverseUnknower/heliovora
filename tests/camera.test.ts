@@ -36,3 +36,29 @@ describe('chase camera', () => {
     expect(c.pos.y).toBeLessThanOrEqual(ARENA.ceilY + 10)
   })
 })
+
+describe('the camera swings round the ship, never through it (seen: on a flip it passed through the hull)', () => {
+  it('keeps at least 10 m from the ship all through a 180° flip in a second', () => {
+    let c = chaseCam(null, pose(), CRUISE, 1 / 60)
+    for (let t = 0; t < 1; t += 1 / 60) c = chaseCam(c, pose(), CRUISE, 1 / 60)
+    for (let t = 0; t <= 2.5; t += 1 / 60) {
+      const yaw = Math.min(180, (t / 1) * 180) // the flip: nose round in a second, then hold
+      c = chaseCam(c, pose({ yaw }), CRUISE, 1 / 60)
+      expect(Math.hypot(c.pos.x - C.x, c.pos.y - C.y, c.pos.z - (C.z - 50))).toBeGreaterThan(10)
+    }
+    // and it settles behind the new heading (yaw 180: behind is +z)
+    expect(c.pos.z - (C.z - 50)).toBeGreaterThan(BACK - 1)
+  })
+})
+
+describe('flying backward (after a flip, or reversing)', () => {
+  it('keeps at least 12 m from a ship drifting tail-first toward it at boost speed', () => {
+    let c: ReturnType<typeof chaseCam> | null = null
+    for (let t = 0; t <= 3; t += 1 / 60) {
+      // nose south (yaw 180), moving north at 60 m/s: tail-first, toward where the camera sits
+      const p = pose({ yaw: 180, z: C.z - 50 + 60 * t })
+      c = chaseCam(c, p, 60, 1 / 60)
+      expect(Math.hypot(c.pos.x - p.x, c.pos.y - p.y, c.pos.z - p.z)).toBeGreaterThan(12)
+    }
+  })
+})
