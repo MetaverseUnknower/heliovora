@@ -76,11 +76,13 @@ describe('a solo run (playtest: "not realistically defeatable within 5 minutes")
   // aim: the share of the rift's open time this pilot lands a shot. The bot never has to fly into position or find the
   // rift in the dark; a person playing well lands about a quarter of the open time.
   for (const seed of [1, 2, 3, 4, 5])
-    it(`a person flying well wins in 2–4 minutes (seed ${seed})`, () => {
+    // calibrated against real play (Nov 28): with 380 m guns and 6DOF, real solo wins ran ~0.6× this pilot's time
+    // (1:36-2:07 when it took 2:30-3:00), so 3-5 minutes here is about 2:30-3:00 for a person
+    it(`a person flying well wins in 3–5 minutes of sim time (seed ${seed})`, () => {
       const r = simulate(seed, { dodge: 0.6, aim: 0.25, flareHit: 0.35 })
       expect(r.phase).toBe('won')
-      expect(r.s).toBeGreaterThanOrEqual(120)
-      expect(r.s).toBeLessThanOrEqual(240)
+      expect(r.s).toBeGreaterThanOrEqual(180)
+      expect(r.s).toBeLessThanOrEqual(300)
     })
   for (const seed of [1, 2, 3])
     it(`a sharp pilot wins faster, but not in under a minute (seed ${seed})`, () => {

@@ -32,7 +32,7 @@ export const GRAV_INHALE_CAP = 22 // while it inhales (×3): still under THRUST 
 // ---- the boss
 // playtest (Nov 28, "not realistically defeatable within 5 minutes"): was 320 and 3000 ms. The sim's person-like pilot
 // (lands a shot a quarter of the open time) now wins solo in ~3 min, a sharp one in ~1 min (tests/sim.test.ts)
-export const BOSS_HP_PER_FIGHTER = 120
+export const BOSS_HP_PER_FIGHTER = 180 // playtest (Nov 28, real solo wins in 1:36, 1:44, 2:07 with 380 m guns and 6DOF): was 120
 export const HIT_DMG = 1
 export const CLOSED_DMG = 0.05 // fraction of HIT_DMG for a shot that isn't into the open core
 export const FIRST_MS = 2500
