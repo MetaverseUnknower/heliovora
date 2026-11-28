@@ -9,7 +9,7 @@
     "deploy": "sdk-commands deploy --target-content https://worlds-content-server.decentraland.org",
     "test": "vitest run",
     "sounds": "bash tools/make-sounds.sh",
-    "server-logs": "sdk-commands sdk-server-logs",
+    "server-logs": "sdk-commands scene-insights tail",
     "models": "bash tools/blender/build_all.sh"
   },
   "engines": {
@@ -22,8 +22,8 @@
     "trailingComma": "none"
   },
   "devDependencies": {
-    "@dcl/js-runtime": "7.30.2-37807847179.commit-24c42ea",
-    "@dcl/sdk": "7.30.2-37807847179.commit-24c42ea",
+    "@dcl/js-runtime": "7.34.1-45870774320.commit-456d0c1",
+    "@dcl/sdk": "7.34.1-45870774320.commit-456d0c1",
     "vitest": "3.2.7"
   },
   "license": "MIT"

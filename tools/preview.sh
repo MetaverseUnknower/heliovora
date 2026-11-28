@@ -5,7 +5,8 @@
 set -u
 PORT="${PORT:-8002}"
 cd "$(dirname "$0")/.."
-SERVER_PKG='@dcl-regenesislabs/bevy-headless-server@0.1.0-36033403774.commit-19347eb'
+# the server version the installed SDK expects
+SERVER_PKG="@dcl-regenesislabs/bevy-headless-server@$(grep -o "BEVY_VERSION = '[^']*'" node_modules/@dcl/sdk-commands/dist/commands/start/multiplayer-server.js | cut -d"'" -f2)"
 
 npx sdk-commands start --port "$PORT" --no-client --no-server &
 PREVIEW=$!
