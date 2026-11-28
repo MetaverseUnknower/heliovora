@@ -58,6 +58,17 @@ export function setupStarView() {
     return tendrils[i]
   }
 
+  const streaks: { e: Entity; dir: Vec3; t0: number }[] = []
+  for (let i = 0; i < 36; i++) {
+    const e = engine.addEntity()
+    Transform.create(e, { scale: Vector3.Zero() })
+    MeshRenderer.setCylinder(e, 0.15, 0.4)
+    Material.setPbrMaterial(e, { albedoColor: Color4.create(0.85, 0.6, 1, 0.6), emissiveColor: Color3.create(0.8, 0.5, 1), emissiveIntensity: 4, transparencyMode: 2, castShadows: false })
+    const a = i * 2.39996
+    const y = 1 - (2 * (i + 0.5)) / 36
+    const r = Math.sqrt(1 - y * y)
+    streaks.push({ e, dir: { x: Math.cos(a) * r, y, z: Math.sin(a) * r }, t0: (i * 0.137) % 1 })
+  }
   let faceDir = Vector3.Forward()
   let shownCrust = 'star_shell'
   const shaftEs: Entity[] = []
@@ -169,6 +180,20 @@ export function setupStarView() {
       transparencyMode: 2,
       castShadows: false
     })
+
+    // while it inhales, streaks of light rush in from the dark toward it
+    for (const st of streaks) {
+      const t = Transform.getMutable(st.e)
+      if (!inhaling || dead) {
+        t.scale = Vector3.Zero()
+        continue
+      }
+      const u = (now / 1200 + st.t0) % 1
+      const far = ARENA.coronaR + (ARENA.radius * 0.8 - ARENA.coronaR) * (1 - u * u)
+      t.position = V(add(C, scale(st.dir, far)))
+      t.rotation = Quaternion.fromToRotation(up, V(st.dir))
+      t.scale = Vector3.create(1, 10 + 25 * u, 1)
+    }
 
     // tendrils: reaching for where their target will be during a wind-up; holding on during a grab
     let n = 0

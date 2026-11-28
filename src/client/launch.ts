@@ -3,6 +3,7 @@
 // dropping out of the bay, then the V with the dark star ahead. Then control hands over in formation. Shot down, you
 // relaunch from the bay mouth. Won or lost, a card says so; then everyone is back on the deck.
 import { engine } from '@dcl/sdk/ecs'
+import { getPlayer } from '@dcl/sdk/players'
 import { ARENA } from '../shared/arena'
 import { BAY, formationSlot, HANGAR, HANGAR_SPOTS, launchPath, LEAD, SPAWN } from '../shared/formation'
 import { forward } from '../shared/flight'
@@ -22,13 +23,18 @@ const models: FighterModel[] = []
 let watching = false
 let parkedAt = 0
 
+const nameOf = (a: string) => getPlayer({ userId: a })?.name || a.slice(0, 6)
 const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`
 
 export function setupLaunch() {
   onEvent((e: RunEvent) => {
     if (e.kind === 'won') {
       const rv = runView()
-      hudState.card = `THE STAR BURNS AGAIN\n\nThe hollow is burned out, and the garden world has its light back.\n\nTime ${rv ? fmt(serverNow() - rv.startedAt) : ''}`
+      const crew = fighterViews()
+        .filter((f) => f && f.pilot)
+        .map((f) => (f.copilot ? `${nameOf(f.pilot)} & ${nameOf(f.copilot)}` : nameOf(f.pilot)))
+        .join('\n')
+      hudState.card = `THE STAR BURNS AGAIN\n\nThe hollow is burned out, and the garden world has its light back.\n\nTime ${rv ? fmt(serverNow() - rv.startedAt) : ''}\n\n${crew}`
       hudState.cardUntil = Date.now() + 11000
     } else if (e.kind === 'lost') {
       hudState.card = 'THE STAR IS LOST\n\nThe carrier has no fighters left to send.\nThe crew will be back on deck in a moment. Try again.'
