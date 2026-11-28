@@ -15,15 +15,18 @@ export const SPAWN = { x: MID, y: 0.1, z: 10 }
 export function onDeck(p: Vec3): boolean {
   return p.x > HANGAR.x0 - 1 && p.x < HANGAR.x1 + 1 && p.z > HANGAR.z0 - 1 && p.z < HANGAR.z1 + 1 && p.y > -1 && p.y < HANGAR.top - 1
 }
-export const HANGAR_SPOTS: Vec3[] = [0, 1, 2, 3].map((i) => ({ x: MID - 24 + i * 16, y: 1.6, z: 28 }))
+// five abreast, 12.5 m apart: their X-wings (8.9 m across) clear each other and the bay's edges
+export const HANGAR_SPOTS: Vec3[] = [0, 1, 2, 3, 4].map((i) => ({ x: MID - 25 + i * 12.5, y: 1.6, z: 28 }))
 /** The lead's place in the formation, out over the dark, facing the star (yaw 0, +z). */
 export const LEAD: Vec3 = { x: MID, y: ARENA.center.y - 10, z: 72 }
 
+// a five-ship V: the lead, then two pairs stepping back and out
 const SLOT: Vec3[] = [
   { x: 0, y: 0, z: 0 },
-  { x: -12, y: 0, z: -10 },
-  { x: 12, y: 0, z: -10 },
-  { x: 0, y: 2, z: -22 }
+  { x: -14, y: 0, z: -11 },
+  { x: 14, y: 0, z: -11 },
+  { x: -28, y: 1, z: -22 },
+  { x: 28, y: 1, z: -22 }
 ]
 
 export function formationSlot(id: number, lead: Vec3, yaw: number): Vec3 {
@@ -47,7 +50,7 @@ export function launchPath(id: number, t: number): Vec3 & { yaw: number; pitch: 
   const u = Math.max(0, Math.min(1, t / LAUNCH_S))
   const s = HANGAR_SPOTS[id]
   const slot = formationSlot(id, LEAD, 0)
-  const ctrl = [s, add(s, { x: 0, y: 0, z: 60 }), add(slot, { x: 0, y: 0, z: -50 }), slot]
+  const ctrl = [s, add(s, { x: 0, y: 0, z: 90 }), add(slot, { x: 0, y: 0, z: -50 }), slot]
   const p = bez(ctrl, u)
   const d = bezTangent(ctrl, u)
   return { ...p, yaw: (Math.atan2(d.x, d.z) * 180) / Math.PI, pitch: (Math.atan2(d.y, Math.hypot(d.x, d.z)) * 180) / Math.PI }

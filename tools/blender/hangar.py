@@ -93,8 +93,8 @@ box('frontEdgeTop', X0 - 6, X1 + 6, Z1 + 4, Z1 + 4.12, TOP + 3.8, TOP + 4.1, GRE
 for x in (X0 - 6, X1 + 5.7):
     box('frontEdgeSide', x, x + 0.3, Z1 + 4, Z1 + 4.12, 0, TOP + 4.1, GREEN)
 # ceiling lamps in rows, and a glowing launch lane per bay spot
-for i in range(4):
-    x = MID - 24 + i * 16
+for i in range(5):  # five fighters, 12.5 m apart (formation.ts HANGAR_SPOTS)
+    x = MID - 25 + i * 12.5
     box('lamp', x - 4, x + 4, 20, 36, TOP - 0.1, TOP, LAMP)
     box('lane', x - 0.15, x + 0.15, 22, Z1 - 1, 0.01, 0.03, LANE)
     for k in range(3):

@@ -1,4 +1,4 @@
-// One run of the fight (pure; the server owns it). People board the carrier's four fighters as pilot or copilot; the
+// One run of the fight (pure; the server owns it). People board the carrier's five fighters as pilot or copilot; the
 // first aboard starts a countdown (a full carrier launches at once). The squadron launches, fights the possessed
 // star, and is relaunched from the carrier's reserve when shot down. The run is won when the star dies, and lost when
 // the reserve is spent with nobody left flying. Then it resets for the next crew.

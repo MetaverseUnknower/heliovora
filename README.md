@@ -9,7 +9,7 @@ launch into the dark to burn it out.
 ## How it plays
 
 - **Board.** Walk onto a PILOT pad to fly, or a COPILOT pad to work a fighter's turret. The first person aboard starts a
-  30-second countdown; a full carrier (eight seats) launches at once. It plays fine alone.
+  30-second countdown; a full carrier (ten seats) launches at once. It plays fine alone.
 - **Launch.** The squadron drops out of the bay and forms up in a V. Then the arena is yours: fly anywhere.
 - **Find it.** Space is dark: stars to steer by (a galaxy band, a nebula, three bright beacon stars), and the star
   eater a black hole in them. Fly by your headlight and the radar: the star, your wingmates, the carrier (gold) and

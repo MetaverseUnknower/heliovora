@@ -170,4 +170,4 @@ export function placeFighter(m: FighterModel, p: { x: number; y: number; z: numb
   LightSource.getMutable(m.headlight).active = lights
   LightSource.getMutable(m.glow).active = lights
 }
-export const TINTS = [Color3.create(0.2, 1, 0.9), Color3.create(1, 0.6, 0.2), Color3.create(0.5, 1, 0.3), Color3.create(1, 0.35, 0.7)]
+export const TINTS = [Color3.create(0.2, 1, 0.9), Color3.create(1, 0.6, 0.2), Color3.create(0.5, 1, 0.3), Color3.create(1, 0.35, 0.7), Color3.create(1, 0.88, 0.25)]

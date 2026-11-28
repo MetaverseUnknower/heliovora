@@ -57,7 +57,7 @@ export const WEIGHTS = [
 ]
 // ---- the run
 export const SEATS_PER_FIGHTER = 2
-export const FIGHTERS = 4
+export const FIGHTERS = 5 // up to ten players: a pilot and a gunner each (playtest: "a 5th ship")
 export const COUNTDOWN_S = 30
 export const LAUNCH_S = 8
 export const RELAUNCH_S = 5

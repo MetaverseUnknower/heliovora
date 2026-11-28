@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ARENA } from '../src/shared/arena'
 import { BAY, formationSlot, HANGAR, HANGAR_SPOTS, launchPath, LEAD, onDeck, SPAWN } from '../src/shared/formation'
-import { LAUNCH_S } from '../src/shared/tuning'
+import { CRUISE, FIGHTERS, LAUNCH_S } from '../src/shared/tuning'
 import { dist } from '../src/shared/vec'
 
 describe('formation', () => {
@@ -16,7 +16,7 @@ describe('formation', () => {
 })
 
 describe('the launch path', () => {
-  for (const id of [0, 1, 2, 3])
+  for (const id of [0, 1, 2, 3, 4])
     it(`fighter ${id}: from its hangar spot to its slot, smoothly, inside the scene`, () => {
       const a = launchPath(id, 0)
       expect(dist(a, HANGAR_SPOTS[id])).toBeLessThan(0.01)
@@ -26,7 +26,7 @@ describe('the launch path', () => {
       let prev = a
       for (let t = 0.1; t <= LAUNCH_S + 1e-9; t += 0.1) {
         const p = launchPath(id, t)
-        expect(dist(p, prev)).toBeLessThanOrEqual(3)
+        expect(dist(p, prev)).toBeLessThanOrEqual(CRUISE * 0.1) // no faster than cruise
         expect(p.x).toBeGreaterThan(0)
         expect(p.x).toBeLessThan(ARENA.sceneMax)
         expect(p.z).toBeGreaterThan(0)
@@ -37,8 +37,18 @@ describe('the launch path', () => {
       }
     })
   it('passes out through the bay', () => {
-    const mid = [0, 1, 2, 3].map((id) => launchPath(id, LAUNCH_S * 0.35))
+    const mid = [0, 1, 2, 3, 4].map((id) => launchPath(id, LAUNCH_S * 0.35))
     for (const p of mid) expect(p.z).toBeGreaterThan(BAY.z - 5)
+  })
+  it('every fighter\'s X-wings fit through the bay as it passes it', () => {
+    for (const id of [0, 1, 2, 3, 4])
+      for (let t = 0; t <= LAUNCH_S * 0.5; t += 0.02) { // going out through the opening (the back slots end up high above its line)
+        const p = launchPath(id, t)
+        if (Math.abs(p.z - BAY.z) > 1) continue
+        expect(p.x - 8.94 / 2).toBeGreaterThan(BAY.x0)
+        expect(p.x + 8.94 / 2).toBeLessThan(BAY.x1)
+        expect(p.y + 1.1).toBeLessThan(BAY.top)
+      }
   })
 })
 
@@ -49,5 +59,23 @@ describe('onDeck', () => {
     expect(onDeck({ x: 6, y: 0.5, z: 6 })).toBe(false) // the avatar park, left behind by a scene reload
     expect(onDeck({ x: 256, y: 0.1, z: 120 })).toBe(false) // walked out through the bay
     expect(onDeck({ x: 256, y: 30, z: 20 })).toBe(false) // on the carrier's roof
+  })
+})
+
+describe('five fighters (up to ten players)', () => {
+  const SPAN = 8.94 / 2 // fighter.py: wingtip to wingtip
+  it('the carrier holds five, wingtips clear of each other and of the bay\'s edges', () => {
+    expect(FIGHTERS).toBe(5)
+    expect(HANGAR_SPOTS).toHaveLength(5)
+    for (let i = 1; i < 5; i++) expect(HANGAR_SPOTS[i].x - HANGAR_SPOTS[i - 1].x).toBeGreaterThan(2 * SPAN + 2)
+    expect(HANGAR_SPOTS[0].x - SPAN).toBeGreaterThan(BAY.x0)
+    expect(HANGAR_SPOTS[4].x + SPAN).toBeLessThan(BAY.x1)
+  })
+  it('the pads between two fighters are well apart', () => {
+    for (let i = 1; i < 5; i++) expect((HANGAR_SPOTS[i].x - 3.2) - (HANGAR_SPOTS[i - 1].x + 3.2)).toBeGreaterThan(4)
+  })
+  it('flies a five-ship V, every slot at least 10 m from every other', () => {
+    const s = [0, 1, 2, 3, 4].map((i) => formationSlot(i, LEAD, 0))
+    for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) expect(dist(s[i], s[j])).toBeGreaterThanOrEqual(10)
   })
 })

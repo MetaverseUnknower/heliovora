@@ -56,11 +56,13 @@ describe('seats', () => {
     expect(run.runView().phase).toBe('countdown')
     expect(run.runView().countdownEnds).toBe(COUNTDOWN_S * 1000)
   })
-  it('launches at once when all eight seats are full', () => {
-    for (let i = 0; i < 4; i++) {
+  it('launches at once when all ten seats are full, not before', () => {
+    for (let i = 0; i < 5; i++) {
       run.board(`p${i}`, i, 'pilot')
-      run.board(`c${i}`, i, 'copilot')
+      if (i < 4) run.board(`c${i}`, i, 'copilot')
     }
+    expect(run.runView().phase).toBe('countdown') // nine aboard: still counting down
+    run.board('c4', 4, 'copilot')
     expect(run.runView().phase).toBe('launching')
   })
   it('gives a seat up on leaving', () => {
