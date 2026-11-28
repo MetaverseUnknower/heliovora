@@ -7,9 +7,9 @@ import { CRUISE } from './tuning'
 import { add, clamp, scale, Vec3 } from './vec'
 
 export type Cam = { pos: Vec3; look: Vec3 }
-const BACK = 9
-const UP = 2.5
-const AHEAD = 20
+export const BACK = 15
+export const UP = 4
+const AHEAD = 24
 const PULL_PER_MS = 0.15
 
 function inside(p: Vec3): Vec3 {

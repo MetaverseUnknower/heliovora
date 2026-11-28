@@ -125,7 +125,7 @@ export function setupPilot() {
     p.fire = shot.state
     if (shot.shoot) {
       const fw = forward(f.yaw, f.pitch)
-      fire(add(f.pos, scale(fw, 3)), fw, f.pos, Color3.create(0.3, 1, 0.9))
+      fire(add(f.pos, scale(fw, 5)), fw, f.pos, Color3.create(0.3, 1, 0.9))
     }
 
     // the HUD

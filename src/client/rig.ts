@@ -70,24 +70,29 @@ export function placeCamera(pos: Vec3, at: Vec3) {
 /** Yaw 0 faces +z; pitch up is positive; bank positive dips the right wing. */
 export const fighterRotation = (yaw: number, pitch: number, bank: number) => Quaternion.fromEulerDegrees(-pitch, yaw, -bank)
 
-export type FighterModel = { root: Entity; headlight: Entity }
+export type FighterModel = { root: Entity; headlight: Entity; turret: Entity }
+/** The fighter is ~8.3 m long, nose +z (tools/blender/fighter.py); its turret sits behind the canopy. */
+export const TURRET_AT = { x: 0, y: 0.45, z: -1.2 }
 export function makeFighter(tint: Color3): FighterModel {
   const root = engine.addEntity()
   Transform.create(root, { scale: Vector3.Zero() })
   const hull = engine.addEntity()
-  Transform.create(hull, { parent: root, scale: Vector3.create(0.45, 0.45, 0.45) })
-  GltfContainer.create(hull, { src: 'assets/models/pod_explorer.glb' })
+  Transform.create(hull, { parent: root })
+  GltfContainer.create(hull, { src: 'assets/models/fighter.glb' })
+  const turret = engine.addEntity()
+  Transform.create(turret, { parent: root, position: V(TURRET_AT) })
+  GltfContainer.create(turret, { src: 'assets/models/fighter_turret.glb' })
   const headlight = engine.addEntity()
-  Transform.create(headlight, { parent: root, position: Vector3.create(0, 0, 2.2) })
-  LightSource.create(headlight, { type: LightSource.Type.Spot({ innerAngle: 18, outerAngle: 34 }), color: Color3.create(0.85, 0.95, 1), intensity: 900000, range: 120 })
-  // running lights, so wingmates are seen in the dark
-  for (const x of [-1.3, 1.3]) {
+  Transform.create(headlight, { parent: root, position: Vector3.create(0, 0, 4.5) })
+  LightSource.create(headlight, { type: LightSource.Type.Spot({ innerAngle: 18, outerAngle: 34 }), color: Color3.create(0.85, 0.95, 1), intensity: 900000, range: 140 })
+  // wingtip running lights in the fighter's own colour, so wingmates are seen in the dark
+  for (const x of [-4.05, 4.05]) {
     const e = engine.addEntity()
-    Transform.create(e, { parent: root, position: Vector3.create(x, 0, -0.5), scale: Vector3.create(0.35, 0.35, 0.35) })
+    Transform.create(e, { parent: root, position: Vector3.create(x, -0.05, -2.5), scale: Vector3.create(0.3, 0.3, 0.3) })
     MeshRenderer.setSphere(e)
-    Material.setPbrMaterial(e, { albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint, emissiveIntensity: 6 })
+    Material.setPbrMaterial(e, { albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint, emissiveIntensity: 8 })
   }
-  return { root, headlight }
+  return { root, headlight, turret }
 }
 export function placeFighter(m: FighterModel, p: { x: number; y: number; z: number; yaw: number; pitch: number; bank: number } | null) {
   const t = Transform.getMutable(m.root)

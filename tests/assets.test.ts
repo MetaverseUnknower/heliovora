@@ -3,7 +3,7 @@ import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 
 const M = 'assets/models'
-const NEW = ['star', 'star_shell', 'core_rim', 'core_eye', 'tendril', 'flare']
+const NEW = ['star', 'star_shell', 'core_rim', 'core_eye', 'tendril', 'flare', 'fighter', 'fighter_turret']
 
 describe('assets', () => {
   for (const n of NEW)

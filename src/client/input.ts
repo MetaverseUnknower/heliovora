@@ -1,5 +1,5 @@
 // One frame of input (adapted from Pod Squadron): mouse movement, A/D turn, W/S climb and dive, E boost, F brake,
-// fire (click or Space), roll (double-tap A or D, or 1), U-turn (double-tap F).
+// fire (F, click or Space), Shift brake, roll (double-tap A or D, or 1), U-turn (double-tap Shift).
 import { engine, inputSystem, InputAction, PointerEventType, PrimaryPointerInfo } from '@dcl/sdk/ecs'
 
 export type FrameInput = {
@@ -30,13 +30,13 @@ export function readInput(): FrameInput {
     keyX: (held(InputAction.IA_RIGHT) ? 1 : 0) - (held(InputAction.IA_LEFT) ? 1 : 0),
     keyUp: (held(InputAction.IA_FORWARD) ? 1 : 0) - (held(InputAction.IA_BACKWARD) ? 1 : 0),
     boost: held(InputAction.IA_PRIMARY),
-    brake: held(InputAction.IA_SECONDARY),
-    fire: !!click || down(InputAction.IA_JUMP),
-    fireHeld: held(InputAction.IA_POINTER) || held(InputAction.IA_JUMP),
+    brake: held(InputAction.IA_WALK),
+    fire: !!click || down(InputAction.IA_JUMP) || down(InputAction.IA_SECONDARY),
+    fireHeld: held(InputAction.IA_POINTER) || held(InputAction.IA_JUMP) || held(InputAction.IA_SECONDARY),
     roll: down(InputAction.IA_ACTION_3),
     leftDown: down(InputAction.IA_LEFT),
     rightDown: down(InputAction.IA_RIGHT),
-    brakeDown: down(InputAction.IA_SECONDARY),
+    brakeDown: down(InputAction.IA_WALK),
     leave: down(InputAction.IA_ACTION_6)
   }
 }
