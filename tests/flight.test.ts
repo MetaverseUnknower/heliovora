@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { ARENA, PLANET } from '../src/shared/arena'
 import {
-  basisOf, boundary, eulerOf, Flight, FlightEnv, FlightInput, gravityAt, newFlight, rolling, stepFlight
+  basisOf, boundary, eulerOf, touchesStar, Flight, FlightEnv, FlightInput, gravityAt, newFlight, rolling, stepFlight
 } from '../src/shared/flight'
 import {
   BOOST, BOOST_THRUST, CRUISE, DODGE_IMPULSE, DRAG, GRAV_CAP, GRAV_INHALE_CAP, ROLL_RATE, ROLL_TIME, THRUST, TURN_RATE, UTURN_TIME
@@ -191,6 +191,17 @@ describe('the edge of the arena', () => {
     let inside = false
     fly({ ...newFlight({ x: C.x + 90, y: 60, z: 110 }, 180, 60), fwd, up }, 8, { thrust: 1 }, gone, (f) => (inside ||= insideHull(f.pos)))
     expect(inside).toBe(true)
+  })
+})
+
+describe('the star', () => {
+  it('a fighter flown straight into it touches it (and is destroyed: run.ts "star")', () => {
+    let touched = false
+    fly(newFlight({ x: C.x, y: C.y, z: C.z - 200 }, 0, 60), 10, { thrust: 1 }, space, (f) => (touched ||= touchesStar(f.pos)))
+    expect(touched).toBe(true)
+  })
+  it('skimming the corona is not touching it', () => {
+    expect(touchesStar({ x: C.x, y: C.y, z: C.z - ARENA.coronaR })).toBe(false)
   })
 })
 

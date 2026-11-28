@@ -317,6 +317,18 @@ describe('the sleeping star', () => {
   })
 })
 
+describe('flying into the star (playtest: "if you fly directly into the star you should just perish immediately")', () => {
+  it('destroys the fighter outright, whatever its hull, awake or asleep', () => {
+    solo()
+    now += 500
+    run.hurt('a', 0, 'star')
+    expect(f(0).hull).toBe(0)
+    now += 100
+    run.tick()
+    expect(f(0).state).toBe('down')
+  })
+})
+
 describe('debugHp', () => {
   it('knocks the star down through real hits, roaring and opening shafts on the way', () => {
     solo()

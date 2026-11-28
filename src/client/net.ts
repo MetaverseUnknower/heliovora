@@ -16,7 +16,7 @@ export type Intent =
   | { kind: 'pose'; pose: Pose }
   | { kind: 'rolled' }
   | { kind: 'hit'; target: HitTarget; from: Vec3 }
-  | { kind: 'hurt'; amount: number; cause: 'flare' | 'corona' }
+  | { kind: 'hurt'; amount: number; cause: 'flare' | 'corona' | 'star' }
 
 type Listener = (e: RunEvent) => void
 const listeners: Listener[] = []

@@ -67,7 +67,7 @@ export function createRun(deps: RunDeps) {
   // what happened this run, logged as one line when it ends: the numbers playtest tuning works from
   const newStats = () => ({
     shots: {} as Record<string, number>, grabs: 0, struggles: 0, freed: { struggled: 0, shot: 0, timeout: 0, gone: 0 },
-    downs: 0, hurt: { flare: 0, corona: 0, held: 0 }, dodges: 0
+    downs: 0, hurt: { flare: 0, corona: 0, held: 0, star: 0 }, dodges: 0
   })
   let stats = newStats()
   function summary(outcome: 'won' | 'lost' | 'abandoned') {
@@ -76,7 +76,7 @@ export function createRun(deps: RunDeps) {
       outcome, crew: view.crewCount,
       seconds: view.startedAt ? Math.round((deps.now() - view.startedAt) / 1000) : 0,
       hpLeft: Math.round((boss.hp / boss.maxHp) * 100) / 100, phase: boss.phase, sparesLeft: view.reserve,
-      ...stats, hurt: { flare: r1(stats.hurt.flare), corona: r1(stats.hurt.corona), held: r1(stats.hurt.held) }
+      ...stats, hurt: { flare: r1(stats.hurt.flare), corona: r1(stats.hurt.corona), held: r1(stats.hurt.held), star: r1(stats.hurt.star) }
     }))
   }
 
@@ -253,13 +253,19 @@ export function createRun(deps: RunDeps) {
       emit(r.events)
     },
 
-    hurt(a: string, amount: number, cause: 'flare' | 'corona') {
+    hurt(a: string, amount: number, cause: 'flare' | 'corona' | 'star') {
       if (!Number.isFinite(amount)) return
       const f = seatOf(a)
       if (!f || !inPlay(f) || view.phase !== 'fighting') return
       // asleep, its corona is dark and harmless: it only burns once it's awake
       if (cause === 'corona' && boss.dormant) return
       const now = deps.now()
+      // flying into the star itself: gone, whatever your hull (playtest)
+      if (cause === 'star') {
+        stats.hurt.star += f.hull
+        f.hull = 0
+        return
+      }
       let dmg = Math.max(0, amount)
       if (cause === 'flare') dmg = Math.min(dmg, FLARE_DMG)
       else {

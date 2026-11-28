@@ -5,7 +5,7 @@ import { ARENA } from '../shared/arena'
 import { chaseCam, Cam } from '../shared/camera'
 import { newTaps, onTaps, Taps } from '../shared/doubleTap'
 import { newFire, stepFire, FireState } from '../shared/fire'
-import { boundary, Flight, newFlight, rolling, stepFlight } from '../shared/flight'
+import { boundary, Flight, newFlight, rolling, stepFlight, touchesStar } from '../shared/flight'
 import { DEBUG_BOT } from '../config'
 import { stickPitch } from '../shared/controls'
 import { pilotCue } from '../shared/cues'
@@ -44,6 +44,7 @@ type Pilot = {
   seq: number
   sentAt: number
   coronaAt: number
+  starAt: number
   model: FighterModel
 }
 let p: Pilot | null = null
@@ -61,7 +62,7 @@ export function startPilot(id: number, at = startSpot(id)) {
   useCamera(true)
   p = {
     id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), boosting: false, jets: 0, seq: nextSeq(true),
-    sentAt: 0, coronaAt: 0, model: models[id]
+    sentAt: 0, coronaAt: 0, starAt: 0, model: models[id]
   }
   hudState.mode = 'pilot'
 }
@@ -182,6 +183,11 @@ export function setupPilot() {
       send({ kind: 'pose', pose: { ...pose, seq: p.seq, t: now, jets: p.jets } })
     }
 
+    // flying into the star itself: you're gone (playtest: "you should just perish immediately")
+    if (touchesStar(f.pos) && now - p.starAt >= 500) {
+      p.starAt = now
+      send({ kind: 'hurt', amount: 0, cause: 'star' })
+    }
     // what hurts it: the corona, and flares that reach it while it isn't rolling
     if (b && !b.dormant && dist(f.pos, C) < ARENA.coronaR && now - p.coronaAt >= 250) {
       p.coronaAt = now

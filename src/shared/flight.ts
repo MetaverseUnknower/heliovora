@@ -116,6 +116,9 @@ export function boundary(pos: Vec3): { push: Vec3; warn: boolean } {
   return { push: add(home, { x: 0, y: 40 * (up - down), z: 0 }), warn: o > 0 || up > 0 || down > 0 }
 }
 
+/** Up against the star itself (contain() stops you at its surface): flying into it destroys you (run.ts 'star'). */
+export const touchesStar = (p: Vec3) => len(sub(p, ARENA.center)) <= ARENA.starR * 1.05 + 0.5
+
 /** The hard wall: never more than radius + 6 from the centre, never 3 m past the ceiling or floor. */
 function contain(p: Vec3, carrierGone = false): Vec3 {
   const off = sub(p, ARENA.center)
