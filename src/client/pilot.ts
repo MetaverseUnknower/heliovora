@@ -17,6 +17,7 @@ import { setDrawn } from './positions'
 import { FighterModel, makeFighter, parkAvatar, placeCamera, placeFighter, TINTS, useCamera } from './rig'
 import { flareAt, flares, starFx } from './starView'
 import { engine } from '@dcl/sdk/ecs'
+import { view } from './dark'
 
 const DEG_PER_PX = 0.12
 const C = ARENA.center
@@ -57,6 +58,7 @@ export function stopPilot() {
   if (!p) return
   placeFighter(p.model, null)
   setDrawn(p.id, null)
+  view.at = view.cam = view.look = null
   p = null
 }
 
@@ -102,6 +104,9 @@ export function setupPilot() {
     const sh = starFx.shake
     const jit = (k: number) => (Math.sin(now / 23 + k) * sh) / 2
     placeCamera(add(p.cam.pos, { x: jit(1), y: jit(2), z: jit(3) }), p.cam.look)
+    view.at = { ...f.pos, yaw: f.yaw }
+    view.cam = p.cam.pos
+    view.look = p.cam.look
 
     if (now - p.sentAt >= 100) {
       p.sentAt = now

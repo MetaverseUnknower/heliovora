@@ -1,6 +1,7 @@
 import { engine } from '@dcl/sdk/ecs'
 import { DEBUG } from '../config'
 import { buildArena } from './arena'
+import { setupDark } from './dark'
 import { setupGuns } from './guns'
 import { setupHud } from './hud'
 import { hudState } from './hudState'
@@ -16,6 +17,7 @@ export function startClient() {
   setupGuns()
   setupPilot()
   setupHud()
+  setupDark()
 
   // who flies: until the hangar exists (Task 10), the DEBUG build boards pilot 0 by itself
   let asked = 0

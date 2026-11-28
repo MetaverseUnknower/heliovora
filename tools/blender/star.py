@@ -61,6 +61,19 @@ o_star = link('star', uv_sphere(1.0), mat('StarGold', srgb('#ffb43a'), gold_img,
 m_shell = mat('Crust', (1, 1, 1), shell_img, rough=.5, emit=2.2, emit_img=True, clip=True)
 o_shell = link('star_shell', uv_sphere(1.03), m_shell)
 
+# the crust's other stages, same sphere: asleep (sealed, black, unlit), and its cracks widening as it weakens
+def shell_variant(name, fiss_lo, fiss_hi, glow, vein_on=True):
+    f = smoothstep(fiss_lo, fiss_hi, ridged(fbm(H, W, 3, 3, 47, aspect=2))) if fiss_lo < 1 else np.zeros((H, W), np.float32)
+    rgb = crust * (1 - veins[..., None]) + (vein_col if vein_on else crust * .6) * veins[..., None]
+    img = image(name, np.clip(rgb, 0, 1), alpha=1 - f)
+    o = link(name, uv_sphere(1.03), mat(name, (1, 1, 1), img, rough=.5, emit=glow, emit_img=glow > 0, clip=True))
+    return o
+o_dormant = shell_variant('star_shell_dormant', 1, 1, 0, vein_on=False)
+o_p2 = shell_variant('star_shell_p2', 0.86, 0.95, 2.2)
+o_p3 = shell_variant('star_shell_p3', 0.74, 0.88, 2.2)
+for o in (o_dormant, o_p2, o_p3):
+    o.hide_render = True
+
 # ---- the rift: jagged lips around an eye, facing -Y
 bm = bmesh.new()
 N = 28
@@ -131,6 +144,12 @@ bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 o_flare = link('flare', bm, mat('FlareHot', srgb('#ff9a5a'), rough=.3, emit=7.0, emit_color=srgb('#ff7ad0')))
 
+# ---- the dark: a black dome, faces turned inward, that hides the sky (scaled to fit the scene at runtime)
+bm = uv_sphere(1.0, 48, 24)
+bmesh.ops.reverse_faces(bm, faces=bm.faces)
+o_dome = link('dome', bm, mat('Void', (0.0, 0.0, 0.0), rough=1.0))
+o_dome.hide_render = True
+
 # ---- checks
 for o, (lo, hi) in ((o_star, (0.99, 1.01)), (o_shell, (1.02, 1.04))):
     rs = [v.co.length for v in o.data.vertices]
@@ -177,5 +196,5 @@ if PREVIEW:
         o.location, o.scale, o.rotation_euler = (0, 0, 0), (1, 1, 1), (0, 0, 0)
         o.hide_render = False
 
-for o in (o_star, o_shell, o_rim, o_eye, o_tendril, o_flare):
+for o in (o_star, o_shell, o_rim, o_eye, o_tendril, o_flare, o_dormant, o_p2, o_p3, o_dome):
     export(f'{o.name}.glb', [o])

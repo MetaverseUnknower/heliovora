@@ -5,6 +5,8 @@ import { engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, Tra
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA } from '../shared/arena'
 import { RunEvent } from '../shared/run'
+import { shaftDir } from '../shared/boss'
+import { SHAFT_HALF_DEG } from '../shared/tuning'
 import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
 import { bloom, wilt } from './arena'
 import { bossView, serverNow } from './me'
@@ -57,6 +59,8 @@ export function setupStarView() {
   }
 
   let faceDir = Vector3.Forward()
+  let shownCrust = 'star_shell'
+  const shaftEs: Entity[] = []
   let eyeOpen = 0
   let roar = 0
   let inhaleUntil = 0
@@ -102,6 +106,38 @@ export function setupStarView() {
     Transform.getMutable(starParts.star).scale = Vector3.create(starS, starS, starS)
     const light = LightSource.getMutable(glow)
     light.color = dead ? Color3.create(1, 0.78, 0.4) : Color3.create(0.75, 0.35, 1)
+    // asleep it gives no light at all; awake, more starlight escapes its cracks the weaker it gets
+    const weak = b ? 1 - b.hp / b.maxHp : 0
+    light.active = dead || (!!b && !b.dormant)
+    light.intensity = dead ? 900000 : 150000 + 700000 * weak
+    const crust = !b || b.dormant ? 'star_shell_dormant' : b.phase >= 3 ? 'star_shell_p3' : b.phase === 2 ? 'star_shell_p2' : 'star_shell'
+    if (crust !== shownCrust) {
+      shownCrust = crust
+      GltfContainer.createOrReplace(starParts.shell, { src: `assets/models/${crust}.glb` })
+    }
+    // shafts of starlight sweeping out of the cracks
+    const shafts = dead || !b ? [] : b.shafts
+    while (shaftEs.length < shafts.length) {
+      const e = engine.addEntity()
+      Transform.create(e, { position: V(C) })
+      MeshRenderer.setCylinder(e, 1, 0.3)
+      Material.setPbrMaterial(e, { albedoColor: Color4.create(1, 0.85, 0.5, 0.35), emissiveColor: Color3.create(1, 0.8, 0.45), emissiveIntensity: 3, transparencyMode: 2, castShadows: false })
+      shaftEs.push(e)
+    }
+    shaftEs.forEach((e, i) => {
+      const sft = shafts[i]
+      const t = Transform.getMutable(e)
+      if (!sft) {
+        t.scale = Vector3.Zero()
+        return
+      }
+      const d = shaftDir(sft, sNow)
+      const L = ARENA.radius * 1.15
+      t.position = V(add(C, scale(d, L / 2)))
+      t.rotation = Quaternion.fromToRotation(up, V(d))
+      const w = 2 * L * Math.tan((SHAFT_HALF_DEG * Math.PI) / 180)
+      t.scale = Vector3.create(w, L, w)
+    })
 
     // the rift turns to face its target and opens when it can be hurt
     const target = b && b.faceId >= 0 ? drawnAt(b.faceId) : undefined
@@ -112,7 +148,7 @@ export function setupStarView() {
     eyeOpen += ((b?.open ? 1 : 0) - eyeOpen) * Math.min(1, dt * 8)
     const at = Vector3.add(V(C), Vector3.scale(faceDir, R * 1.02 * breathe))
     const rot = Quaternion.lookRotation(faceDir)
-    const vis = dead ? 0 : 1
+    const vis = dead || !b || b.dormant ? 0 : 1
     const rs = R * 0.55 * vis
     Object.assign(Transform.getMutable(starParts.rim), { position: at, rotation: rot, scale: Vector3.create(rs, rs * (0.5 + 0.5 * eyeOpen), rs) })
     Object.assign(Transform.getMutable(starParts.eye), {
