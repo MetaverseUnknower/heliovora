@@ -121,12 +121,14 @@ export function setJets(m: FighterModel, levels: JetLevels, dt: number) {
 }
 /** The fighter is ~8.3 m long, nose +z (tools/blender/fighter.py); its turret sits behind the canopy. */
 export const TURRET_AT = { x: 0, y: 0.7, z: -1.2 } // on the hull's top (fighter.py TURRET_AT)
-export function makeFighter(tint: Color3): FighterModel {
+/** Fighter `id`'s model: its own paint (fighter.py TINTS) and running lights in its colour. */
+export function makeFighter(id: number): FighterModel {
+  const tint = TINTS[id]
   const root = engine.addEntity()
   Transform.create(root, { scale: Vector3.Zero() })
   const hull = engine.addEntity()
   Transform.create(hull, { parent: root })
-  GltfContainer.create(hull, { src: 'assets/models/fighter.glb' })
+  GltfContainer.create(hull, { src: `assets/models/fighter_${id}.glb` })
   const turret = engine.addEntity()
   Transform.create(turret, { parent: root, position: V(TURRET_AT) })
   GltfContainer.create(turret, { src: 'assets/models/fighter_turret.glb' })

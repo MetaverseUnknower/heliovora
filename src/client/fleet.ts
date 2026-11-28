@@ -8,6 +8,7 @@ import { ARENA } from '../shared/arena'
 const createSmoother = (ms: number) => smoother(ms, { min: 0, max: ARENA.sceneMax, top: ARENA.ceilY + 5 })
 import { fighterViews, mySeat } from './me'
 import { setDrawn } from './positions'
+import { view } from './dark'
 import { FighterModel, makeFighter, placeFighter, setJets, TINTS } from './rig'
 import { unpackJets } from '../shared/jets'
 import { getPlayer } from '@dcl/sdk/players'
@@ -50,7 +51,7 @@ export function setupFleet() {
         Transform.create(label, {})
         Billboard.create(label, { billboardMode: BillboardMode.BM_ALL })
         TextShape.create(label, { text: '', fontSize: 3, textColor: Color4.create(TINTS[f.id].r, TINTS[f.id].g, TINTS[f.id].b, 1) })
-        m = { model: makeFighter(TINTS[f.id]), smooth: createSmoother(140), lastSeq: -1, label, pose: null, pilot: f.pilot }
+        m = { model: makeFighter(f.id), smooth: createSmoother(140), lastSeq: -1, label, pose: null, pilot: f.pilot }
         mates.set(f.id, m)
       }
       if (m.pilot !== f.pilot) {
@@ -69,9 +70,12 @@ export function setupFleet() {
       setDrawn(f.id, p)
       if (p) {
         const lt = Transform.getMutable(m.label)
-        lt.position = Vector3.create(p.x, p.y + 4, p.z)
+        // readable across the arena: life-size up close, growing with distance (playtest: "names showing who is who")
+        const cam = view.cam
+        const k = cam ? Math.max(1, Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) / 45) : 1
+        lt.position = Vector3.create(p.x, p.y + 3 + 1.5 * k, p.z)
         // no name tag on the fighter I'm riding in: it would sit right in front of the turret camera
-        lt.scale = seat?.fighterId === f.id ? Vector3.Zero() : Vector3.One()
+        lt.scale = seat?.fighterId === f.id ? Vector3.Zero() : Vector3.create(k, k, k)
         const text = f.copilot ? `${nameOf(f.pilot)} + ${nameOf(f.copilot)}` : nameOf(f.pilot)
         if (TextShape.get(m.label).text !== text) TextShape.getMutable(m.label).text = text
       }

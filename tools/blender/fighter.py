@@ -49,7 +49,16 @@ TRIM = mat('Trim', srgb('#3fae5a'), rough=.4, metal=.1, emit=.4, emit_color=srgb
 DARK = mat('Dark', srgb('#3a4048'), rough=.45, metal=.75, emit=.05, emit_color=srgb('#3a4048'))
 GLASS = mat('Glass', srgb('#0d3440'), rough=.05, metal=.3, emit=1.2, emit_color=srgb('#2fd8e8'))
 GLOW = mat('Engine', srgb('#7ff6ff'), rough=.3, emit=8, emit_color=srgb('#5ff0ff'))
-MATS = [HULL, TRIM, DARK, GLASS, GLOW]
+# each fighter's own paint (playtest: "different colors showing who is who"): its trim and X-wings in its colour
+# (rig.ts TINTS), over the same worn texture; slot 5 is the wings
+TINTS = ['#2fe6d0', '#ff9a33', '#7fe04d', '#ff5ab4', '#ffd93f']
+WING_BASE = tex
+def paint(i):
+    c = np.array(srgb(TINTS[i]), np.float32)
+    wing = WING_BASE / np.maximum(paint_rgb := np.array(srgb('#d9d2bf'), np.float32), 1e-3) * c[None, None] * .85
+    trim = mat(f'Trim{i}', tuple(c), rough=.4, metal=.1, emit=.6, emit_color=tuple(c))
+    return trim, mat(f'Wing{i}', (1, 1, 1), image(f'fighter_wing_{i}', np.clip(wing, 0, 1)), rough=.6, metal=.4)
+MATS = [HULL, TRIM, DARK, GLASS, GLOW, HULL]
 
 
 def box_uv(bm, size=4.0):
@@ -157,7 +166,7 @@ for s in (1, -1):
 # thruster pod and a cannon at its tip
 def wing(s, up):
     t = bmesh.new()
-    slab(t, [(0, .5), (2.7, 1.3), (2.7, 2.7), (0, 3.0)], .09, 0)  # root on the nacelle, tapering out
+    slab(t, [(0, .5), (2.7, 1.3), (2.7, 2.7), (0, 3.0)], .09, 5)  # root on the nacelle, tapering out (its own paint)
     a = math.radians(22 if up else -22)
     for v in t.verts:
         x, y, z = v.co
@@ -235,5 +244,10 @@ if PREVIEW:
         bpy.ops.render.render(write_still=True)
     o_turret.location = (0, 0, 0)
 
-export('fighter.glb', [o_hull])
+for i in range(len(TINTS)):
+    trim, wing = paint(i)
+    o_hull.data.materials[1] = trim
+    o_hull.data.materials[5] = wing
+    export(f'fighter_{i}.glb', [o_hull])
+print('CHECK variants', len(TINTS))
 export('fighter_turret.glb', [o_turret])

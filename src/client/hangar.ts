@@ -58,7 +58,7 @@ export function setupHangar() {
     LightSource.create(l, { type: LightSource.Type.Point({}), color: Color3.create(1, 0.93, 0.82), intensity: 120000, range: 45 })
   }
   HANGAR_SPOTS.forEach((s, i) => {
-    parked[i] = makeFighter(TINTS[i])
+    parked[i] = makeFighter(i)
     pad(i, 'pilot', s.x - 3.2, s.z - 9)
     pad(i, 'copilot', s.x + 3.2, s.z - 9)
   })

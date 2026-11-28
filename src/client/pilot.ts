@@ -53,7 +53,7 @@ export function startSpot(id: number): { pos: Vec3; yaw: number } {
 }
 
 export function startPilot(id: number, at = startSpot(id)) {
-  if (!models[id]) models[id] = makeFighter(TINTS[id])
+  if (!models[id]) models[id] = makeFighter(id)
   parkAvatar()
   useCamera(true)
   p = {

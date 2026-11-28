@@ -69,7 +69,7 @@ export function setupLaunch() {
     // every launching fighter flies its curve
     fv.forEach((f) => {
       if (!f) return
-      if (!models[f.id]) models[f.id] = makeFighter(TINTS[f.id])
+      if (!models[f.id]) models[f.id] = makeFighter(f.id)
       const launching = f.state === 'launching' && (rv?.phase === 'launching' || rv?.phase === 'fighting')
       if (launching) {
         const p = launchPath(f.id, launchT(f))
