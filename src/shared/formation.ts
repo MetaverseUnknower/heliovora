@@ -11,6 +11,10 @@ export const HANGAR = { x0: MID - 34, x1: MID + 34, z0: 4, z1: 48, top: 14 }
 export const BAY = { z: HANGAR.z1, x0: MID - 30, x1: MID + 30, top: 12 }
 /** Where avatars arrive, at the back of the deck, facing the bay. */
 export const SPAWN = { x: MID, y: 0.1, z: 10 }
+/** Inside the hangar (a metre's slack on the walls, up to just under the ceiling). Anywhere else the stock sky shows. */
+export function onDeck(p: Vec3): boolean {
+  return p.x > HANGAR.x0 - 1 && p.x < HANGAR.x1 + 1 && p.z > HANGAR.z0 - 1 && p.z < HANGAR.z1 + 1 && p.y > -1 && p.y < HANGAR.top - 1
+}
 export const HANGAR_SPOTS: Vec3[] = [0, 1, 2, 3].map((i) => ({ x: MID - 24 + i * 16, y: 1.6, z: 28 }))
 /** The lead's place in the formation, out over the dark, facing the star (yaw 0, +z). */
 export const LEAD: Vec3 = { x: MID, y: ARENA.center.y - 10, z: 72 }

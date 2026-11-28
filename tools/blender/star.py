@@ -144,11 +144,73 @@ bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 o_flare = link('flare', bm, mat('FlareHot', srgb('#ff9a5a'), rough=.3, emit=7.0, emit_color=srgb('#ff7ad0')))
 
-# ---- the dark: a black dome, faces turned inward, that hides the sky (scaled to fit the scene at runtime)
-bm = uv_sphere(1.0, 48, 24)
+# ---- the dark: deep space around the arena. The desktop explorer can't swap its skybox (it reads only fixedTime), so
+# a dome with its faces turned inward hides it: black, with faint stars and a dim violet band of the galaxy, too faint
+# to light anything. A black floor disc covers the stock ground, with a hole where the carrier's deck already is.
+# Both are unit-sized; the scene scales them to (255, ceiling, 255) about the scene's centre on the ground.
+SH, SW = 1024, 2048
+rng = np.random.default_rng(5)
+sky = np.zeros((SH, SW, 3), np.float32)
+band_n = np.array([0.35, 0.25, 0.9]); band_n /= np.linalg.norm(band_n)   # the galaxy's plane, tilted across the sky
+rows = (np.arange(SH) + 0.5) / SH * np.pi - np.pi / 2                  # latitude of each row
+cols = (np.arange(SW) + 0.5) / SW * 2 * np.pi                          # longitude of each column
+lat, lon = np.meshgrid(rows, cols, indexing='ij')
+dirs = np.stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], -1)
+band = np.exp(-((dirs @ band_n) / 0.22) ** 2)
+neb = fbm(SH, SW, 8, 5, 71, aspect=2)
+sky += (band * smoothstep(0.35, 0.8, neb))[..., None] * np.array(hexs('#3a1f66')) * 0.22
+for i in range(9000):
+    d = rng.normal(size=3); d /= np.linalg.norm(d)
+    if i % 3 == 0:  # a third crowd toward the band
+        d = d - band_n * (d @ band_n) * 0.85; d /= np.linalg.norm(d)
+    la, lo = math.asin(d[2]), math.atan2(d[1], d[0]) % (2 * math.pi)
+    y, x = int((la + math.pi / 2) / math.pi * SH) % SH, int(lo / (2 * math.pi) * SW) % SW
+    b = min(1.0, rng.exponential(0.12)) ** 1.3
+    col = np.array([(1.0, 1.0, 1.0), (0.75, 0.85, 1.0), (1.0, 0.85, 0.6)][rng.integers(3)])
+    wx = max(1, min(6, int(round(1 / max(0.17, math.cos(la))))))  # widen toward the poles, where equirect squeezes
+    big = b > 0.55
+    for dy in (-1, 0, 1) if big else (0,):
+        for dx in range(-wx, wx + 1) if big else range(-(wx // 2), wx // 2 + 1):
+            f = 1.0 if (dy == 0 and abs(dx) <= wx // 2) else 0.3
+            yy, xx = y + dy, (x + dx) % SW
+            if 0 <= yy < SH:
+                sky[yy, xx] = np.maximum(sky[yy, xx], col * b * f)
+sky_img = image('space', np.clip(sky, 0, 1))
+bm = uv_sphere(1.0, 64, 32)
 bmesh.ops.reverse_faces(bm, faces=bm.faces)
-o_dome = link('dome', bm, mat('Void', (0.0, 0.0, 0.0), rough=1.0))
+o_dome = link('dome', bm, mat('Space', (0.0, 0.0, 0.0), sky_img, rough=1.0, emit=1.0, emit_img=True))
 o_dome.hide_render = True
+
+# the floor: a disc of quads, corners outside the rim pulled onto it, cells under the deck left out (the deck covers
+# them, and the floor would fight it). Hangar footprint in scene metres -> unit coords; scene z = -Blender y.
+fb = bmesh.new()
+fb.loops.layers.uv.new('UVMap')
+N, R, LIFT = 64, 1.0, 0.0002  # LIFT × the ceiling scale (about 200) puts it ~4 cm above the stock ground
+hx0, hx1 = (216 - 256) / 255, (296 - 256) / 255
+hy0, hy1 = -(52 - 256) / 255, -(2 - 256) / 255
+vcache = {}
+def fv(i, j):
+    if (i, j) not in vcache:
+        x, y = -R + 2 * R * i / N, -R + 2 * R * j / N
+        r = math.hypot(x, y)
+        if r > R:
+            x, y = x / r * R, y / r * R
+        vcache[(i, j)] = fb.verts.new((x, y, LIFT))
+    return vcache[(i, j)]
+for i in range(N):
+    for j in range(N):
+        cx, cy = -R + 2 * R * (i + .5) / N, -R + 2 * R * (j + .5) / N
+        corners = [(-R + 2 * R * a / N, -R + 2 * R * b / N) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+        if all(math.hypot(x, y) > R for x, y in corners):
+            continue
+        if hx0 < cx < hx1 and hy0 < cy < hy1:
+            continue
+        try:
+            fb.faces.new([fv(i, j), fv(i + 1, j), fv(i + 1, j + 1), fv(i, j + 1)])
+        except ValueError:
+            pass
+o_floor = link('dome_floor', fb, mat('Ground', srgb('#07070b'), rough=1.0))
+o_floor.hide_render = True
 
 # ---- checks
 for o, (lo, hi) in ((o_star, (0.99, 1.01)), (o_shell, (1.02, 1.04))):
@@ -196,5 +258,9 @@ if PREVIEW:
         o.location, o.scale, o.rotation_euler = (0, 0, 0), (1, 1, 1), (0, 0, 0)
         o.hide_render = False
 
-for o in (o_star, o_shell, o_rim, o_eye, o_tendril, o_flare, o_dormant, o_p2, o_p3, o_dome):
+for o in (o_star, o_shell, o_rim, o_eye, o_tendril, o_flare, o_dormant, o_p2, o_p3):
     export(f'{o.name}.glb', [o])
+export('dome.glb', [o_dome, o_floor])
+# every floor vertex stays on or inside the dome's rim (anything past the scene's edge would hide the whole model)
+assert max(math.hypot(v.co.x, v.co.y) for v in o_floor.data.vertices) <= 1.0 + 1e-6
+print('CHECK floor faces', len(o_floor.data.polygons))

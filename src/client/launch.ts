@@ -2,10 +2,10 @@
 // the bay into formation, and anyone aboard watches it through a short sequence of shots: the deck, the fighters
 // dropping out of the bay, then the V with the dark star ahead. Then control hands over in formation. Shot down, you
 // relaunch from the bay mouth. Won or lost, a card says so; then everyone is back on the deck.
-import { engine } from '@dcl/sdk/ecs'
+import { engine, Transform } from '@dcl/sdk/ecs'
 import { getPlayer } from '@dcl/sdk/players'
 import { ARENA } from '../shared/arena'
-import { BAY, formationSlot, HANGAR, HANGAR_SPOTS, launchPath, LEAD, SPAWN } from '../shared/formation'
+import { BAY, formationSlot, HANGAR, HANGAR_SPOTS, launchPath, LEAD, onDeck, SPAWN } from '../shared/formation'
 import { forward } from '../shared/flight'
 import { RunEvent } from '../shared/run'
 import { LAUNCH_S } from '../shared/tuning'
@@ -25,6 +25,7 @@ const models: FighterModel[] = []
 let watching = false
 let wonAt = 0
 let parkedAt = 0
+let lastDeckReturn = 0
 
 const nameOf = (a: string) => getPlayer({ userId: a })?.name || a.slice(0, 6)
 const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`
@@ -148,6 +149,15 @@ export function setupLaunch() {
       unparkAvatar(SPAWN, { x: SPAWN.x, y: 2, z: BAY.z })
       parkedAt = 0
       hudState.mode = 'hangar'
+    }
+    // not aboard and not on the deck (a scene reload leaves you where your avatar was parked, out under the stock sky;
+    // or you walked out of the bay): back on the deck, retried until it takes
+    if (!seat && !parkedAt && Date.now() - lastDeckReturn > 2000) {
+      const me = Transform.getOrNull(engine.PlayerEntity)
+      if (me && !onDeck(me.position)) {
+        lastDeckReturn = Date.now()
+        unparkAvatar(SPAWN, { x: SPAWN.x, y: 2, z: BAY.z })
+      }
     }
     // left your seat mid-fight, or never had one: back on the deck
     if (!seat && parkedAt && rv && rv.phase !== 'won' && rv.phase !== 'lost') {
