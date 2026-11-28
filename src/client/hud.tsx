@@ -156,7 +156,7 @@ function Splash() {
         {hasBriefing(h.lang) ? <Button text={t('briefing')} width={260} size={16} onClick={splashBriefing} /> : null}
       </UiEntity>
       {/* below the explorer's own panels (location top-left, tools top-right) */}
-      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 70, top: 150 }, flexDirection: 'row', flexWrap: 'wrap', width: 300 }}>
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 70, top: 220 }, flexDirection: 'row', flexWrap: 'wrap', width: 300 }}>
         {LANGS.map((l) => (
           <Button key={l.code} text={l.label} width={l.label.length > 2 ? 60 : 40} size={12} on={h.lang === l.code} onClick={() => splashLang(l.code)} />
         ))}
