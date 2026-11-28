@@ -11,6 +11,7 @@ import { RunEvent } from '../shared/run'
 import { LAUNCH_S } from '../shared/tuning'
 import { add, scale, Vec3 } from '../shared/vec'
 import { copilotState, startCopilot, stopCopilot } from './copilot'
+import { fleetPose } from './fleet'
 import { hudState } from './hudState'
 import { fighterViews, mySeat, runView, serverNow } from './me'
 import { onEvent } from './net'
@@ -94,9 +95,14 @@ export function setupLaunch() {
     const flying = mine?.state === 'flying'
     if (flying && seat?.seat === 'pilot' && !pilotState()) {
       const fresh = watching && rv?.phase === 'fighting'
-      const at: { pos: Vec3; yaw: number } = fresh
-        ? { pos: formationSlot(seat.fighterId, LEAD, 0), yaw: 0 }
-        : { pos: { x: HANGAR_SPOTS[seat.fighterId].x, y: 12, z: BAY.z + 14 }, yaw: 0 }
+      // a copilot who takes the stick keeps flying from where the fighter is
+      const was = copilotState() ? fleetPose(seat.fighterId) : null
+      if (copilotState()) stopCopilot()
+      const at: { pos: Vec3; yaw: number } = was
+        ? { pos: { x: was.x, y: was.y, z: was.z }, yaw: was.yaw }
+        : fresh
+          ? { pos: formationSlot(seat.fighterId, LEAD, 0), yaw: 0 }
+          : { pos: { x: HANGAR_SPOTS[seat.fighterId].x, y: 12, z: BAY.z + 14 }, yaw: 0 }
       startPilot(seat.fighterId, at)
       parkedAt = parkedAt || Date.now()
       watching = false
@@ -108,6 +114,16 @@ export function setupLaunch() {
     }
     if (!flying && pilotState()) stopPilot()
     if (!flying && copilotState()) stopCopilot()
+    // shot down: watch the fight from the carrier's bay until the relaunch; out of spares: back on the deck
+    if (mine?.state === 'down' && parkedAt) {
+      useCamera(true)
+      placeCamera({ x: MID, y: 18, z: BAY.z + 6 }, ARENA.center)
+    } else if (mine?.state === 'out' && parkedAt) {
+      useCamera(false)
+      unparkAvatar(SPAWN, { x: SPAWN.x, y: 2, z: BAY.z })
+      parkedAt = 0
+      hudState.mode = 'hangar'
+    }
     // left your seat mid-fight, or never had one: back on the deck
     if (!seat && parkedAt && rv && rv.phase !== 'won' && rv.phase !== 'lost') {
       useCamera(false)

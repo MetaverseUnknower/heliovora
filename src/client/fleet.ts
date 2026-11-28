@@ -8,7 +8,7 @@ import { setDrawn } from './positions'
 import { FighterModel, makeFighter, placeFighter, TINTS } from './rig'
 import { getPlayer } from '@dcl/sdk/players'
 
-type Mate = { model: FighterModel; smooth: Smoother; lastSeq: number; label: Entity; pose: Pose | null }
+type Mate = { model: FighterModel; smooth: Smoother; lastSeq: number; label: Entity; pose: Pose | null; pilot: string }
 const mates = new Map<number, Mate>()
 
 /** The smoothed pose of fighter `id` as drawn this frame (null if it isn't flying or is mine). */
@@ -31,6 +31,9 @@ export function setupFleet() {
       const mine = seat?.seat === 'pilot' && seat.fighterId === f.id
       if (mine || f.state !== 'flying' || !f.pose) {
         if (m) {
+          // forget its old track: a relaunch or a new pilot starts a fresh one
+          m.smooth = createSmoother(140)
+          m.lastSeq = -1
           placeFighter(m.model, null)
           Transform.getMutable(m.label).scale = Vector3.Zero()
           m.pose = null
@@ -43,8 +46,13 @@ export function setupFleet() {
         Transform.create(label, {})
         Billboard.create(label, { billboardMode: BillboardMode.BM_ALL })
         TextShape.create(label, { text: '', fontSize: 3, textColor: Color4.create(TINTS[f.id].r, TINTS[f.id].g, TINTS[f.id].b, 1) })
-        m = { model: makeFighter(TINTS[f.id]), smooth: createSmoother(140), lastSeq: -1, label, pose: null }
+        m = { model: makeFighter(TINTS[f.id]), smooth: createSmoother(140), lastSeq: -1, label, pose: null, pilot: f.pilot }
         mates.set(f.id, m)
+      }
+      if (m.pilot !== f.pilot) {
+        m.pilot = f.pilot
+        m.smooth = createSmoother(140)
+        m.lastSeq = -1
       }
       if (f.pose.seq !== m.lastSeq) {
         m.lastSeq = f.pose.seq

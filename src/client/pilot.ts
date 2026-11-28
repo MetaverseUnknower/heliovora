@@ -9,6 +9,7 @@ import { boundary, Flight, forward, newFlight, pullAt, rolling, stepFlight } fro
 import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
 import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
 import { fire } from './guns'
+import { nextSeq } from '../shared/seq'
 import { sfx, SFX } from './audio'
 import { hudState } from './hudState'
 import { readInput } from './input'
@@ -49,7 +50,7 @@ export function startPilot(id: number, at = startSpot(id)) {
   parkAvatar()
   useCamera(true)
   p = {
-    id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), brakeTap: -1, seq: (p?.seq ?? 0) + 1000,
+    id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), brakeTap: -1, seq: nextSeq(true),
     sentAt: 0, coronaAt: 0, model: models[id]
   }
   hudState.mode = 'pilot'
@@ -116,7 +117,8 @@ export function setupPilot() {
 
     if (now - p.sentAt >= 100) {
       p.sentAt = now
-      send({ kind: 'pose', pose: { ...pose, seq: ++p.seq, t: now } })
+      p.seq = nextSeq()
+      send({ kind: 'pose', pose: { ...pose, seq: p.seq, t: now } })
     }
 
     // what hurts it: the corona, and flares that reach it while it isn't rolling

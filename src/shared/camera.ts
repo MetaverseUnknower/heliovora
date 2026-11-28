@@ -13,7 +13,7 @@ const AHEAD = 24
 const PULL_PER_MS = 0.15
 
 function inside(p: Vec3): Vec3 {
-  return { x: clamp(p.x, 1, ARENA.sceneMax - 1), y: clamp(p.y, 1, ARENA.ceilY + 10), z: clamp(p.z, 1, ARENA.sceneMax - 1) }
+  return { x: clamp(p.x, 1, ARENA.sceneMax - 1), y: clamp(p.y, 1, ARENA.ceilY + 5), z: clamp(p.z, 1, ARENA.sceneMax - 1) }
 }
 
 export function chaseCam(prev: Cam | null, f: Pose, speed: number, dt: number): Cam {

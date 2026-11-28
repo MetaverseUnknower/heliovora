@@ -60,12 +60,14 @@ export function createRun(deps: RunDeps) {
   let view: RunView
   let lastTick = deps.now()
   const hits = new Map<string, number[]>()
+  const joined = new Set<string>()
 
   function reset(announce: boolean) {
     fighters = Array.from({ length: FIGHTERS }, (_, i) => fresh(i))
     boss = newBoss(1)
     view = { phase: 'waiting', phaseAt: deps.now(), countdownEnds: 0, reserve: 0, startedAt: 0, endedAt: 0, crewCount: 0 }
     hits.clear()
+    joined.clear()
     if (announce) deps.send('all', { kind: 'reset' })
   }
   reset(false)
@@ -93,6 +95,7 @@ export function createRun(deps: RunDeps) {
   function launch() {
     const ids = crewed().map((f) => f.id)
     for (const f of crewed()) Object.assign(f, { state: 'launching', launchAt: deps.now(), hull: HULL })
+    for (const f of crewed()) joined.add(f.pilot)
     boss = newBoss(ids.length)
     view = { ...view, reserve: RESERVE_BASE + ids.length, crewCount: ids.length }
     setPhase('launching')
@@ -106,8 +109,11 @@ export function createRun(deps: RunDeps) {
     if (!f) return
     if (f.copilot === a) f.copilot = ''
     else {
+      // the copilot takes the stick: their own pose count starts afresh
       f.pilot = f.copilot
       f.copilot = ''
+      f.pose = null
+      f.vel = { x: 0, y: 0, z: 0 }
     }
     if (!f.pilot) Object.assign(f, fresh(f.id))
   }
@@ -152,10 +158,8 @@ export function createRun(deps: RunDeps) {
         view = { ...view, countdownEnds: deps.now() + COUNTDOWN_S * 1000 }
       }
       if (view.phase === 'fighting' && seat === 'pilot') {
-        // a latecomer takes a fighter still in the hangar: it launches alone, and the star grows to match
+        // a latecomer takes a fighter still in the hangar: it launches alone (the star grows once it's out)
         Object.assign(f, { state: 'launching', launchAt: deps.now(), hull: HULL })
-        boss = addCrew(boss, crewed().length)
-        view = { ...view, reserve: view.reserve + 1 }
         deps.send('all', { kind: 'launch', fighters: [id] })
       }
       view = { ...view, crewCount: crewed().length }
@@ -170,6 +174,7 @@ export function createRun(deps: RunDeps) {
     },
 
     pose(a: string, p: Pose) {
+      if (![p.x, p.y, p.z, p.yaw, p.pitch, p.bank, p.seq, p.t].every(Number.isFinite)) return
       const f = fighters.find((x) => x.pilot === a)
       if (!f || !inPlay(f)) return
       const prev = f.pose
@@ -206,6 +211,7 @@ export function createRun(deps: RunDeps) {
     },
 
     hurt(a: string, amount: number, cause: 'flare' | 'corona') {
+      if (!Number.isFinite(amount)) return
       const f = seatOf(a)
       if (!f || !inPlay(f) || view.phase !== 'fighting') return
       const now = deps.now()
@@ -231,7 +237,15 @@ export function createRun(deps: RunDeps) {
         setPhase('fighting')
       } else if (ph === 'fighting') {
         for (const f of fighters) {
-          if (f.state === 'launching' && now - f.launchAt >= (LAUNCH_S / 2) * 1000) f.state = 'flying'
+          if (f.state === 'launching' && now - f.launchAt >= (LAUNCH_S / 2) * 1000) {
+            f.state = 'flying'
+            // a latecomer is out: the star grows to match and the carrier finds one more spare, once per person per run
+            if (!joined.has(f.pilot)) {
+              joined.add(f.pilot)
+              boss = addCrew(boss, crewed().filter((x) => x.state !== 'hangar').length)
+              view = { ...view, reserve: view.reserve + 1 }
+            }
+          }
           if (f.state === 'flying' && f.held) f.hull = Math.max(0, f.hull - HELD_DPS * dt)
           if (f.state === 'flying' && f.hull <= 0) {
             Object.assign(f, { state: 'down', downAt: now, pose: null })

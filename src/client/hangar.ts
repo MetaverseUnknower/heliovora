@@ -78,7 +78,7 @@ export function setupHangar() {
       const f = fv[p.fighter]
       if (!f) continue
       const who = p.seat === 'pilot' ? f.pilot : f.copilot
-      const open = !who && (p.seat === 'pilot' ? f.state === 'hangar' : !!f.pilot)
+      const open = !who && (p.seat === 'pilot' ? f.state === 'hangar' : !!f.pilot && f.state !== 'down' && f.state !== 'out')
       const text = `${p.seat === 'pilot' ? 'PILOT' : 'COPILOT'}\n${who === me ? 'YOU' : who ? nameOf(who) : open ? 'free' : '—'}`
       if (TextShape.get(p.label).text !== text) TextShape.getMutable(p.label).text = text
       const t = Transform.getMutable(p.e)

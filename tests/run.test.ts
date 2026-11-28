@@ -96,10 +96,10 @@ describe('joining late', () => {
     const hp = run.bossView().hp
     expect(run.board('b', 1, 'pilot')).toBe(true)
     expect(f(1).state).toBe('launching')
-    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 2)
-    expect(run.bossView().hp).toBeGreaterThan(hp)
     advance(LAUNCH_S / 2 + 0.1)
     expect(f(1).state).toBe('flying')
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 2)
+    expect(run.bossView().hp).toBeGreaterThan(hp)
   })
   it('refuses boarding while launching, won or lost — without restarting the countdown (Review Focus 4)', () => {
     run.board('a', 0, 'pilot')
@@ -235,5 +235,44 @@ describe('leaving mid-run (Review Focus 1)', () => {
     expect(run.bossView().hp).toBe(run.bossView().maxHp)
     expect(run.bossView().grabs).toEqual([])
     expect(kinds()).toContain('reset')
+  })
+})
+
+describe('review fixes', () => {
+  it('accepts a promoted copilot’s poses at once, however far the old pilot’s count had run (Critical 2)', () => {
+    solo()
+    run.board('c', 0, 'copilot')
+    run.pose('a', pose(5000, { x: C.x + 60 }))
+    run.leave('a')
+    run.pose('c', pose(10, { x: C.x - 40 }))
+    expect(f(0).pilot).toBe('c')
+    expect(f(0).pose!.x).toBe(C.x - 40)
+  })
+  it('does not hand out spares or grow the star when someone toggles a pilot pad mid-fight (Important 3)', () => {
+    solo()
+    const reserve = run.runView().reserve
+    const maxHp = run.bossView().maxHp
+    for (let i = 0; i < 10; i++) {
+      run.board('b', 1, 'pilot')
+      run.leave('b')
+    }
+    expect(run.runView().reserve).toBe(reserve)
+    expect(run.bossView().maxHp).toBe(maxHp)
+  })
+  it('grows the star and adds a spare once a latecomer actually flies, once per person per run', () => {
+    solo()
+    const reserve = run.runView().reserve
+    run.board('b', 1, 'pilot')
+    advance(LAUNCH_S / 2 + 0.2)
+    expect(f(1).state).toBe('flying')
+    expect(run.runView().reserve).toBe(reserve + 1)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 2)
+  })
+  it('ignores reports that are not finite numbers', () => {
+    solo()
+    run.hurt('a', NaN, 'flare')
+    expect(f(0).hull).toBe(HULL)
+    run.pose('a', pose(99, { x: NaN }))
+    expect(Number.isFinite(f(0).pose!.x)).toBe(true)
   })
 })

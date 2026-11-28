@@ -6,7 +6,7 @@ import { setupDark } from './dark'
 import { setupGuns } from './guns'
 import { setupHud } from './hud'
 import { hudState } from './hudState'
-import { bossView, fighterViews, mySeat, runView } from './me'
+import { bossView, fighterViews, mySeat, runView, serverNow } from './me'
 import { send, setupNet } from './net'
 import { setupPilot } from './pilot'
 import { setupCopilot } from './copilot'
@@ -56,7 +56,7 @@ export function startClient() {
       hudState.bossAwake = !b.dormant
     }
     if (rv?.phase === 'countdown') {
-      hudState.banner = `LAUNCH IN ${Math.max(0, Math.ceil((rv.countdownEnds - rv.clock) / 1000))}`
+      hudState.banner = `LAUNCH IN ${Math.max(0, Math.ceil((rv.countdownEnds - serverNow()) / 1000))}`
       hudState.bannerUntil = now + 300
     }
   })
