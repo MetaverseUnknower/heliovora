@@ -17,12 +17,16 @@ const nameOf = (a: string) => (a ? getPlayer({ userId: a })?.name || a.slice(0, 
 export const ARRIVAL_CARD =
   'THE HOLLOW\n\nSomething has eaten the light of a garden world’s star. It sleeps in the dark ahead.\nWake it. Burn it out.\n\n' +
   'Click a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
-  'Steer: mouse or WASD   Fire: F or click   Boost: E   Brake: Shift\nRoll: double-tap A / D   U-turn: double-tap Shift or 2'
+  'Steer: mouse or WASD (inverted: S climbs)   Fire: F or click   Boost: E\n' +
+  'Roll: 1 or double-tap A / D   Brake: Shift   U-turn: double-tap Shift or 2\n' +
+  'Roll when a tendril reaches for you. Fire when its rift opens.'
 
 export const ARRIVAL_CARD_PHONE =
   'THE HOLLOW\n\nSomething has eaten the light of a garden world\u2019s star. It sleeps in the dark ahead.\nWake it. Burn it out.\n\n' +
   'Tap a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
-  'Steer: joystick   Fire: tap the right side or F   Boost: E   Roll: jump'
+  'Steer: joystick (inverted: pull back to climb)\n' +
+  'Fire: tap the right side or F   Boost: E   Roll: jump\n' +
+  'Roll when a tendril reaches for you. Fire when its rift opens.'
 
 type Pad = { e: Entity; label: Entity; fighter: number; seat: Seat }
 const parked: FighterModel[] = []

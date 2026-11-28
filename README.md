@@ -11,12 +11,16 @@ launch into the dark to burn it out.
 - **Board.** Click a PILOT pad to fly, or a COPILOT pad to work a fighter's turret. The first person aboard starts a
   30-second countdown; a full carrier (eight seats) launches at once. It plays fine alone.
 - **Launch.** The squadron drops out of the bay and forms up in a V. Then the arena is yours: fly anywhere.
-- **Find it.** Space is pitch black. Fly by your headlight and the radar. The star eater sleeps until someone shoots
-  it.
+- **Find it.** Space is dark: stars to steer by (a galaxy band, a nebula, three bright beacon stars), and the star
+  eater a black hole in them. Fly by your headlight and the radar: the star, your wingmates, the carrier (gold) and
+  the garden world out past the edge. The star eater sleeps until someone shoots it.
 - **Fight it.** Awake, it reaches for you with plasma tendrils, flings flares and inhales, dragging every fighter in.
-  After each attack its rift opens: that's when it can be hurt. It gets angrier as it weakens.
-  - A tendril that catches you slows your steering, drags you in and burns your hull. Mash roll to struggle free, or
-    have anyone (your copilot too) shoot the tendril. Help is always faster.
+  After each attack its rift opens (RIFT OPEN — FIRE!): that's when it can be hurt. The crosshair turns gold over the
+  open rift; your guns reach about 380 m. It gets angrier as it weakens. A solo run takes about three minutes.
+  - A tendril's tip follows you through its wind-up (TENDRIL! ROLL): a steady turn won't shake it; roll, or break
+    hard with a boost. One that catches you slows your steering, drags you in and burns your hull. Mash A / D to
+    struggle free, or have anyone (your copilot too) shoot the tendril. Help is always faster.
+  - Don't hug it: its corona burns.
   - As it weakens, starlight breaks through widening cracks. Looking into it washes out your screen, and a shaft of
     light sweeping over you blinds you and gives it a free attack.
 - **Win or lose.** Shot down, you relaunch from the carrier while it has spare fighters. Burn the hollow out and the
@@ -26,7 +30,7 @@ launch into the dark to burn it out.
 
 | | Desktop | Phone |
 |---|---|---|
-| Steer | mouse, or W A S D (inverted, like a yoke: S or pull the mouse back to climb) | joystick |
+| Steer | mouse, or W A S D (inverted, like a yoke: S or pull the mouse back to climb) | joystick (inverted) |
 | Fire | F, click or Space | tap the right side, or F |
 | Boost | E | E |
 | Brake / U-turn | Shift / double-tap Shift (or 2) | — |
