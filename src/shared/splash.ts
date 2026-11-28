@@ -3,7 +3,7 @@
 // "start with a splash page where they choose their language and can see the carrier and the star, camera kinda
 // orbiting out there in space").
 import { ARENA } from './arena'
-import { HANGAR } from './formation'
+import { BAY, HANGAR } from './formation'
 import { Lang } from './i18n'
 import { add, scale, sub, Vec3 } from './vec'
 
@@ -55,4 +55,19 @@ export function wrapPractice(p: Vec3): Vec3 {
   if (q.y > ARENA.ceilY - 15) q = { ...q, y: ARENA.floorY + 25 }
   else if (q.y < ARENA.floorY + 15) q = { ...q, y: ARENA.ceilY - 25 }
   return q
+}
+
+/** The ring in front of the carrier's bay: fly through it to prove you're ready (playtest: "let them fly to the
+ *  carrier during their flight as a way to prove they are ready"). Facing north, out over the dark. */
+export const RING = { c: { x: (BAY.x0 + BAY.x1) / 2, y: 30, z: BAY.z + 40 }, r: 12 }
+
+/** Did the ship's path from a to b pass through the ring (either way)? */
+export function throughRing(a: Vec3, b: Vec3): boolean {
+  const da = a.z - RING.c.z
+  const db = b.z - RING.c.z
+  if (da === db || da * db > 0) return false
+  const u = da / (da - db)
+  const x = a.x + (b.x - a.x) * u
+  const y = a.y + (b.y - a.y) * u
+  return Math.hypot(x - RING.c.x, y - RING.c.y) <= RING.r
 }

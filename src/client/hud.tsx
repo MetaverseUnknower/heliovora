@@ -151,10 +151,20 @@ function Splash() {
           })}
         </UiEntity>
       ) : null}
-      <UiEntity uiTransform={{ positionType: 'absolute', position: { right: 24, top: 150 }, flexDirection: 'column', alignItems: 'flex-end' }}>
-        <Button text={t('toCarrier')} width={260} size={18} on onClick={splashContinue} />
+      {/* the way on: fly through the ring at the carrier's bay, or this big gold button (pulsing, so it can't be missed) */}
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { right: 24, top: 150 }, flexDirection: 'column', alignItems: 'flex-end', width: 360 }}>
+        <UiEntity
+          uiTransform={{ width: 340, height: 64, margin: 6, justifyContent: 'center', alignItems: 'center' }}
+          uiBackground={{ color: Color4.create(1, 0.72, 0.2, 0.75 + 0.25 * Math.sin(Date.now() / 260)) }}
+          onMouseDown={splashContinue}
+        >
+          <Label value={`▶  ${t('toCarrier')}`} fontSize={24} color={Color4.create(0.08, 0.04, 0, 1)} />
+        </UiEntity>
+        <Label value={t('ringHint')} fontSize={14} color={GOLD_HI} textAlign="middle-right" uiTransform={{ width: 340, height: 40 }} />
+        <Label value={t('carrierDist', { m: practice.carrierM })} fontSize={16} color={GOLD_HI} textAlign="middle-right" uiTransform={{ width: 340, height: 24 }} />
         {hasBriefing(h.lang) ? <Button text={t('briefing')} width={260} size={16} onClick={splashBriefing} /> : null}
       </UiEntity>
+      {!h.phone ? <Radar /> : null}
       {/* below the explorer's own panels (location top-left, tools top-right) */}
       <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 70, top: 220 }, flexDirection: 'row', flexWrap: 'wrap', width: 300 }}>
         {LANGS.map((l) => (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ARENA } from '../src/shared/arena'
-import { HANGAR } from '../src/shared/formation'
-import { ORBIT_S, splashOrbit, splashStep, SplashState, wrapPractice } from '../src/shared/splash'
+import { BAY, HANGAR } from '../src/shared/formation'
+import { ORBIT_S, RING, splashOrbit, splashStep, SplashState, throughRing, wrapPractice } from '../src/shared/splash'
 import { dist, dot, norm, sub } from '../src/shared/vec'
 
 const C = ARENA.center
@@ -71,5 +71,22 @@ describe('wrapPractice (endless space: fly off one edge, come back in at the oth
   it('wraps the ceiling and floor too', () => {
     expect(wrapPractice({ x: C.x, y: ARENA.ceilY - 5, z: C.z + 200 }).y).toBeLessThan(ARENA.floorY + 40)
     expect(wrapPractice({ x: C.x, y: ARENA.floorY + 5, z: C.z + 200 }).y).toBeGreaterThan(ARENA.ceilY - 40)
+  })
+})
+
+describe('the carrier ring (fly through it to finish practice)', () => {
+  it('hangs in front of the bay, inside the practice space', () => {
+    expect(RING.c.z).toBeGreaterThan(BAY.z + 10)
+    expect(RING.c.x).toBeCloseTo((BAY.x0 + BAY.x1) / 2)
+    expect(dist(RING.c, ARENA.center)).toBeLessThan(ARENA.radius - 30) // the wrap never jumps you past it
+  })
+  it('counts a pass through it, either way, and not a pass beside it', () => {
+    const a = { x: RING.c.x + 2, y: RING.c.y - 1, z: RING.c.z + 3 }
+    const b = { x: RING.c.x + 2, y: RING.c.y - 1, z: RING.c.z - 3 }
+    expect(throughRing(a, b)).toBe(true)
+    expect(throughRing(b, a)).toBe(true)
+    const side = (p: { x: number; y: number; z: number }) => ({ ...p, x: p.x + RING.r + 2 })
+    expect(throughRing(side(a), side(b))).toBe(false)
+    expect(throughRing(a, { ...a, z: a.z - 1 })).toBe(false) // not yet at it
   })
 })

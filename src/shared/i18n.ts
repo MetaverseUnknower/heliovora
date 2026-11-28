@@ -18,6 +18,9 @@ export type Lang = (typeof LANGS)[number]['code']
 
 const en = {
   language: 'LANGUAGE',
+  ringHint: 'Ready? Fly through the gold ring at the carrier’s bay.',
+  carrierDist: 'CARRIER · {m} m',
+  ready: 'READY FOR LAUNCH!',
   practiceTitle: 'PRACTICE FLIGHT',
   practiceHint: 'Try every control. When you’re ready, head to the carrier.',
   actThrust: 'THRUST',
@@ -84,6 +87,9 @@ export type Key = keyof typeof en
 export const STRINGS: Record<Lang, Record<Key, string>> = {
   en,
   es: {
+    ringHint: '¿Listo? Pasa por el anillo dorado en el hangar del portanaves.',
+    carrierDist: 'PORTANAVES · {m} m',
+    ready: '¡LISTO PARA DESPEGAR!',
     practiceTitle: 'VUELO DE PRÁCTICA',
     practiceHint: 'Prueba cada control. Cuando estés listo, ve al portanaves.',
     actThrust: 'EMPUJE',
@@ -147,6 +153,9 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       'Esquiva cuando un tentáculo vaya a por ti. Dispara cuando su grieta se abra.'
   },
   pt: {
+    ringHint: 'Pronto? Passe pelo anel dourado no hangar do porta-naves.',
+    carrierDist: 'PORTA-NAVES · {m} m',
+    ready: 'PRONTO PARA DECOLAR!',
     practiceTitle: 'VOO DE TREINO',
     practiceHint: 'Teste cada controle. Quando estiver pronto, vá para o porta-naves.',
     actThrust: 'PROPULSÃO',
@@ -210,6 +219,9 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       'Esquive quando um tentáculo vier até você. Atire quando a fenda abrir.'
   },
   fr: {
+    ringHint: 'Prêt ? Passe dans l’anneau doré devant le hangar du porte-vaisseaux.',
+    carrierDist: 'PORTE-VAISSEAUX · {m} m',
+    ready: 'PRÊT AU DÉCOLLAGE !',
     practiceTitle: 'VOL D’ENTRAÎNEMENT',
     practiceHint: 'Essaie chaque commande. Quand tu es prêt, rejoins le porte-vaisseaux.',
     actThrust: 'POUSSÉE',
@@ -273,6 +285,9 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       'Esquive quand un tentacule t’attrape. Tire quand sa faille s’ouvre.'
   },
   de: {
+    ringHint: 'Bereit? Flieg durch den goldenen Ring am Hangar des Trägers.',
+    carrierDist: 'TRÄGER · {m} m',
+    ready: 'STARTKLAR!',
     practiceTitle: 'ÜBUNGSFLUG',
     practiceHint: 'Probier jede Steuerung aus. Wenn du bereit bist, ab zum Träger.',
     actThrust: 'SCHUB',
@@ -336,6 +351,9 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       'Weiche aus, wenn ein Tentakel nach dir greift. Feuere, wenn sein Riss sich öffnet.'
   },
   ru: {
+    ringHint: 'Готов? Пролети через золотое кольцо у ангара авианосца.',
+    carrierDist: 'АВИАНОСЕЦ · {m} м',
+    ready: 'К ВЫЛЕТУ ГОТОВ!',
     practiceTitle: 'ТРЕНИРОВОЧНЫЙ ПОЛЁТ',
     practiceHint: 'Попробуй каждое управление. Когда будешь готов — на авианосец.',
     actThrust: 'ТЯГА',
@@ -399,6 +417,9 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       'Уклоняйся, когда тянется щупальце. Стреляй, когда открыт разлом.'
   },
   zh: {
+    ringHint: '准备好了？飞过母舰机库前的金色圆环。',
+    carrierDist: '母舰 · {m} 米',
+    ready: '准备出击！',
     practiceTitle: '练习飞行',
     practiceHint: '试试每个操作。准备好了就前往母舰。',
     actThrust: '推进',
@@ -462,6 +483,9 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       '触手来袭时闪避。裂隙打开时开火。'
   },
   ja: {
+    ringHint: '準備はいい？母艦の格納庫前の金色のリングをくぐろう。',
+    carrierDist: '母艦 · {m} m',
+    ready: '出撃準備完了！',
     practiceTitle: '練習飛行',
     practiceHint: 'すべての操作を試そう。準備ができたら母艦へ。',
     actThrust: '推進',
@@ -525,6 +549,9 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       '触手が迫ったら回避。裂け目が開いたら撃て。'
   },
   ko: {
+    ringHint: '준비됐나요? 모함 격납고 앞의 금색 고리를 통과하세요.',
+    carrierDist: '모함 · {m} m',
+    ready: '출격 준비 완료!',
     practiceTitle: '연습 비행',
     practiceHint: '모든 조작을 시험해 보세요. 준비되면 모함으로.',
     actThrust: '추진',

@@ -3,7 +3,8 @@
 // thrusters and sounds, but no gravity, nothing to hit, and nothing sent to the server. It also tells the HUD which
 // keys to light (shared/keyboard.ts) and what you're doing.
 import { Color3 } from '@dcl/sdk/math'
-import { engine, inputSystem, InputAction } from '@dcl/sdk/ecs'
+import { engine, Entity, inputSystem, InputAction, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
+import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA } from '../shared/arena'
 import { chaseCam, Cam } from '../shared/camera'
 import { newTaps, onTaps, Taps } from '../shared/doubleTap'
@@ -13,10 +14,11 @@ import { stickPitch } from '../shared/controls'
 import { Key } from '../shared/i18n'
 import { jetLevels } from '../shared/jets'
 import { Action, litActions } from '../shared/keyboard'
-import { wrapPractice } from '../shared/splash'
+import { RING, throughRing, wrapPractice } from '../shared/splash'
 import { TURN_RATE } from '../shared/tuning'
 import { add, scale } from '../shared/vec'
 import { sfx } from './audio'
+import { view } from './dark'
 import { fireLocal } from './guns'
 import { hudState } from './hudState'
 import { readInput } from './input'
@@ -25,7 +27,10 @@ import { FighterModel, makeFighter, placeCamera, placeFighter, setJets } from '.
 const DEG_PER_PX = 0.35 // as the pilot's
 const C = ARENA.center
 /** What the HUD shows: the lit keys, and the latest thing you did (an i18n key and the action it belongs to). */
-export const practice = { lit: [] as Action[], doing: '' as Key | '', doingAction: '' as Action | '' }
+export const practice = { lit: [] as Action[], doing: '' as Key | '', doingAction: '' as Action | '', carrierM: 0, readyAt: 0 }
+let onReady: () => void = () => {}
+/** What to do when they fly through the ring (the splash moves on to the carrier). */
+export const whenReady = (cb: () => void) => (onReady = cb)
 const NAMES: Record<Action, Key> = {
   fwd: 'actThrust', back: 'actReverse', left: 'actStrafeL', right: 'actStrafeR', up: 'actUp', down: 'actDown',
   rollL: 'actRollL', rollR: 'actRollR', boost: 'actBoost', fire: 'actFire', dodge: 'actDodge', flip: 'actFlip',
@@ -35,6 +40,29 @@ const NAMES: Record<Action, Key> = {
 let p: { flight: Flight; cam: Cam | null; fire: FireState; taps: Taps; model: FighterModel; boosting: boolean; held: Record<string, number>; doingAt: number } | null = null
 let model: FighterModel | null = null
 
+// the ring in front of the carrier's bay: gold segments round a circle, facing north, practice only
+const ringParts: Entity[] = []
+function showRing(on: boolean) {
+  if (!ringParts.length)
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2
+      const e = engine.addEntity()
+      Transform.create(e, {
+        position: Vector3.create(RING.c.x + Math.cos(a) * RING.r, RING.c.y + Math.sin(a) * RING.r, RING.c.z),
+        rotation: Quaternion.fromEulerDegrees(0, 0, (a * 180) / Math.PI),
+        scale: Vector3.Zero()
+      })
+      MeshRenderer.setBox(e)
+      Material.setPbrMaterial(e, { albedoColor: Color4.create(1, 0.8, 0.3, 1), emissiveColor: Color3.create(1, 0.75, 0.25), emissiveIntensity: 6 })
+      ringParts.push(e)
+    }
+  const t = Date.now() / 1000
+  ringParts.forEach((e, k) => {
+    const pulse = 1 + 0.25 * Math.sin(t * 4 - k * 0.5)
+    Transform.getMutable(e).scale = on ? Vector3.create(1.2 * pulse, 3.4, 1.2 * pulse) : Vector3.Zero()
+  })
+}
+
 export function startPractice() {
   if (!model) model = makeFighter(0)
   // out in the open south of the star, facing it
@@ -42,6 +70,8 @@ export function startPractice() {
 }
 export function stopPractice() {
   if (p) placeFighter(p.model, null)
+  showRing(false)
+  view.at = view.cam = view.look = null
   p = null
   practice.lit = []
   practice.doing = ''
@@ -61,11 +91,24 @@ export function setupPractice() {
     const before = p.flight
     let f = stepFlight(before, { yaw, pitch, roll: i.roll, thrust: i.thrust, lift: i.lift, strafe: i.strafe, boost: i.boost, dodge, uTurn: i.uTurn }, { gravity: 0, steer: 1, drag: { x: 0, y: 0, z: 0 } }, dt)
     const wrapped = wrapPractice(f.pos)
-    if (wrapped !== f.pos) {
+    const jumped = wrapped !== f.pos
+    if (jumped) {
       f = { ...f, pos: wrapped }
       p.cam = null // a cut, not a sweep across the arena
     }
     p.flight = f
+    // the ring: fly through it to prove you're ready
+    showRing(true)
+    practice.carrierM = Math.round(Math.hypot(f.pos.x - RING.c.x, f.pos.y - RING.c.y, f.pos.z - RING.c.z) / 10) * 10
+    if (!jumped && throughRing(before.pos, f.pos)) {
+      practice.readyAt = now
+      sfx('fx_crit', 0.9)
+      sfx('core_open', 0.8)
+      const go = onReady
+      stopPractice()
+      go()
+      return
+    }
     // sounds, as the pilot's
     if (rolling(f) && !rolling(before)) sfx('fx_roll', 0.7)
     const boosting = i.boost && !before.tank.locked && before.tank.level > 0
@@ -78,6 +121,10 @@ export function setupPractice() {
     setJets(p.model, jetLevels({ thrust: i.thrust, strafe: i.strafe, lift: i.lift, roll: i.roll, boost: boosting }), dt)
     p.cam = chaseCam(p.cam, { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank, seq: 0, t: 0 }, f.speed, dt)
     placeCamera(p.cam.pos, p.cam.look, p.cam.up)
+    // the radar (dark.ts) works off this: the carrier is its gold dot
+    view.at = { ...f.pos, yaw: f.yaw }
+    view.cam = p.cam.pos
+    view.look = p.cam.look
     // practice shots: the real bolt and sound, nothing to hit
     const shot = stepFire(p.fire, i.fire, i.fireHeld, dt)
     p.fire = shot.state

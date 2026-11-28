@@ -6,7 +6,8 @@ import { BRIEFING_VIDEOS } from '../shared/briefings'
 import { Lang } from '../shared/i18n'
 import { splashOrbit, splashStep, SplashEvent, SplashState } from '../shared/splash'
 import { hudState } from './hudState'
-import { startPractice, stopPractice } from './practice'
+import { startPractice, stopPractice, whenReady } from './practice'
+import { t } from './lang'
 import { placeCamera, useCamera } from './rig'
 
 export const splash = { state: { stage: 'language', lang: 'en' } as SplashState, video: 0 as Entity }
@@ -60,6 +61,12 @@ export function setupSplash() {
   Transform.create(splash.video, {})
   t0 = Date.now()
   begin()
+  // through the ring at the carrier's bay: ready
+  whenReady(() => {
+    hudState.banner = t('ready')
+    hudState.bannerUntil = Date.now() + 3000
+    go({ kind: 'continue' })
+  })
   engine.addSystem(() => {
     // the orbit behind the language screen and the briefing; practice drives its own chase camera
     if (hudState.mode !== 'splash' || splash.state.stage === 'practice') return
