@@ -57,8 +57,6 @@ export function setupAudio() {
   // attitude jets: the same hiss, higher and lighter, while the mouse turns the ship
   const turnBed = bed(S('fx_rcs'))
   AudioSource.getMutable(turnBed).pitch = 1.7
-  let turnPuffAt = 0
-  let wasTurning = false
   let wasFiring = new Set<string>()
   const alarm = bed(S('fx_lowhp'))
   let lastHull = 100
@@ -154,18 +152,13 @@ export function setupAudio() {
       const a = AudioSource.getMutable(e)
       a.volume = (a.volume ?? 0) + (want - (a.volume ?? 0)) * Math.min(1, dt * 10)
     }
-    quick(thrustBed, 0.45 * main)
-    quick(rcsBed, 0.35 * rcs)
+    // quiet on purpose (playtest: "a lot more subtle, quieter? they're a lil annoying")
+    quick(thrustBed, 0.18 * main)
+    quick(rcsBed, 0.1 * rcs)
     const turn = hudState.turning
-    quick(turnBed, 0.18 * Math.min(1, turn * 1.5))
-    const turning = turn > 0.15
-    if (turning && !wasTurning && Date.now() - turnPuffAt > 250) {
-      turnPuffAt = Date.now()
-      sfx('fx_puff', 0.22)
-    }
-    wasTurning = turning
+    quick(turnBed, 0.05 * Math.min(1, turn * 1.5))
     const firing = new Set(j ? Object.entries(j).filter(([, v]) => v > 0).map(([k]) => k) : [])
-    for (const g of firing) if (!wasFiring.has(g) && g !== 'main') sfx('fx_puff', 0.5)
+    for (const g of firing) if (!wasFiring.has(g) && g !== 'main') sfx('fx_puff', 0.12)
     wasFiring = firing
     fade(wind, awake || won || onDeck ? 0 : 0.55)
     // the star's drone sits under the battle music
