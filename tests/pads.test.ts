@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { newPadWalk, padAt, padStep, PAD_DWELL_S, PAD_R } from '../src/shared/pads'
+import { newPadWalk, padAt, padStep, PAD_DWELL_S, PAD_LEAVE_S, PAD_R } from '../src/shared/pads'
 
 const pads = [{ fighter: 0, seat: 'pilot' as const, x: 10, z: 10 }, { fighter: 0, seat: 'copilot' as const, x: 16, z: 10 }]
 
 describe('padAt', () => {
-  it('finds the pad you\'re standing on, and none between them or up in the air', () => {
+  it('finds the pad you\'re standing on (or jumping over), and none between them or high above', () => {
     expect(padAt({ x: 10.5, y: 0.2, z: 9.6 }, pads)).toBe(0)
     expect(padAt({ x: 16, y: 0.2, z: 10 }, pads)).toBe(1)
     expect(padAt({ x: 13, y: 0.2, z: 10 }, pads)).toBe(-1)
     expect(padAt({ x: 10 + PAD_R + 0.1, y: 0.2, z: 10 }, pads)).toBe(-1)
-    expect(padAt({ x: 10, y: 3, z: 10 }, pads)).toBe(-1)
+    expect(padAt({ x: 10, y: 3, z: 10 }, pads)).toBe(0) // mid-jump over it (playtest: a jump lost you your seat)
+    expect(padAt({ x: 10, y: 6, z: 10 }, pads)).toBe(-1)
   })
 })
 
@@ -31,9 +32,12 @@ describe('padStep (walk on to claim a seat, step off to give it up)', () => {
   it('walking straight across a pad doesn\'t claim it', () => {
     expect(run([[0, 0], [0.1, -1], [0.5, -1]], null)).toEqual([])
   })
-  it('stepping off your own pad before launch gives the seat up', () => {
-    expect(run([[0, 0], [0.5, -1]], { fighter: 0, seat: 'pilot' })).toEqual(['leave'])
-    expect(run([[0, 0], [0.5, -1]], { fighter: 0, seat: 'pilot' }, 'countdown')).toEqual(['leave'])
+  it('stepping off your own pad before launch gives the seat up, once you\'ve stayed off a moment', () => {
+    expect(run([[0, 0], [0.5, -1], [0.5 + PAD_LEAVE_S + 0.01, -1]], { fighter: 0, seat: 'pilot' })).toEqual(['leave'])
+    expect(run([[0, 0], [0.5, -1], [0.5 + PAD_LEAVE_S + 0.01, -1]], { fighter: 0, seat: 'pilot' }, 'countdown')).toEqual(['leave'])
+  })
+  it('a stumble off and back on keeps the seat (playtest: "if you jump on your pad you get excluded")', () => {
+    expect(run([[0, 0], [0.5, -1], [0.5 + PAD_LEAVE_S * 0.8, -1], [0.5 + PAD_LEAVE_S * 0.9, 0], [5, 0]], { fighter: 0, seat: 'pilot' }, 'countdown')).toEqual([])
   })
   it('keeps the seat once the fight is on (you\'re launched, not walking)', () => {
     expect(run([[0, 0], [0.5, -1]], { fighter: 0, seat: 'pilot' }, 'fighting')).toEqual([])
