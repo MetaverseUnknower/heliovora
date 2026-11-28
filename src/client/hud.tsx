@@ -187,6 +187,7 @@ function LanguagePicker() {
 
 function Hud() {
   const now = Date.now()
+  const bannerLines = now < h.bannerUntil ? h.banner.split('\n').length : 0
   const flying = h.mode === 'pilot' || h.mode === 'copilot'
   const blind = now < h.blindUntil ? (h.blindUntil - now) / h.blindMs : 0
   const white = Math.min(1, blind)
@@ -228,13 +229,14 @@ function Hud() {
         </UiEntity>
       ) : null}
       {h.warn || h.held ? (
-        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '60%' }, width: '100%', justifyContent: 'center' }}>
+        // up under the star's health bar with the banner, off the middle of the screen (playtest)
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: BANNER_TOP + 34 * bannerLines + 4 }, width: '100%', justifyContent: 'center' }}>
           <Label value={h.warn || (h.phone ? t('caughtJump') : t('caughtKeys'))} fontSize={h.warnTone === 'go' ? 24 : 22} color={h.held || h.warnTone === 'danger' ? Color4.create(1, 0.4, 0.9, 1) : h.warnTone === 'go' ? GOLD : Color4.create(1, 0.7, 0.3, 1)} />
         </UiEntity>
       ) : null}
       {now < h.bannerUntil ? (
-        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '20%' }, width: '100%', justifyContent: 'center' }}>
-          <Label value={h.banner} fontSize={26} color={GOLD} />
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: BANNER_TOP }, width: '100%', height: 34 * bannerLines, justifyContent: 'center' }}>
+          <Label value={h.banner} fontSize={24} color={GOLD} uiTransform={{ height: '100%' }} />
         </UiEntity>
       ) : null}
       {h.glare > 0.01 && white < h.glare ? (
@@ -256,6 +258,9 @@ function Hud() {
     </UiEntity>
   )
 }
+
+/** The banner and warnings sit just under the star's health bar (top 24, about 34 tall). */
+const BANNER_TOP = 64
 
 export function setupHud() {
   ReactEcsRenderer.setUiRenderer(() => <Hud />)
