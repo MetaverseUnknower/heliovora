@@ -1,5 +1,5 @@
 // One frame of input (adapted from Pod Squadron): mouse movement, A/D turn, W/S climb and dive, E boost, F brake,
-// fire (F, click or Space), Shift brake, roll (double-tap A or D, or 1), U-turn (double-tap Shift).
+// fire (F, click or Space), Shift brake, roll (double-tap A or D, or 1), U-turn (2, or double-tap Shift; playtest: the Shift double-tap didn't work, so 2 is a key of its own).
 import { engine, inputSystem, InputAction, PointerEventType, PrimaryPointerInfo, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { onRightHalf } from '../shared/touch'
 
@@ -16,6 +16,7 @@ export type FrameInput = {
   leftDown: boolean
   rightDown: boolean
   brakeDown: boolean
+  uTurn: boolean
   leave: boolean
 }
 
@@ -42,6 +43,7 @@ export function readInput(phone = false): FrameInput {
       leftDown: false,
       rightDown: false,
       brakeDown: false,
+      uTurn: false,
       leave: false
     }
   return {
@@ -57,6 +59,7 @@ export function readInput(phone = false): FrameInput {
     leftDown: down(InputAction.IA_LEFT),
     rightDown: down(InputAction.IA_RIGHT),
     brakeDown: down(InputAction.IA_WALK),
+    uTurn: down(InputAction.IA_ACTION_4),
     leave: down(InputAction.IA_ACTION_6)
   }
 }

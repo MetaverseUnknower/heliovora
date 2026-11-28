@@ -3,9 +3,9 @@
 // the crust, a snap of light on a tendril.
 import { engine, Entity, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
-import { rayHit, Sphere } from '../shared/aim'
+import { crosshairShot, Sphere } from '../shared/aim'
 import { ARENA } from '../shared/arena'
-import { HIT_RANGE } from '../shared/tuning'
+import { GUN_RANGE, HIT_RANGE } from '../shared/tuning'
 import { add, dist, lerp, scale, Vec3 } from '../shared/vec'
 import { hudState } from './hudState'
 import { sfx, SFX } from './audio'
@@ -13,7 +13,7 @@ import { bossView } from './me'
 import { send } from './net'
 import { starParts, tendrilLines } from './starView'
 
-const RANGE = 170
+const RANGE = GUN_RANGE
 type Bolt = { e: Entity; from: Vec3; dir: Vec3; t: number; len: number }
 const bolts: Bolt[] = []
 const sparks: { e: Entity; t: number }[] = []
@@ -36,19 +36,17 @@ function spark(at: Vec3, color: Color3, size: number) {
   sparks.push({ e, t: 0 })
 }
 
-/** Fire one shot from `origin` along unit `dir`; `from` is where the shooter's fighter is (the server checks range). */
-export function fire(origin: Vec3, dir: Vec3, from: Vec3, color: Color3) {
+/** Fire one shot from `origin` (the gun) at whatever is under the crosshair: the camera's line of sight, cam → look.
+ *  `from` is where the shooter's fighter is (the server checks range). */
+export function fire(origin: Vec3, cam: Vec3, look: Vec3, from: Vec3, color: Color3) {
+  const shot = crosshairShot(cam, look, origin, targets(), RANGE)
+  const dir = shot.dir
   const e = engine.addEntity()
   Transform.create(e, { position: Vector3.create(origin.x, origin.y, origin.z), rotation: Quaternion.fromToRotation(Vector3.Up(), Vector3.create(dir.x, dir.y, dir.z)), scale: Vector3.create(1, 4, 1) })
   MeshRenderer.setCylinder(e, 0.08, 0.08)
   Material.setPbrMaterial(e, { albedoColor: Color4.create(color.r, color.g, color.b, 1), emissiveColor: color, emissiveIntensity: 10 })
-  const hit = rayHit(origin, dir, targets(), RANGE)
-  let len = RANGE
-  if (hit) {
-    const spheres = targets().filter((s) => s.id === hit)
-    const c = spheres.reduce((best, s) => (dist(s.c, origin) < dist(best.c, origin) ? s : best), spheres[0])
-    len = Math.max(0, dist(c.c, origin) - c.r)
-  }
+  const hit = shot.hit
+  const len = dist(shot.point, origin)
   bolts.push({ e, from: origin, dir, t: 0, len })
   sfx(SFX.laser, 0.35)
   if (!hit || dist(from, ARENA.center) > HIT_RANGE) return

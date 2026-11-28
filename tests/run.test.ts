@@ -290,7 +290,7 @@ describe('the latecomer’s short launch', () => {
 describe('message trust', () => {
   it('judges hit range from where the server last saw the fighter, not where the shot claims to be from', () => {
     solo()
-    run.pose('a', pose(2, { x: C.x + 300 })) // really far out
+    run.pose('a', pose(2, { x: C.x + 450 })) // really far out (past HIT_RANGE)
     run.debugOpen()
     const hp = run.bossView().hp
     run.hit('a', 'core', { x: C.x + 10, y: C.y, z: C.z }) // claims to be close
@@ -380,5 +380,19 @@ describe('the run summary (one log line per run, for playtest tuning)', () => {
     solo('a')
     run.leave('a')
     expect(summary().outcome).toBe('abandoned')
+  })
+})
+
+describe('gun reach (playtest: "way too far away from the star to actually hit it")', () => {
+  it('counts a shot from 300 m out, not from 400 m', () => {
+    solo('a')
+    run.pose('a', pose(2, { x: C.x, y: C.y, z: C.z - 300 }))
+    run.hit('a', 'core', C) // asleep: this wakes it, so it counted
+    expect(run.bossView().dormant).toBe(false)
+    run.debugOpen()
+    const hp = run.bossView().hp
+    run.pose('a', pose(3, { x: C.x, y: C.y, z: C.z - 400, t: now + 1 }))
+    run.hit('a', 'core', C)
+    expect(run.bossView().hp).toBe(hp)
   })
 })

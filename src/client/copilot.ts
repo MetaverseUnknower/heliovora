@@ -68,7 +68,7 @@ export function setupCopilot() {
 
     const shot = stepFire(c.fire, i.fire, i.fireHeld, dt)
     c.fire = shot.state
-    if (shot.shoot) fire(add(turret, scale(aim, 1.6)), aim, p, Color3.create(1, 0.8, 0.3))
+    if (shot.shoot) fire(add(turret, scale(aim, 1.6)), cam, look, p, Color3.create(1, 0.8, 0.3))
 
     const held = !!bossView()?.grabs.includes(c.id)
     hudState.held = false

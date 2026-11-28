@@ -90,7 +90,7 @@ function botInput(f: Flight) {
     mouseDx: 0, mouseDy: 0,
     keyX: Math.max(-1, Math.min(1, turnTo(f.yaw, wantYaw) / 25)),
     keyUp: -Math.max(-1, Math.min(1, (wantPitch - f.pitch) / 15)), // inverted stick: negative climbs
-    boost: false, brake: false, fire: false, fireHeld: facing, roll: false, leftDown: false, rightDown: false, brakeDown: false, leave: false
+    boost: false, brake: false, fire: false, fireHeld: facing, roll: false, leftDown: false, rightDown: false, brakeDown: false, uTurn: false, leave: false
   }
 }
 
@@ -114,8 +114,8 @@ export function setupPilot() {
       if (i.leftDown || i.rightDown || i.roll) send({ kind: 'rolled' })
       roll = null
     }
-    let uTurn = false
-    if (i.brakeDown) {
+    let uTurn = i.uTurn
+    if (i.brakeDown && !uTurn) {
       uTurn = now - p.brakeTap < 300
       p.brakeTap = uTurn ? -1 : now
     }
@@ -170,7 +170,7 @@ export function setupPilot() {
     p.fire = shot.state
     if (shot.shoot) {
       const fw = forward(f.yaw, f.pitch)
-      fire(add(f.pos, scale(fw, 5)), fw, f.pos, Color3.create(0.3, 1, 0.9))
+      fire(add(f.pos, scale(fw, 5)), p.cam!.pos, p.cam!.look, f.pos, Color3.create(0.3, 1, 0.9))
     }
 
     // the HUD
