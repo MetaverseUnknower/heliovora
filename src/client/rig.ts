@@ -2,7 +2,7 @@
 // virtual camera that the pilot or copilot code moves each frame.
 import {
   CameraModeArea, CameraType, engine, Entity, GltfContainer, InputModifier, LightSource, MainCamera, Material,
-  MeshCollider, MeshRenderer, Transform, VirtualCamera
+  MeshCollider, MeshRenderer, ParticleSystem, PBParticleSystem_BlendMode, PBParticleSystem_SimulationSpace, Transform, VirtualCamera
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { movePlayerTo } from '~system/RestrictedActions'
@@ -77,10 +77,12 @@ export function placeCamera(pos: Vec3, at: Vec3, up?: Vec3) {
 export const fighterRotation = (yaw: number, pitch: number, bank: number) => Quaternion.fromEulerDegrees(-pitch, yaw, -bank)
 
 export type FighterModel = { root: Entity; headlight: Entity; turret: Entity; glow: Entity; jets: Jet[] }
-type Jet = { group: keyof JetLevels; flame: Entity; len: number; width: number; on: number }
+/** A thruster group: the jets.ts ones, plus the attitude jets that turn the ship (your own ship only). */
+type JetGroup = keyof JetLevels | 'yawL' | 'yawR' | 'pitchU' | 'pitchD'
+type Jet = { group: JetGroup; flame: Entity; len: number; width: number; on: number; emitter: Entity; rate: number }
 
 // the visible thrusters: [group, nozzle (ship space: x right, y up, z forward), flame direction, full length, width]
-const NOZZLES: [keyof JetLevels, Vec3, Vec3, number, number][] = [
+const NOZZLES: [JetGroup, Vec3, Vec3, number, number][] = [
   ['main', { x: -1.75, y: 0, z: -4.15 }, { x: 0, y: 0, z: -1 }, 2.2, 0.41],
   ['main', { x: 1.75, y: 0, z: -4.15 }, { x: 0, y: 0, z: -1 }, 2.2, 0.41],
   ['main', { x: 0, y: 0, z: -3.8 }, { x: 0, y: 0, z: -1 }, 1.87, 0.47],
@@ -102,14 +104,30 @@ const NOZZLES: [keyof JetLevels, Vec3, Vec3, number, number][] = [
   ['rollRight', { x: 2.4, y: 0.3, z: -1.5 }, { x: 0, y: 1, z: 0 }, 0.77, 0.15],
   ['rollRight', { x: -2.4, y: -0.3, z: -1.5 }, { x: 0, y: -1, z: 0 }, 0.77, 0.15],
   ['rollLeft', { x: -2.4, y: 0.3, z: -1.5 }, { x: 0, y: 1, z: 0 }, 0.77, 0.15],
-  ['rollLeft', { x: 2.4, y: -0.3, z: -1.5 }, { x: 0, y: -1, z: 0 }, 0.77, 0.15]
+  ['rollLeft', { x: 2.4, y: -0.3, z: -1.5 }, { x: 0, y: -1, z: 0 }, 0.77, 0.15],
+  // attitude jets (the mouse turning the ship): a pair at the nose and tail push opposite ways
+  ['yawR', { x: -2.4, y: 0, z: 0.4 }, { x: -1, y: 0, z: 0 }, 0.6, 0.1],
+  ['yawR', { x: 2.4, y: 0, z: -3.5 }, { x: 1, y: 0, z: 0 }, 0.6, 0.1],
+  ['yawL', { x: 2.4, y: 0, z: 0.4 }, { x: 1, y: 0, z: 0 }, 0.6, 0.1],
+  ['yawL', { x: -2.4, y: 0, z: -3.5 }, { x: -1, y: 0, z: 0 }, 0.6, 0.1],
+  ['pitchU', { x: 0, y: -0.35, z: 3.6 }, { x: 0, y: -1, z: 0 }, 0.6, 0.1],
+  ['pitchU', { x: 0, y: 0.75, z: -3.2 }, { x: 0, y: 1, z: 0 }, 0.6, 0.1],
+  ['pitchD', { x: 0, y: 0.45, z: 3.6 }, { x: 0, y: 1, z: 0 }, 0.6, 0.1],
+  ['pitchD', { x: 0, y: -0.6, z: -3.2 }, { x: 0, y: -1, z: 0 }, 0.6, 0.1]
 ]
 
-/** Fire the visible thrusters (jetLevels): each flame's length follows its level, eased so it flickers on and off. */
-export function setJets(m: FighterModel, levels: JetLevels, dt: number) {
+/** Fire the visible thrusters (jetLevels), and the attitude jets for `turn` (yaw right / pitch up positive, -1..1):
+ *  each flame's length follows its level, eased so it flickers on and off, and its exhaust particles with it. */
+export function setJets(m: FighterModel, levels: JetLevels, dt: number, turn = { yaw: 0, pitch: 0 }) {
   const t = Date.now() / 1000
+  const att = (v: number) => (Math.abs(v) < 0.08 ? 0 : Math.min(1, Math.abs(v) * 1.5))
+  const lv: Record<JetGroup, number> = {
+    ...levels,
+    yawR: turn.yaw > 0 ? att(turn.yaw) : 0, yawL: turn.yaw < 0 ? att(turn.yaw) : 0,
+    pitchU: turn.pitch > 0 ? att(turn.pitch) : 0, pitchD: turn.pitch < 0 ? att(turn.pitch) : 0
+  }
   for (const j of m.jets) {
-    const want = levels[j.group]
+    const want = lv[j.group]
     j.on += (want - j.on) * Math.min(1, dt * 18)
     const flick = 1 + 0.12 * Math.sin(t * 47 + j.len * 13)
     const l = j.on > 0.02 ? j.len * j.on * flick : 0
@@ -117,6 +135,15 @@ export function setJets(m: FighterModel, levels: JetLevels, dt: number) {
     const tr = Transform.getMutable(j.flame)
     tr.scale = Vector3.create(w, l, w)
     tr.position = Vector3.create(0, l / 2, 0)
+    // the exhaust: only touched when the jet's strength changes a step (on, off, boost)
+    const main = j.group === 'main' || j.group === 'retro'
+    const rate = want > 0.05 ? Math.round(((main ? 45 : 24) * Math.min(2.6, want)) / 6) * 6 : 0
+    if (rate !== j.rate) {
+      j.rate = rate
+      const ps = ParticleSystem.getMutable(j.emitter)
+      ps.active = rate > 0
+      ps.rate = rate
+    }
   }
 }
 /** The fighter is ~8.3 m long, nose +z (tools/blender/fighter.py); its turret sits behind the canopy. */
@@ -155,7 +182,33 @@ export function makeFighter(id: number): FighterModel {
     // tinted and only moderately bright: at emission 9 the explorer blew them out to solid white spikes (playtest)
     const hot = group === 'main' ? Color3.create(0.2, 0.7, 1) : Color3.create(0.55, 0.8, 1)
     Material.setPbrMaterial(flame, { albedoColor: Color4.create(hot.r, hot.g, hot.b, 1), emissiveColor: hot, emissiveIntensity: group === 'main' ? 2.4 : 1.6, castShadows: false })
-    return { group, flame, len, width, on: 0 }
+    // its exhaust particles: a cone along the emitter's forward, out of the nozzle, left behind in world space as the
+    // ship moves (so they trail); additive, cyan for the engines, pale for the small jets
+    const main = group === 'main' || group === 'retro'
+    const emitter = engine.addEntity()
+    Transform.create(emitter, { parent: root, position: V(at), rotation: Quaternion.fromToRotation(Vector3.Forward(), V(dir)) })
+    ParticleSystem.create(emitter, {
+      active: false,
+      rate: 0,
+      maxParticles: main ? 90 : 30,
+      lifetime: main ? 0.4 : 0.25,
+      gravity: 0,
+      initialSize: main ? { start: 0.3, end: 0.55 } : { start: 0.12, end: 0.22 },
+      sizeOverTime: { start: 1, end: 0.15 },
+      initialColor: main
+        ? { start: Color4.create(0.5, 0.95, 1, 0.9), end: Color4.create(0.3, 0.75, 1, 0.9) }
+        : { start: Color4.create(0.85, 0.95, 1, 0.8), end: Color4.create(0.7, 0.85, 1, 0.8) },
+      colorOverTime: main
+        ? { start: Color4.create(0.6, 0.95, 1, 1), end: Color4.create(0.1, 0.3, 1, 0) }
+        : { start: Color4.create(0.9, 0.95, 1, 0.9), end: Color4.create(0.6, 0.8, 1, 0) },
+      initialVelocitySpeed: main ? { start: 16, end: 24 } : { start: 6, end: 10 },
+      blendMode: PBParticleSystem_BlendMode.PSB_ADD,
+      billboard: true,
+      shape: { $case: 'cone', cone: { angle: main ? 6 : 14, radius: main ? width * 0.5 : 0.08 } },
+      loop: true,
+      simulationSpace: PBParticleSystem_SimulationSpace.PSS_WORLD
+    })
+    return { group, flame, len, width, on: 0, emitter, rate: 0 }
   })
   return { root, headlight, turret, glow, jets }
 }

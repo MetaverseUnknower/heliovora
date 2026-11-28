@@ -122,7 +122,7 @@ export function setupPractice() {
     const spin = rolling(f) ? (1 - f.rollT / 0.6) * 360 * f.rollDir : 0
     placeFighter(p.model, { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank + spin })
     const jets = jetLevels({ thrust: i.thrust, strafe: i.strafe, lift: i.lift, roll: i.roll, boost: boosting })
-    setJets(p.model, jets, dt)
+    setJets(p.model, jets, dt, { yaw, pitch })
     hudState.jets = jets
     p.cam = chaseCam(p.cam, { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank, seq: 0, t: 0 }, f.speed, dt)
     placeCamera(p.cam.pos, p.cam.look, p.cam.up)

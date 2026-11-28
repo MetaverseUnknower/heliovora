@@ -162,7 +162,7 @@ export function setupPilot() {
     placeFighter(p.model, pose)
     // the thrusters fire the way you're pushing (the boost only while it really burns)
     const jets = jetLevels({ thrust: held ? 0 : i.thrust, strafe: held ? 0 : i.strafe, lift: held ? 0 : i.lift, roll: held ? 0 : i.roll, boost: boosting })
-    setJets(p.model, jets, dt)
+    setJets(p.model, jets, dt, held ? undefined : { yaw, pitch })
     hudState.jets = jets
     p.jets = packJets(jets)
     setDrawn(p.id, f.pos)
