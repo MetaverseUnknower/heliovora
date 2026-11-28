@@ -19,7 +19,13 @@ function mix(a: Pose, b: Pose, u: number): Pose {
   }
 }
 
-export function createSmoother(delayMs = 120) {
+export type Bounds = { min: number; max: number; top: number }
+
+export function createSmoother(delayMs = 120, bounds?: Bounds) {
+  const keep = (q: Pose): Pose =>
+    bounds
+      ? { ...q, x: Math.max(bounds.min + 1, Math.min(bounds.max - 1, q.x)), y: Math.min(bounds.top, q.y), z: Math.max(bounds.min + 1, Math.min(bounds.max - 1, q.z)) }
+      : q
   let buf: Pose[] = []
   let offset = Infinity // our clock minus the sender's, the smallest seen
 
@@ -46,7 +52,7 @@ export function createSmoother(delayMs = 120) {
       const a = buf[buf.length - 2]
       const b = buf[buf.length - 1]
       const ahead = Math.min(rt - b.t, EXTRAPOLATE_MS)
-      return b.t > a.t ? mix(a, b, 1 + ahead / (b.t - a.t)) : b
+      return keep(b.t > a.t ? mix(a, b, 1 + ahead / (b.t - a.t)) : b)
     }
   }
 }

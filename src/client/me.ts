@@ -4,27 +4,28 @@ import { getPlayer } from '@dcl/sdk/players'
 import { BossState, FighterState, RunState } from '../components'
 import { BossView, FighterStateName, FighterView, RunPhase, RunView, Seat } from '../shared/run'
 import { normalizeAddress } from '../shared/wire'
+import { createClock } from '../shared/clock'
 
 export function myAddress(): string {
   const p = getPlayer()
   return p ? normalizeAddress(p.userId) : 'local'
 }
 
-let clockOffset = 0 // server clock minus ours
+const clock = createClock()
 let lastClock = -1
 
 export function runView(): (RunView & { clock: number }) | null {
   for (const [, r] of engine.getEntitiesWith(RunState)) {
     if (r.clock !== lastClock) {
       lastClock = r.clock
-      clockOffset = r.clock - Date.now()
+      clock.sample(r.clock, Date.now())
     }
     return { ...r, phase: r.phase as RunPhase }
   }
   return null
 }
 /** The server's clock, as best we can tell (to within a tick or two). */
-export const serverNow = () => Date.now() + clockOffset
+export const serverNow = () => Date.now() + clock.offset()
 
 export function fighterViews(): FighterView[] {
   const out: FighterView[] = []

@@ -2,7 +2,10 @@
 // rides one of these, so the copilot code reads its smoothed pose from here too.
 import { engine, TextShape, Transform, Billboard, BillboardMode, Entity } from '@dcl/sdk/ecs'
 import { Color4, Vector3 } from '@dcl/sdk/math'
-import { createSmoother, Pose, Smoother } from '../shared/smooth'
+import { createSmoother as smoother, Pose, Smoother } from '../shared/smooth'
+import { ARENA } from '../shared/arena'
+
+const createSmoother = (ms: number) => smoother(ms, { min: 0, max: ARENA.sceneMax, top: ARENA.ceilY + 5 })
 import { fighterViews, mySeat } from './me'
 import { setDrawn } from './positions'
 import { FighterModel, makeFighter, placeFighter, TINTS } from './rig'

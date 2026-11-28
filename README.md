@@ -1,3 +1,69 @@
 # Hollow Star
 
-A Galaxy Gardeners boss fight for the GAME OVER 2026 jam. Work in progress.
+A Galaxy Gardeners boss fight for the **GAME OVER 2026** Decentraland game jam.
+
+Gardeners grow their gardens by starlight. Something has been hollowing stars out from the inside, and it has taken
+the star that lights a garden world. You start on a carrier's hangar deck, crew one of four two-seat fighters, and
+launch into the dark to burn it out.
+
+## How it plays
+
+- **Board.** Click a PILOT pad to fly, or a COPILOT pad to work a fighter's turret. The first person aboard starts a
+  30-second countdown; a full carrier (eight seats) launches at once. It plays fine alone.
+- **Launch.** The squadron drops out of the bay and forms up in a V. Then the arena is yours: fly anywhere.
+- **Find it.** Space is pitch black. Fly by your headlight and the radar. The star eater sleeps until someone shoots
+  it.
+- **Fight it.** Awake, it reaches for you with plasma tendrils, flings flares and inhales, dragging every fighter in.
+  After each attack its rift opens: that's when it can be hurt. It gets angrier as it weakens.
+  - A tendril that catches you slows your steering, drags you in and burns your hull. Mash roll to struggle free, or
+    have anyone (your copilot too) shoot the tendril. Help is always faster.
+  - As it weakens, starlight breaks through widening cracks. Looking into it washes out your screen, and a shaft of
+    light sweeping over you blinds you and gives it a free attack.
+- **Win or lose.** Shot down, you relaunch from the carrier while it has spare fighters. Burn the hollow out and the
+  star burns gold again, and the garden world blooms.
+
+## Controls
+
+| | Desktop | Phone |
+|---|---|---|
+| Steer | mouse, or W A S D | joystick |
+| Fire | F, click or Space | tap the right side, or F |
+| Boost | E | E |
+| Brake / U-turn | Shift / double-tap Shift | — |
+| Roll (dodge) | double-tap A or D, or 1 | jump |
+| Struggle when caught | mash A / D | mash jump |
+
+## Running it locally
+
+Needs Node 22.
+
+```bash
+npm install
+npm test                 # the game rules: flight, the boss, the run, the launch
+npx sdk-commands start --port 8002 --no-client
+```
+
+Then open the preview in the Decentraland desktop explorer. The preview's multiplayer server stops on hot reload:
+restart the command after editing.
+
+- `npm run models` rebuilds the GLBs from `tools/blender/*.py` (Blender 3.6, headless).
+- `npm run sounds` regenerates the synthesised sounds (`tools/make-sounds.sh`, ffmpeg).
+
+## How it's built
+
+- **Decentraland SDK 7, authoritative multiplayer.** The server owns the run (seats, launch, the reserve of spare
+  fighters, the boss) and publishes it as synced components. Each pilot flies their own fighter locally and reports
+  its position ten times a second; everyone else draws it smoothed.
+- **The rules are pure TypeScript** in `src/shared` (no engine imports), unit-tested with vitest: `flight.ts`,
+  `boss.ts`, `run.ts`, `formation.ts`, `smooth.ts` and friends.
+- **Everything visible is made here:** the star, the fighter, the hangar and the dark are Blender scripts in
+  `tools/blender`; the sounds are synthesised with ffmpeg. Some flight code and sounds come from Galaxy Gardeners'
+  Pod Squadron.
+
+## Credits
+
+Made by Unknower, with Claude, for GAME OVER 2026. Part of the Galaxy Gardeners universe.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

@@ -46,3 +46,12 @@ describe('pose smoother', () => {
     expect(createSmoother().at(0)).toBeNull()
   })
 })
+
+describe('the smoother stays inside the scene', () => {
+  it('never extrapolates a fighter past the scene edge', () => {
+    const s = createSmoother(120, { min: 0, max: 512, top: 200 })
+    s.push(p(0, { x: 500 }), 1000)
+    s.push(p(100, { x: 510 }), 1100)
+    expect(s.at(1500)!.x).toBeLessThanOrEqual(511)
+  })
+})
