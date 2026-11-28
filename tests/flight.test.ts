@@ -104,6 +104,17 @@ describe('handling', () => {
     expect(f.vel.z).toBeGreaterThan(20) // still drifting north
     expect(fly(f, 3, { thrust: 1 }).vel.z).toBeLessThan(f.vel.z - 25) // the burn brakes it
   })
+  it('it is a cobra turn (playtest): the nose pulls up and over, then a half roll brings you right side up', () => {
+    const f0 = start(30)
+    let f = stepFlight(f0, { ...none, uTurn: true }, space, DT)
+    f = fly(f, UTURN_TIME * 0.25)
+    expect(f.fwd.y).toBeGreaterThan(0.6) // a quarter in: climbing, not turning flat
+    f = fly(f, UTURN_TIME * 0.27)
+    expect(f.up.y).toBeLessThan(-0.6) // over the top: upside down, heading back
+    f = fly(f, UTURN_TIME * 0.5)
+    expect(f.fwd.z).toBeCloseTo(-1, 2)
+    expect(f.up.y).toBeCloseTo(1, 2) // the roll has set it right side up
+  })
 })
 
 describe('the star\'s gravity', () => {

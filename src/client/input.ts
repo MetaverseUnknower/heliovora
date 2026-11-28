@@ -1,8 +1,7 @@
-// One frame of input. Desktop (playtest, Nov 28): six degrees of freedom. The mouse points the ship, W / S thrust
-// forward and back, A / D strafe left and right, Space / Shift thrust up and down, 3 / 4 roll it (Q isn't passed to
-// scenes: the explorer keeps it for pointing), E boosts, F or click fires, 1 (or double-tap A / D) dodges, 2 flips it
-// round. Shift arrives as IA_MODIFIER (IA_WALK is Ctrl). The copilot's turret reads the same frame: the mouse or
-// A / D and W / S aim it.
+// One frame of input. Desktop (playtest remap, Nov 28): six degrees of freedom. The mouse points the ship, W / S thrust
+// forward and back, A / D roll it, 1 / 3 strafe left and right, Space / Shift thrust up and down, E boosts, F or click
+// fires, 4 (or double-tap A / D) dodges, 2 is the cobra turn (up and over, then a half roll). Shift arrives as
+// IA_MODIFIER (IA_WALK is Ctrl). The copilot's turret reads the same frame.
 import { engine, inputSystem, InputAction, PointerEventType, PointerLock, PrimaryPointerInfo, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { mouseLook } from '../shared/controls'
 import { hudState } from './hudState'
@@ -13,8 +12,8 @@ export type FrameInput = {
   mouseDy: number
   keyYaw: number // a stick or keys standing in for the mouse (phone joystick), -1..1
   keyPitch: number // 1 = nose up
-  roll: number // 4 = 1 (right), 3 = -1
-  strafe: number // D = 1, A = -1
+  roll: number // D = 1 (right), A = -1
+  strafe: number // 3 = 1 (right), 1 = -1
   thrust: number // W = 1, S = -1
   lift: number // Space = 1, Shift = -1
   boost: boolean
@@ -65,14 +64,14 @@ export function readInput(phone = false): FrameInput {
     mouseDy: look.dy,
     keyYaw: 0,
     keyPitch: 0,
-    roll: axis(InputAction.IA_ACTION_6, InputAction.IA_ACTION_5),
-    strafe: axis(InputAction.IA_RIGHT, InputAction.IA_LEFT),
+    roll: axis(InputAction.IA_RIGHT, InputAction.IA_LEFT),
+    strafe: axis(InputAction.IA_ACTION_5, InputAction.IA_ACTION_3),
     thrust: axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD),
     lift: axis(InputAction.IA_JUMP, InputAction.IA_MODIFIER),
     boost: held(InputAction.IA_PRIMARY),
     fire: (!!click && locked) || down(InputAction.IA_SECONDARY),
     fireHeld: (held(InputAction.IA_POINTER) && locked) || held(InputAction.IA_SECONDARY),
-    dodge: down(InputAction.IA_ACTION_3),
+    dodge: down(InputAction.IA_ACTION_6),
     leftDown: down(InputAction.IA_LEFT),
     rightDown: down(InputAction.IA_RIGHT),
     uTurn: down(InputAction.IA_ACTION_4),

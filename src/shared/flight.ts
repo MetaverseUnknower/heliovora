@@ -138,6 +138,8 @@ function contain(p: Vec3, carrierGone = false): Vec3 {
 }
 
 const smooth = (u: number) => u * u * (3 - 2 * u)
+/** How much of a U-turn is the pull up and over; the rest is the half roll. */
+const COBRA_PITCH = 0.55
 /** v turned by `deg` toward `toward` (both unit and perpendicular). */
 const turn = (v: Vec3, toward: Vec3, deg: number) => add(scale(v, Math.cos(deg * RAD)), scale(toward, Math.sin(deg * RAD)))
 
@@ -154,13 +156,20 @@ export function stepFlight(f: Flight, i: FlightInput, env: FlightEnv, dt: number
     vel = add(vel, scale(rightIn(f), rollDir * DODGE_IMPULSE))
   }
 
-  // turning: a scripted flip during a U-turn, otherwise the stick, about the ship's own axes
+  // turning: a scripted cobra turn during a U-turn (playtest: "a vertical 180 then 180 barrel roll": the nose pulls
+  // up and over until you're heading back upside down, then a half roll sets you right side up), otherwise the stick,
+  // about the ship's own axes
   if (uTurnT > 0) {
     const u0 = 1 - uTurnT / UTURN_TIME
     uTurnT = Math.max(0, uTurnT - dt)
     const u1 = 1 - uTurnT / UTURN_TIME
-    const a = 180 * (smooth(u1) - smooth(u0))
-    fwd = turn(fwd, rightIn({ fwd, up }), a) // yaw round, end over end in the ship's own plane
+    const part = (u: number, a: number, b: number) => smooth(clamp((u - a) / (b - a), 0, 1))
+    const over = 180 * (part(u1, 0, COBRA_PITCH) - part(u0, 0, COBRA_PITCH))
+    const roll = 180 * (part(u1, COBRA_PITCH, 1) - part(u0, COBRA_PITCH, 1))
+    const f2 = turn(fwd, up, over)
+    up = turn(up, scale(fwd, -1), over)
+    fwd = f2
+    up = turn(up, rightIn({ fwd, up }), roll)
   } else {
     const s = env.steer
     const yawDeg = clamp(i.yaw, -1, 1) * s * TURN_RATE * dt

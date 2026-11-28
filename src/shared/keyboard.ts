@@ -15,25 +15,26 @@ const CLICK: Box = [1300, 375, 1352, 445]
 const EN: Keyboard = {
   image: 'assets/images/controls.png',
   box: {
-    fwd: [324, 480, 393, 530], back: [349, 542, 418, 593], left: [265, 542, 335, 593], right: [430, 542, 498, 593],
-    up: [460, 668, 890, 725], down: [100, 607, 291, 657], rollL: [366, 416, 432, 468], rollR: [444, 416, 510, 468],
-    boost: [409, 480, 477, 530], fire: [511, 542, 579, 593], dodge: [208, 416, 275, 468], flip: [286, 416, 353, 468],
+    // A / D roll, 1 / 3 strafe, 2 the cobra turn, 4 the dodge (playtest remap)
+    fwd: [324, 480, 393, 530], back: [349, 542, 418, 593], left: [208, 416, 275, 468], right: [366, 416, 432, 468],
+    up: [460, 668, 890, 725], down: [100, 607, 291, 657], rollL: [265, 542, 335, 593], rollR: [430, 542, 498, 593],
+    boost: [409, 480, 477, 530], fire: [511, 542, 579, 593], dodge: [444, 416, 510, 468], flip: [286, 416, 353, 468],
     mouse: MOUSE, click: CLICK
   },
   label: {
-    fwd: 'W', back: 'S', left: 'A', right: 'D', up: 'Space', down: 'Shift', rollL: '3', rollR: '4', boost: 'E', fire: 'F',
-    dodge: '1', flip: '2', mouse: 'Mouse', click: 'Click'
+    fwd: 'W', back: 'S', left: '1', right: '3', up: 'Space', down: 'Shift', rollL: 'A', rollR: 'D', boost: 'E', fire: 'F',
+    dodge: '4', flip: '2', mouse: 'Mouse', click: 'Click'
   }
 }
 const FR: Keyboard = {
   image: 'assets/images/french-controls.png',
   box: {
-    fwd: [325, 473, 393, 525], back: [343, 536, 413, 590], left: [261, 536, 332, 590], right: [424, 536, 495, 590],
-    up: [450, 668, 890, 730], down: [100, 601, 284, 653], rollL: [366, 410, 437, 465], rollR: [449, 410, 518, 465],
-    boost: [406, 473, 475, 525], fire: [505, 536, 576, 590], dodge: [200, 410, 272, 465], flip: [284, 410, 357, 465],
+    fwd: [325, 473, 393, 525], back: [343, 536, 413, 590], left: [200, 410, 272, 465], right: [366, 410, 437, 465],
+    up: [450, 668, 890, 730], down: [100, 601, 284, 653], rollL: [261, 536, 332, 590], rollR: [424, 536, 495, 590],
+    boost: [406, 473, 475, 525], fire: [505, 536, 576, 590], dodge: [449, 410, 518, 465], flip: [284, 410, 357, 465],
     mouse: MOUSE, click: CLICK
   },
-  label: { ...EN.label, fwd: 'Z', left: 'Q', up: 'Espace', down: 'Maj', mouse: 'Souris', click: 'Clic' }
+  label: { ...EN.label, fwd: 'Z', rollL: 'Q', up: 'Espace', down: 'Maj', mouse: 'Souris', click: 'Clic' }
 }
 
 export const keyboardFor = (lang: Lang): Keyboard => (lang === 'fr' ? FR : EN)

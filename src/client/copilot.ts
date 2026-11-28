@@ -50,7 +50,7 @@ export function setupCopilot() {
     const p = fleetPose(c.id)
     if (!p) return
     const i = readInput(hudState.phone)
-    const t = clampTurret(c.yawRel + (i.mouseDx + (hudState.phone ? i.keyYaw : i.strafe) * 120 * dt / DEG_PER_PX) * DEG_PER_PX, c.pitch - (i.mouseDy - (hudState.phone ? i.keyPitch : i.thrust) * 90 * dt / DEG_PER_PX) * DEG_PER_PX)
+    const t = clampTurret(c.yawRel + (i.mouseDx + (hudState.phone ? i.keyYaw : i.roll) * 120 * dt / DEG_PER_PX) * DEG_PER_PX, c.pitch - (i.mouseDy - (hudState.phone ? i.keyPitch : i.thrust) * 90 * dt / DEG_PER_PX) * DEG_PER_PX)
     c.yawRel = t.yawRel
     c.pitch = t.pitch
     const aim = forward(p.yaw + c.yawRel, p.pitch + c.pitch)
