@@ -49,7 +49,7 @@ function Hud() {
   const now = Date.now()
   const flying = h.mode === 'pilot' || h.mode === 'copilot'
   const blind = now < h.blindUntil ? (h.blindUntil - now) / h.blindMs : 0
-  const white = Math.min(1, Math.max(h.glare, blind))
+  const white = Math.min(1, blind)
   // the crosshair: gold on the open rift (fire!), violet on the star's crust, cyan with nothing in reach
   const reticle = now < h.hitFlashUntil || h.aim === 'rift' ? GOLD : h.aim === 'star' ? VIOLET : CYAN
   return (
@@ -86,6 +86,9 @@ function Hud() {
         <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '20%' }, width: '100%', justifyContent: 'center' }}>
           <Label value={h.banner} fontSize={26} color={GOLD} />
         </UiEntity>
+      ) : null}
+      {h.glare > 0.01 && white < h.glare ? (
+        <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }} uiBackground={{ color: Color4.create(1, 0.78, 0.4, h.glare) }} />
       ) : null}
       {white > 0.01 ? (
         <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }} uiBackground={{ color: Color4.create(1, 0.97, 0.88, white) }} />

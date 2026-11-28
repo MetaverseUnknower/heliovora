@@ -133,7 +133,7 @@ export function makeFighter(tint: Color3): FighterModel {
   // a faint glow so you can always see your own ship against the black
   const glow = engine.addEntity()
   Transform.create(glow, { parent: root, position: Vector3.create(0, 3, -3) })
-  LightSource.create(glow, { type: LightSource.Type.Point({}), color: Color3.create(0.7, 0.85, 1), intensity: 6000, range: 12, active: false })
+  LightSource.create(glow, { type: LightSource.Type.Point({}), color: Color3.create(0.7, 0.85, 1), intensity: 40000, range: 16, active: false }) // playtest: your own hull was all but invisible
   // running lights on the radiator fins' front tips, in the fighter's own colour, so wingmates are seen in the dark
   for (const x of [-1.75, 1.75]) {
     const e = engine.addEntity()

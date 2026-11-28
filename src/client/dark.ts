@@ -4,6 +4,7 @@ import { engine } from '@dcl/sdk/ecs'
 import { ARENA, PLANET } from '../shared/arena'
 import { BAY, HANGAR } from '../shared/formation'
 import { radarBlip } from '../shared/radar'
+import { glareFrom } from '../shared/glare'
 import { RunEvent } from '../shared/run'
 import { dot, norm, sub, Vec3 } from '../shared/vec'
 import { hudState } from './hudState'
@@ -34,8 +35,7 @@ export function setupDark() {
     if (b && view.cam && view.look && !b.dormant) {
       const fwd = norm(sub(view.look, view.cam))
       const toStar = norm(sub(ARENA.center, view.cam))
-      const crack = 0.85 * (1 - b.hp / b.maxHp)
-      hudState.glare = Math.pow(Math.max(0, dot(fwd, toStar)), 8) * crack
+      hudState.glare = glareFrom(dot(fwd, toStar), 1 - b.hp / b.maxHp, b.phase)
     } else hudState.glare = 0
     // the radar
     const blips: typeof hudState.radar = []
