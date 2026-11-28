@@ -1,0 +1,23 @@
+// What the HUD shows, written by the pilot, copilot, hangar and launch code each frame.
+export const hudState = {
+  mode: 'none' as 'none' | 'pilot' | 'copilot' | 'hangar' | 'watch',
+  hull: 100,
+  boost: 1,
+  rollReady: 1,
+  reserve: 0,
+  bossHp: 1,
+  bossPhase: 1,
+  bossAwake: false,
+  warn: '',
+  held: false,
+  card: '' as string, // a centred card: objective, result
+  cardUntil: 0,
+  banner: '' as string, // a small line under the reticle (countdown, "HIT", ...)
+  bannerUntil: 0,
+  glare: 0, // 0..1 white wash from looking into the light
+  blindUntil: 0,
+  blindMs: 1,
+  hitFlashUntil: 0,
+  // the radar: blips relative to my heading, -1..1 across the dish
+  radar: [] as { x: number; y: number; kind: 'star' | 'mate' | 'threat'; above: number }[]
+}

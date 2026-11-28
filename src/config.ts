@@ -4,4 +4,4 @@ export const PARCELS_SIDE = 16
  *  the assigned World can't run an authoritative Multiplayer Server. */
 export const LOCAL_RUN = false
 /** Debug: board pilot 0 on arrival and launch at once. False for the submission. */
-export const DEBUG = false
+export const DEBUG = true

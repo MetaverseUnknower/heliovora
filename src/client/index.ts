@@ -1,9 +1,45 @@
+import { engine } from '@dcl/sdk/ecs'
+import { DEBUG } from '../config'
 import { buildArena } from './arena'
-import { setupNet } from './net'
+import { setupGuns } from './guns'
+import { setupHud } from './hud'
+import { hudState } from './hudState'
+import { bossView, fighterViews, mySeat, runView } from './me'
+import { send, setupNet } from './net'
+import { pilotState, setupPilot, startPilot, stopPilot } from './pilot'
 import { setupStarView } from './starView'
 
 export function startClient() {
   setupNet()
   buildArena()
   setupStarView()
+  setupGuns()
+  setupPilot()
+  setupHud()
+
+  // who flies: until the hangar exists (Task 10), the DEBUG build boards pilot 0 by itself
+  let asked = 0
+  engine.addSystem(() => {
+    const rv = runView()
+    const seat = mySeat()
+    const now = Date.now()
+    if (DEBUG && rv && !seat && rv.phase === 'waiting' && now - asked > 3000) {
+      asked = now
+      send({ kind: 'board', fighter: 0, seat: 'pilot' })
+    }
+    const me = seat ? fighterViews()[seat.fighterId] : undefined
+    const flying = seat?.seat === 'pilot' && me?.state === 'flying'
+    if (flying && !pilotState()) startPilot(seat!.fighterId)
+    if (!flying && pilotState()) stopPilot()
+    if (me) hudState.hull = me.hull
+    const b = bossView()
+    if (b) {
+      hudState.bossHp = b.hp / b.maxHp
+      hudState.bossAwake = !b.dormant
+    }
+    if (rv?.phase === 'countdown') {
+      hudState.banner = `LAUNCH IN ${Math.max(0, Math.ceil((rv.countdownEnds - rv.clock) / 1000))}`
+      hudState.bannerUntil = now + 300
+    }
+  })
 }

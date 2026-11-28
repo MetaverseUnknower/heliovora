@@ -127,3 +127,11 @@ describe('the arena edge (Review Focus 5)', () => {
     expect(boundary({ x: C.x, y: ARENA.ceilY - 5, z: C.z }).warn).toBe(true)
   })
 })
+
+describe('turning home at the edge', () => {
+  it('a fighter flying straight out comes back inside within 6 s', () => {
+    let f = newFlight({ x: C.x, y: C.y, z: C.z + ARENA.radius - 20 }, 0)
+    f = fly(f, 6)
+    expect(dist(f.pos, C)).toBeLessThan(ARENA.radius - 15)
+  })
+})

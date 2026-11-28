@@ -115,7 +115,7 @@ export function stepFlight(f: Flight, i: FlightInput, env: FlightEnv, dt: number
       const to = sub(ARENA.center, f.pos)
       const homeYaw = Math.atan2(to.x, to.z) / RAD
       const homePitch = Math.asin(clamp(to.y / Math.max(1e-6, len(to)), -1, 1)) / RAD
-      const r = TURN_RATE * 1.5 * o * dt
+      const r = TURN_RATE * 3 * o * dt
       yaw = wrap(yaw + clamp(turnTo(yaw, homeYaw), -r, r))
       pitch += clamp(homePitch - pitch, -r, r)
     }

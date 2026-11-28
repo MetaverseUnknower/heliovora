@@ -1,0 +1,139 @@
+// The pilot: reads the stick, flies the fighter (free flight, the star's pull, a tendril's grip), drives the chase
+// camera, fires, judges its own flare and corona hits, and reports its pose ten times a second.
+import { Color3 } from '@dcl/sdk/math'
+import { ARENA } from '../shared/arena'
+import { chaseCam, Cam } from '../shared/camera'
+import { newTaps, onTaps, Taps } from '../shared/doubleTap'
+import { newFire, stepFire, FireState } from '../shared/fire'
+import { boundary, Flight, forward, newFlight, pullAt, rolling, stepFlight } from '../shared/flight'
+import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
+import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
+import { fire } from './guns'
+import { hudState } from './hudState'
+import { readInput } from './input'
+import { bossView, runView, serverNow } from './me'
+import { send } from './net'
+import { setDrawn } from './positions'
+import { FighterModel, makeFighter, parkAvatar, placeCamera, placeFighter, TINTS, useCamera } from './rig'
+import { flareAt, flares, starFx } from './starView'
+import { engine } from '@dcl/sdk/ecs'
+
+const DEG_PER_PX = 0.12
+const C = ARENA.center
+
+type Pilot = {
+  id: number
+  flight: Flight
+  cam: Cam | null
+  fire: FireState
+  taps: Taps
+  brakeTap: number
+  seq: number
+  sentAt: number
+  coronaAt: number
+  model: FighterModel
+}
+let p: Pilot | null = null
+const models: FighterModel[] = []
+export const pilotState = () => p
+
+/** Where a fighter starts: just off the carrier at the arena's south edge, facing the star. */
+export function startSpot(id: number): { pos: Vec3; yaw: number } {
+  return { pos: { x: C.x + (id - 1.5) * 10, y: C.y, z: C.z - ARENA.radius + 25 }, yaw: 0 }
+}
+
+export function startPilot(id: number, at = startSpot(id)) {
+  if (!models[id]) models[id] = makeFighter(TINTS[id])
+  parkAvatar()
+  useCamera(true)
+  p = {
+    id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), brakeTap: -1, seq: (p?.seq ?? 0) + 1000,
+    sentAt: 0, coronaAt: 0, model: models[id]
+  }
+  hudState.mode = 'pilot'
+}
+
+export function stopPilot() {
+  if (!p) return
+  placeFighter(p.model, null)
+  setDrawn(p.id, null)
+  p = null
+}
+
+export function setupPilot() {
+  engine.addSystem((dt) => {
+    if (!p || dt <= 0) return
+    const now = Date.now()
+    const i = readInput()
+    const b = bossView()
+    const held = !!b?.grabs.includes(p.id)
+
+    // the stick: mouse moves are degrees, turned into a fraction of the full turn rate for this frame
+    const m = (DEG_PER_PX / (TURN_RATE * dt))
+    const turnX = Math.max(-1, Math.min(1, i.mouseDx * m + i.keyX))
+    const turnY = Math.max(-1, Math.min(1, -i.mouseDy * m + i.keyUp))
+    const tap = onTaps(p.taps, now / 1000, i.leftDown, i.rightDown)
+    p.taps = tap.state
+    let roll = tap.roll ?? (i.roll ? 'right' : null)
+    if (held) {
+      // caught: every A, D or 1 is a struggle against the tendril, not a roll
+      if (i.leftDown || i.rightDown || i.roll) send({ kind: 'rolled' })
+      roll = null
+    }
+    let uTurn = false
+    if (i.brakeDown) {
+      uTurn = now - p.brakeTap < 300
+      p.brakeTap = uTurn ? -1 : now
+    }
+
+    const pull = pullAt(p.flight.pos, !!b?.inhale)
+    const drag = held ? scale(norm(sub(C, p.flight.pos)), 8) : { x: 0, y: 0, z: 0 }
+    const before = p.flight
+    p.flight = stepFlight(before, { turnX, turnY, boost: i.boost, brake: i.brake && !uTurn, roll, uTurn }, { pull, steer: held ? 0.2 : 1, drag }, dt)
+    const f = p.flight
+    if (rolling(f) && !rolling(before)) send({ kind: 'rolled' })
+
+    // draw it; let the star know where it is; the chase camera follows, shaken by the star's roar
+    const spin = rolling(f) ? (1 - f.rollT / 0.6) * 360 * f.rollDir : 0
+    const pose = { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank + spin }
+    placeFighter(p.model, pose)
+    setDrawn(p.id, f.pos)
+    p.cam = chaseCam(p.cam, { ...pose, seq: 0, t: 0 }, f.speed, dt)
+    const sh = starFx.shake
+    const jit = (k: number) => (Math.sin(now / 23 + k) * sh) / 2
+    placeCamera(add(p.cam.pos, { x: jit(1), y: jit(2), z: jit(3) }), p.cam.look)
+
+    if (now - p.sentAt >= 100) {
+      p.sentAt = now
+      send({ kind: 'pose', pose: { ...pose, seq: ++p.seq, t: now } })
+    }
+
+    // what hurts it: the corona, and flares that reach it while it isn't rolling
+    if (dist(f.pos, C) < ARENA.coronaR && now - p.coronaAt >= 250) {
+      p.coronaAt = now
+      send({ kind: 'hurt', amount: CORONA_DPS * 0.25, cause: 'corona' })
+    }
+    const sNow = serverNow()
+    for (const fl of flares)
+      if (!fl.hitMe && !rolling(f) && dist(flareAt(fl, sNow), f.pos) < 3) {
+        fl.hitMe = true
+        send({ kind: 'hurt', amount: FLARE_DMG, cause: 'flare' })
+      }
+
+    // guns
+    const shot = stepFire(p.fire, i.fire, i.fireHeld, dt)
+    p.fire = shot.state
+    if (shot.shoot) {
+      const fw = forward(f.yaw, f.pitch)
+      fire(add(f.pos, scale(fw, 3)), fw, f.pos, Color3.create(0.3, 1, 0.9))
+    }
+
+    // the HUD
+    hudState.boost = f.tank.locked ? Math.min(f.tank.level / BOOST_UNLOCK, 1) * 0.25 : f.tank.level
+    hudState.rollReady = 1 - f.rollCooldown / ROLL_COOLDOWN
+    hudState.held = held
+    hudState.warn = boundary(f.pos).warn ? 'RETURN TO THE FIGHT' : dist(f.pos, C) < ARENA.coronaR * 1.4 ? 'TOO CLOSE TO THE STAR' : ''
+    const rv = runView()
+    if (rv) hudState.reserve = rv.reserve
+  })
+}

@@ -1,0 +1,99 @@
+// The HUD: hull, boost and roll, the carrier's reserve, the star's health, warnings, a centred card, the radar, and
+// the white of the star's light when it blinds you.
+import { Color4 } from '@dcl/sdk/math'
+import ReactEcs, { Label, ReactEcsRenderer, UiEntity } from '@dcl/sdk/react-ecs'
+import { hudState as h } from './hudState'
+
+const CYAN = Color4.create(0.3, 1, 0.9, 1)
+const DIM = Color4.create(0, 0, 0, 0.45)
+const GOLD = Color4.create(1, 0.75, 0.3, 1)
+const VIOLET = Color4.create(0.75, 0.35, 1, 1)
+
+function Bar(props: { label: string; value: number; color: Color4; width: number }) {
+  return (
+    <UiEntity uiTransform={{ flexDirection: 'column', margin: { right: 16 } }}>
+      <Label value={props.label} fontSize={13} color={props.color} uiTransform={{ height: 18 }} />
+      <UiEntity uiTransform={{ width: props.width, height: 10 }} uiBackground={{ color: DIM }}>
+        <UiEntity uiTransform={{ width: `${Math.max(0, Math.min(1, props.value)) * 100}%`, height: '100%' }} uiBackground={{ color: props.color }} />
+      </UiEntity>
+    </UiEntity>
+  )
+}
+
+function Radar() {
+  const R = 90
+  return (
+    <UiEntity uiTransform={{ positionType: 'absolute', position: { right: 24, bottom: 24 }, width: R * 2, height: R * 2 }} uiBackground={{ color: Color4.create(0, 0.08, 0.08, 0.55) }}>
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: R - 1, top: 0 }, width: 2, height: R * 2 }} uiBackground={{ color: Color4.create(0.3, 1, 0.9, 0.15) }} />
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: R - 1 }, width: R * 2, height: 2 }} uiBackground={{ color: Color4.create(0.3, 1, 0.9, 0.15) }} />
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: R - 4, top: R - 6 }, width: 8, height: 12 }} uiBackground={{ color: CYAN }} />
+      {h.radar.map((b, i) => {
+        const s = b.kind === 'star' ? 18 : b.kind === 'mate' ? 8 : 6
+        const c = b.kind === 'star' ? (h.bossAwake ? VIOLET : Color4.create(0.5, 0.45, 0.55, 1)) : b.kind === 'mate' ? CYAN : Color4.create(1, 0.4, 0.8, 1)
+        return (
+          <UiEntity
+            key={`b${i}`}
+            uiTransform={{ positionType: 'absolute', position: { left: R + b.x * R - s / 2, top: R - b.y * R - s / 2 }, width: s, height: s, borderRadius: s / 2 }}
+            uiBackground={{ color: Color4.create(c.r, c.g, c.b, b.above > 0.3 || b.above < -0.3 ? 0.55 : 1) }}
+          />
+        )
+      })}
+    </UiEntity>
+  )
+}
+
+function Hud() {
+  const now = Date.now()
+  const flying = h.mode === 'pilot' || h.mode === 'copilot'
+  const blind = now < h.blindUntil ? (h.blindUntil - now) / h.blindMs : 0
+  const white = Math.min(1, Math.max(h.glare, blind))
+  return (
+    <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }}>
+      {flying ? (
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 24, bottom: 24 }, flexDirection: 'row', alignItems: 'flex-end' }}>
+          <Bar label={`HULL ${Math.round(h.hull)}`} value={h.hull / 100} color={h.hull < 30 ? Color4.create(1, 0.3, 0.3, 1) : CYAN} width={180} />
+          {h.mode === 'pilot' ? <Bar label="BOOST" value={h.boost} color={CYAN} width={100} /> : null}
+          {h.mode === 'pilot' ? <Bar label={h.rollReady >= 1 ? 'ROLL READY' : 'ROLL'} value={h.rollReady} color={CYAN} width={70} /> : null}
+          <Label value={`SPARES ${'◆ '.repeat(Math.max(0, h.reserve))}`} fontSize={14} color={GOLD} uiTransform={{ height: 28 }} />
+        </UiEntity>
+      ) : null}
+      {flying && h.bossAwake ? (
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 24, left: '30%' }, width: '40%', flexDirection: 'column', alignItems: 'center' }}>
+          <Label value="THE HOLLOW" fontSize={14} color={VIOLET} uiTransform={{ height: 20 }} />
+          <UiEntity uiTransform={{ width: '100%', height: 12 }} uiBackground={{ color: DIM }}>
+            <UiEntity uiTransform={{ width: `${Math.max(0, h.bossHp) * 100}%`, height: '100%' }} uiBackground={{ color: VIOLET }} />
+          </UiEntity>
+        </UiEntity>
+      ) : null}
+      {flying ? <Radar /> : null}
+      {flying ? (
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '47%', left: '50%' }, width: 22, height: 22, margin: { left: -11, top: -11 } }}>
+          <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 10, top: 0 }, width: 2, height: 22 }} uiBackground={{ color: now < h.hitFlashUntil ? GOLD : CYAN }} />
+          <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 10 }, width: 22, height: 2 }} uiBackground={{ color: now < h.hitFlashUntil ? GOLD : CYAN }} />
+        </UiEntity>
+      ) : null}
+      {h.warn || h.held ? (
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '60%' }, width: '100%', justifyContent: 'center' }}>
+          <Label value={h.held ? 'CAUGHT! MASH A / D TO BREAK FREE' : h.warn} fontSize={22} color={h.held ? Color4.create(1, 0.4, 0.9, 1) : Color4.create(1, 0.7, 0.3, 1)} />
+        </UiEntity>
+      ) : null}
+      {now < h.bannerUntil ? (
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '20%' }, width: '100%', justifyContent: 'center' }}>
+          <Label value={h.banner} fontSize={26} color={GOLD} />
+        </UiEntity>
+      ) : null}
+      {white > 0.01 ? (
+        <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }} uiBackground={{ color: Color4.create(1, 0.97, 0.88, white) }} />
+      ) : null}
+      {h.card && now < h.cardUntil ? (
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '30%', left: '25%' }, width: '50%', padding: 24 }} uiBackground={{ color: Color4.create(0.02, 0.03, 0.06, 0.85) }}>
+          <Label value={h.card} fontSize={20} color={Color4.create(0.9, 0.95, 1, 1)} textAlign="middle-center" uiTransform={{ width: '100%' }} />
+        </UiEntity>
+      ) : null}
+    </UiEntity>
+  )
+}
+
+export function setupHud() {
+  ReactEcsRenderer.setUiRenderer(() => <Hud />)
+}
