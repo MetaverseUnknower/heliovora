@@ -142,10 +142,17 @@ def wall(name, r, a0, a1, z0, z1, m, seg=48):
     for k in range(seg + 1):
         a = math.radians(a0 + (a1 - a0) * k / seg)
         col.append((bm.verts.new((r * math.cos(a), r * math.sin(a), z0)), bm.verts.new((r * math.cos(a), r * math.sin(a), z1)), k / seg))
-    for k in range(seg):
-        f = bm.faces.new((col[k][0], col[k + 1][0], col[k + 1][1], col[k][1]))
-        for loop, (u, v) in zip(f.loops, ((col[k][2], 0), (col[k + 1][2], 0), (col[k + 1][2], 1), (col[k][2], 1))):
-            loop[uv].uv = (1 - u, v)
+    # both faces, as real geometry: the explorer culls a face's back whatever the material says (playtest: "i cannot
+    # see the light up outline ... from the inside - only from the outside"), so the inside gets its own copy
+    inner = [(bm.verts.new(a.co), bm.verts.new(b.co), u) for a, b, u in col]
+    for side, cs in ((0, col), (1, inner)):
+        for k in range(seg):
+            q = ((cs[k][0], 0, cs[k][2]), (cs[k + 1][0], 0, cs[k + 1][2]), (cs[k + 1][1], 1, cs[k + 1][2]), (cs[k][1], 1, cs[k][2]))
+            if side:
+                q = q[::-1]
+            f = bm.faces.new([v for v, _, _ in q])
+            for loop, (_, v, u) in zip(f.loops, q):
+                loop[uv].uv = (1 - u, v)
     return obj(name, bm, m, two_sided=True)
 
 
