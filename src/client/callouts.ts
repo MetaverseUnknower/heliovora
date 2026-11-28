@@ -3,7 +3,7 @@
 import { engine } from '@dcl/sdk/ecs'
 import { calloutStep, newCallouts } from '../shared/callouts'
 import { CALLOUT_LENGTHS } from '../shared/calloutLengths'
-import { sfx } from './audio'
+import { play } from './audio'
 import { hudState } from './hudState'
 import { bossView, fighterViews, mySeat, runView } from './me'
 
@@ -41,7 +41,7 @@ export function setupCallouts() {
     s = r.state
     v.firedOutOfRange = false
     if (r.say) {
-      sfx(`assets/sounds/vo/${hudState.lang}/${r.say}.mp3`, 1)
+      play('voice', `assets/sounds/vo/${hudState.lang}/${r.say}.mp3`, 1)
       hudState.voiceUntil = Date.now() + (CALLOUT_LENGTHS[r.say] ?? 2) * 1000
     }
   })

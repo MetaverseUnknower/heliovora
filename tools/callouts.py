@@ -92,7 +92,9 @@ LINES = {
 # lead-in, and shorten any pause to a quarter second, before the radio
 TIGHTEN = ('silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,'
            'silenceremove=stop_periods=-1:stop_threshold=-45dB:stop_duration=0.25:stop_silence=0.25,')
-RADIO = TIGHTEN + ('highpass=f=320,lowpass=f=3600,acompressor=threshold=-22dB:ratio=8:attack=5:release=80,'
+# quicker, so it gets its calls in (playtest: "it might need to speak faster"); pitch kept
+QUICK = 'atempo=1.25,'
+RADIO = TIGHTEN + QUICK + ('highpass=f=320,lowpass=f=3600,acompressor=threshold=-22dB:ratio=8:attack=5:release=80,'
          'asoftclip=type=tanh,volume=1.4,aecho=0.6:0.3:18:0.18,loudnorm=I=-14:TP=-1.5')
 
 

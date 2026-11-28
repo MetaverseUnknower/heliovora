@@ -34,6 +34,17 @@ export function sfx(name: string, volume = 0.8) {
   const e = voices[next++ % voices.length]
   AudioSource.createOrReplace(e, { audioClipUrl: S(name), playing: true, loop: false, volume, currentTime: 0, global: true })
 }
+/** A sound on a channel of its own (the cockpit voice, the carrier's jump): the shared voices above are reused every
+ *  shot, and rapid fire cut a callout off within a second (playtest: it "never seems to say 'in range'"). A new
+ *  sound on a channel replaces the one before on it. */
+const channels: Record<string, Entity> = {}
+export function play(channel: string, name: string, volume = 0.9) {
+  if (!channels[channel]) {
+    channels[channel] = engine.addEntity()
+    Transform.create(channels[channel], { position: Vector3.create(SPAWN.x, 2, 20) })
+  }
+  AudioSource.createOrReplace(channels[channel], { audioClipUrl: S(name), playing: true, loop: false, volume, currentTime: 0, global: true })
+}
 export const SFX = { laser: A('laser.mp3'), down: A('pod_eject.mp3') }
 
 export function setupAudio() {

@@ -9,7 +9,7 @@ import {
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA } from '../shared/arena'
 import { Carrier, carrierPose, carrierStep, CarrierMode, carrierWanted, newCarrier } from '../shared/carrier'
-import { sfx } from './audio'
+import { play } from './audio'
 import { hudState } from './hudState'
 import { t } from './lang'
 import { fighterViews, mySeat, phaseAge, runView } from './me'
@@ -89,8 +89,8 @@ export function setupCarrier() {
     const was = state.mode
     state = carrierStep(state, wantHome, dt)
     if (state.mode !== was) {
-      if (state.mode === 'leaving') sfx('fx_depart', 0.9)
-      if (state.mode === 'arriving') sfx('fx_arrive', 0.9)
+      if (state.mode === 'leaving') play('carrier', 'fx_depart', 0.9)
+      if (state.mode === 'arriving') play('carrier', 'fx_arrive', 0.9)
       // the carrier on the radio: it jumps out behind you, so you hear it go (shot down, index.ts adds its line under
       // SHOT DOWN while it's back for you)
       if (state.mode === 'leaving') {
