@@ -3,7 +3,6 @@
 import { EnvironmentFog, Skybox, Sun, engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, Transform, Tween, EasingFunction } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA, PLANET } from '../shared/arena'
-import { HANGAR } from '../shared/formation'
 import { hudState } from './hudState'
 
 export const world = { planet: 0 as Entity, planetDim: 0 as Entity, sun: 0 as Entity, air: 0 as Entity }
@@ -24,18 +23,8 @@ export function buildArena() {
   EnvironmentFog.createOrReplace(engine.RootEntity, { density: 0, color: dim(0, 0, 0) })
   Sun.createOrReplace(engine.RootEntity, { visible: false, intensity: 0.15 })
 
-  // the explorer's ground, covered in unlit black everywhere but under the carrier's deck (which covers it already)
-  // unlit black from a glTF (KHR_materials_unlit): the SDK's own unlit material takes the explorer's fog, navy far off
-  const black = (e: Entity) => GltfContainer.create(e, { src: 'assets/models/void_box.glb' })
-  const ground = (x0: number, x1: number, z0: number, z1: number) => {
-    const e = engine.addEntity()
-    Transform.create(e, { position: Vector3.create((x0 + x1) / 2, 0.02, (z0 + z1) / 2), scale: Vector3.create(x1 - x0, 0.04, z1 - z0) })
-    black(e)
-  }
-  const hx0 = HANGAR.x0 - 6, hx1 = HANGAR.x1 + 6, hz1 = HANGAR.z1 + 4
-  ground(0, m, hz1, m)
-  ground(0, hx0, 0, hz1)
-  ground(hx1, m, 0, hz1)
+  // no floor: space goes on below you too (playtest: "there still seems to be a ground"). scene.json sets
+  // landscapeTerrain false so the explorer draws no terrain under the scene either.
 
   // the garden world, in the north-east corner beyond the arena's reach
   const at = Vector3.create(PLANET_AT.x, PLANET_AT.y, PLANET_AT.z)
