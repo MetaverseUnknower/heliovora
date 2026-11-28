@@ -81,28 +81,28 @@ type Jet = { group: keyof JetLevels; flame: Entity; len: number; width: number; 
 
 // the visible thrusters: [group, nozzle (ship space: x right, y up, z forward), flame direction, full length, width]
 const NOZZLES: [keyof JetLevels, Vec3, Vec3, number, number][] = [
-  ['main', { x: -1.75, y: 0, z: -4.15 }, { x: 0, y: 0, z: -1 }, 4, 0.75],
-  ['main', { x: 1.75, y: 0, z: -4.15 }, { x: 0, y: 0, z: -1 }, 4, 0.75],
-  ['main', { x: 0, y: 0, z: -3.8 }, { x: 0, y: 0, z: -1 }, 3.4, 0.85],
-  ['main', { x: 4.3, y: 1.03, z: -3.08 }, { x: 0, y: 0, z: -1 }, 2.2, 0.3], // an X-wing's tip pod
-  ['main', { x: 4.3, y: -1.03, z: -3.08 }, { x: 0, y: 0, z: -1 }, 2.2, 0.3], // an X-wing's tip pod
-  ['main', { x: -4.3, y: 1.03, z: -3.08 }, { x: 0, y: 0, z: -1 }, 2.2, 0.3], // an X-wing's tip pod
-  ['main', { x: -4.3, y: -1.03, z: -3.08 }, { x: 0, y: 0, z: -1 }, 2.2, 0.3], // an X-wing's tip pod
-  ['retro', { x: -1.75, y: 0, z: 0.7 }, { x: 0, y: 0, z: 1 }, 2, 0.35],
-  ['retro', { x: 1.75, y: 0, z: 0.7 }, { x: 0, y: 0, z: 1 }, 2, 0.35],
-  ['port', { x: -2.4, y: 0, z: 0.4 }, { x: -1, y: 0, z: 0 }, 1.6, 0.3],
-  ['port', { x: -2.4, y: 0, z: -3.5 }, { x: -1, y: 0, z: 0 }, 1.6, 0.3],
-  ['starboard', { x: 2.4, y: 0, z: 0.4 }, { x: 1, y: 0, z: 0 }, 1.6, 0.3],
-  ['starboard', { x: 2.4, y: 0, z: -3.5 }, { x: 1, y: 0, z: 0 }, 1.6, 0.3],
-  ['belly', { x: -1.75, y: -0.6, z: -1.5 }, { x: 0, y: -1, z: 0 }, 1.6, 0.35],
-  ['belly', { x: 1.75, y: -0.6, z: -1.5 }, { x: 0, y: -1, z: 0 }, 1.6, 0.35],
-  ['belly', { x: 0, y: -1.05, z: 0.2 }, { x: 0, y: -1, z: 0 }, 1.6, 0.35],
-  ['roof', { x: -1.75, y: 0.6, z: 0.5 }, { x: 0, y: 1, z: 0 }, 1.6, 0.3],
-  ['roof', { x: 1.75, y: 0.6, z: 0.5 }, { x: 0, y: 1, z: 0 }, 1.6, 0.3],
-  ['rollRight', { x: 2.4, y: 0.3, z: -1.5 }, { x: 0, y: 1, z: 0 }, 1.4, 0.28],
-  ['rollRight', { x: -2.4, y: -0.3, z: -1.5 }, { x: 0, y: -1, z: 0 }, 1.4, 0.28],
-  ['rollLeft', { x: -2.4, y: 0.3, z: -1.5 }, { x: 0, y: 1, z: 0 }, 1.4, 0.28],
-  ['rollLeft', { x: 2.4, y: -0.3, z: -1.5 }, { x: 0, y: -1, z: 0 }, 1.4, 0.28]
+  ['main', { x: -1.75, y: 0, z: -4.15 }, { x: 0, y: 0, z: -1 }, 2.2, 0.41],
+  ['main', { x: 1.75, y: 0, z: -4.15 }, { x: 0, y: 0, z: -1 }, 2.2, 0.41],
+  ['main', { x: 0, y: 0, z: -3.8 }, { x: 0, y: 0, z: -1 }, 1.87, 0.47],
+  ['main', { x: 4.3, y: 1.03, z: -3.08 }, { x: 0, y: 0, z: -1 }, 1.21, 0.17], // an X-wing's tip pod
+  ['main', { x: 4.3, y: -1.03, z: -3.08 }, { x: 0, y: 0, z: -1 }, 1.21, 0.17], // an X-wing's tip pod
+  ['main', { x: -4.3, y: 1.03, z: -3.08 }, { x: 0, y: 0, z: -1 }, 1.21, 0.17], // an X-wing's tip pod
+  ['main', { x: -4.3, y: -1.03, z: -3.08 }, { x: 0, y: 0, z: -1 }, 1.21, 0.17], // an X-wing's tip pod
+  ['retro', { x: -1.75, y: 0, z: 0.7 }, { x: 0, y: 0, z: 1 }, 1.1, 0.19],
+  ['retro', { x: 1.75, y: 0, z: 0.7 }, { x: 0, y: 0, z: 1 }, 1.1, 0.19],
+  ['port', { x: -2.4, y: 0, z: 0.4 }, { x: -1, y: 0, z: 0 }, 0.88, 0.17],
+  ['port', { x: -2.4, y: 0, z: -3.5 }, { x: -1, y: 0, z: 0 }, 0.88, 0.17],
+  ['starboard', { x: 2.4, y: 0, z: 0.4 }, { x: 1, y: 0, z: 0 }, 0.88, 0.17],
+  ['starboard', { x: 2.4, y: 0, z: -3.5 }, { x: 1, y: 0, z: 0 }, 0.88, 0.17],
+  ['belly', { x: -1.75, y: -0.6, z: -1.5 }, { x: 0, y: -1, z: 0 }, 0.88, 0.19],
+  ['belly', { x: 1.75, y: -0.6, z: -1.5 }, { x: 0, y: -1, z: 0 }, 0.88, 0.19],
+  ['belly', { x: 0, y: -1.05, z: 0.2 }, { x: 0, y: -1, z: 0 }, 0.88, 0.19],
+  ['roof', { x: -1.75, y: 0.6, z: 0.5 }, { x: 0, y: 1, z: 0 }, 0.88, 0.17],
+  ['roof', { x: 1.75, y: 0.6, z: 0.5 }, { x: 0, y: 1, z: 0 }, 0.88, 0.17],
+  ['rollRight', { x: 2.4, y: 0.3, z: -1.5 }, { x: 0, y: 1, z: 0 }, 0.77, 0.15],
+  ['rollRight', { x: -2.4, y: -0.3, z: -1.5 }, { x: 0, y: -1, z: 0 }, 0.77, 0.15],
+  ['rollLeft', { x: -2.4, y: 0.3, z: -1.5 }, { x: 0, y: 1, z: 0 }, 0.77, 0.15],
+  ['rollLeft', { x: 2.4, y: -0.3, z: -1.5 }, { x: 0, y: -1, z: 0 }, 0.77, 0.15]
 ]
 
 /** Fire the visible thrusters (jetLevels): each flame's length follows its level, eased so it flickers on and off. */
@@ -152,8 +152,9 @@ export function makeFighter(id: number): FighterModel {
     const flame = engine.addEntity()
     Transform.create(flame, { parent: nozzle, scale: Vector3.Zero() })
     MeshRenderer.setCylinder(flame, 0.5, 0.05) // wide at the nozzle, a point at its tip
-    const hot = group === 'main' ? Color3.create(0.45, 0.95, 1) : Color3.create(0.85, 0.95, 1)
-    Material.setPbrMaterial(flame, { albedoColor: Color4.create(hot.r, hot.g, hot.b, 1), emissiveColor: hot, emissiveIntensity: group === 'main' ? 9 : 6, castShadows: false })
+    // tinted and only moderately bright: at emission 9 the explorer blew them out to solid white spikes (playtest)
+    const hot = group === 'main' ? Color3.create(0.2, 0.7, 1) : Color3.create(0.55, 0.8, 1)
+    Material.setPbrMaterial(flame, { albedoColor: Color4.create(hot.r, hot.g, hot.b, 1), emissiveColor: hot, emissiveIntensity: group === 'main' ? 2.4 : 1.6, castShadows: false })
     return { group, flame, len, width, on: 0 }
   })
   return { root, headlight, turret, glow, jets }
