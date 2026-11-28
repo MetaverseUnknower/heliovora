@@ -9,6 +9,7 @@ import { movePlayerTo } from '~system/RestrictedActions'
 import { getExplorerInformation } from '~system/Runtime'
 import { Seat } from '../shared/run'
 import { hudState } from './hudState'
+import { t as say } from './lang'
 import { fighterViews, myAddress, mySeat, phaseAge, runView } from './me'
 import { COUNTDOWN_S } from '../shared/tuning'
 import { send } from './net'
@@ -16,13 +17,7 @@ import { FighterModel, makeFighter, placeFighter, TINTS } from './rig'
 
 const nameOf = (a: string) => (a ? getPlayer({ userId: a })?.name || a.slice(0, 6) : '')
 // The controls: on desktop the controls panel (assets/images/controls.png, shown by the HUD while you're on the deck
-// without a seat); phones get this short card instead (the panel shows a keyboard). The backstory isn't told here
-// (it's in the video).
-export const ARRIVAL_CARD_PHONE =
-  'Walk onto a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
-  'Steer: joystick (inverted: pull back to climb)\n' +
-  'Fire: the big button   Boost: E   Dodge: jump   Flip: 2\n' +
-  'Dodge when a tendril reaches for you. Fire when its rift opens.'
+// without a seat); phones get a short card (i18n phoneCard) instead. The backstory isn't told here (it's in the video).
 
 type Pad = { e: Entity; label: Entity; fighter: number; seat: Seat }
 const parked: FighterModel[] = []
@@ -89,7 +84,7 @@ export function setupHangar() {
   movePlayerTo({ newRelativePosition: Vector3.create(SPAWN.x, SPAWN.y, SPAWN.z), cameraTarget: Vector3.create(SPAWN.x, 2, BAY.z) }).catch(() => {})
   getExplorerInformation({}).then((e) => {
     if (e.platform !== 'mobile') return
-    hudState.card = ARRIVAL_CARD_PHONE
+    hudState.cardKey = 'phoneCard'
     hudState.cardUntil = Date.now() + 16000
   }).catch(() => {})
   hudState.mode = 'hangar'
@@ -127,18 +122,18 @@ export function setupHangar() {
       if (!f) continue
       const who = p.seat === 'pilot' ? f.pilot : f.copilot
       const open = !who && (p.seat === 'pilot' ? f.state === 'hangar' : !!f.pilot && f.state !== 'down' && f.state !== 'out')
-      const text = `${p.seat === 'pilot' ? 'PILOT' : 'COPILOT'}\n${who === me ? 'YOU' : who ? nameOf(who) : open ? 'free' : '—'}`
+      const text = `${p.seat === 'pilot' ? say('pilot') : say('copilot')}\n${who === me ? say('you') : who ? nameOf(who) : open ? say('free') : '—'}`
       if (TextShape.get(p.label).text !== text) TextShape.getMutable(p.label).text = text
       const t = Transform.getMutable(p.e)
       const k = open || who === me ? 1 : 0.6
       t.scale = Vector3.create(2.4 * k, 0.1, 2.4 * k)
     }
-    let text = rv ? 'BOARD A FIGHTER' : 'CONNECTING TO THE CARRIER…'
-    if (rv?.phase === 'countdown') text = `LAUNCH IN ${Math.max(0, Math.ceil(COUNTDOWN_S - phaseAge()))}`
-    else if (rv?.phase === 'launching') text = 'LAUNCHING'
-    else if (rv?.phase === 'fighting') text = 'SQUADRON OUT — BOARD A FREE FIGHTER TO JOIN'
-    else if (rv?.phase === 'won') text = 'THE STAR BURNS AGAIN'
-    else if (rv?.phase === 'lost') text = 'THE STAR IS LOST'
+    let text = rv ? say('boardFighter') : say('connecting')
+    if (rv?.phase === 'countdown') text = say('launchIn', { n: Math.max(0, Math.ceil(COUNTDOWN_S - phaseAge())) })
+    else if (rv?.phase === 'launching') text = say('launching')
+    else if (rv?.phase === 'fighting') text = say('squadronOut')
+    else if (rv?.phase === 'won') text = say('starBurns')
+    else if (rv?.phase === 'lost') text = say('starLost')
     if (TextShape.get(board).text !== text) TextShape.getMutable(board).text = text
   })
 }

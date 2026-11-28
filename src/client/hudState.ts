@@ -1,3 +1,4 @@
+import { Lang } from '../shared/i18n'
 // What the HUD shows, written by the pilot, copilot, hangar and launch code each frame.
 export const hudState = {
   phone: false,
@@ -12,6 +13,8 @@ export const hudState = {
   bossAwake: false,
   worldSaved: false,
   warn: '',
+  lang: 'en' as Lang, // picked on the deck (shared/i18n.ts)
+  cardKey: '' as '' | 'phoneCard', // a card shown in the current language (re-read each frame)
   seated: false, // aboard a fighter (hides the controls panel on the deck)
   range: { inRange: false, text: '' }, // the readout under the crosshair (shared/range.ts)
   warnTone: 'warn' as 'none' | 'danger' | 'warn' | 'go',

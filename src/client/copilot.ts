@@ -11,6 +11,7 @@ import { view } from './dark'
 import { fleetModel, fleetPose } from './fleet'
 import { aimAt, fire } from './guns'
 import { rangeReadout } from '../shared/range'
+import { t as say } from './lang'
 import { hudState } from './hudState'
 import { readInput } from './input'
 import { bossView } from './me'
@@ -73,9 +74,10 @@ export function setupCopilot() {
 
     const held = !!bossView()?.grabs.includes(c.id)
     hudState.held = false
-    hudState.warn = held ? 'YOUR PILOT IS CAUGHT — SHOOT THE TENDRIL!' : bossView()?.open ? 'RIFT OPEN — FIRE!' : ''
+    hudState.warn = held ? say('pilotCaught') : bossView()?.open ? say('riftFire') : ''
     hudState.warnTone = held ? 'danger' : 'go'
-    hudState.range = rangeReadout(Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z))
+    const rr = rangeReadout(Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z))
+    hudState.range = { inRange: rr.inRange, text: say(rr.key, { m: rr.m }) }
     hudState.aim = aimAt(add(turret, scale(aim, 1.6)), cam, look, p)
   })
 }

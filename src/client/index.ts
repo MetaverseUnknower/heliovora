@@ -5,6 +5,7 @@ import { buildArena } from './arena'
 import { setupAudio } from './audio'
 import { setupDark } from './dark'
 import { setupCheer } from './cheer'
+import { t } from './lang'
 import { setupGuns } from './guns'
 import { setupHud } from './hud'
 import { hudState } from './hudState'
@@ -50,10 +51,10 @@ export function startClient() {
     const me = seat ? fighterViews()[seat.fighterId] : undefined
     if (me) hudState.hull = me.hull
     if (me?.state === 'down') {
-      hudState.banner = 'SHOT DOWN — RELAUNCHING FROM THE CARRIER'
+      hudState.banner = t('shotDown')
       hudState.bannerUntil = now + 300
     } else if (me?.state === 'out') {
-      hudState.banner = 'OUT OF SPARE FIGHTERS'
+      hudState.banner = t('outOfSpares')
       hudState.bannerUntil = now + 300
     }
     const b = bossView()
@@ -63,7 +64,7 @@ export function startClient() {
     }
     // the countdown is on the board over the bay; once you're aboard and parked it's in the HUD
     if (rv?.phase === 'countdown' && hudState.mode !== 'hangar') {
-      hudState.banner = `LAUNCH IN ${Math.max(0, Math.ceil(COUNTDOWN_S - phaseAge()))}`
+      hudState.banner = t('launchIn', { n: Math.max(0, Math.ceil(COUNTDOWN_S - phaseAge())) })
       hudState.bannerUntil = now + 300
     }
   })

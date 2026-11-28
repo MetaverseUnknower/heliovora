@@ -14,6 +14,7 @@ import { copilotState, startCopilot, stopCopilot } from './copilot'
 import { PLANET_AT } from './arena'
 import { fleetPose } from './fleet'
 import { hudState } from './hudState'
+import { t } from './lang'
 import { fighterViews, mySeat, phaseAge, runView, seenAt } from './me'
 import { onEvent } from './net'
 import { pilotState, startPilot, stopPilot } from './pilot'
@@ -39,10 +40,10 @@ export function setupLaunch() {
         .filter((f) => f && f.pilot)
         .map((f) => (f.copilot ? `${nameOf(f.pilot)} & ${nameOf(f.copilot)}` : nameOf(f.pilot)))
         .join('\n')
-      hudState.card = `THE STAR BURNS AGAIN\n\nThe hollow is burned out, and the garden world has its light back.\n\nTime ${fmt(Date.now() - seenAt('fighting:' + (rv?.startedAt ?? 0)))}\n\n${crew}`
+      hudState.card = `${t('starBurns')}\n\n${t('wonBody')}\n\n${t('time', { t: fmt(Date.now() - seenAt('fighting:' + (rv?.startedAt ?? 0))) })}\n\n${crew}`
       hudState.cardUntil = Date.now() + 11000
     } else if (e.kind === 'lost') {
-      hudState.card = 'THE STAR IS LOST\n\nThe carrier has no fighters left to send.\nThe crew will be back on deck in a moment. Try again.'
+      hudState.card = `${t('starLost')}\n\n${t('lostBody')}`
       hudState.cardUntil = Date.now() + 11000
     } else if (e.kind === 'reset') {
       wonAt = 0

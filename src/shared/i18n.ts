@@ -1,0 +1,356 @@
+// Every word the game shows, in eight languages (playtest: "a language selector that allows you to choose between the 8
+// most popular languages on Decentraland"). The explorer's own translation covers en es fr de ru pt it zh ja ko; these
+// are the eight with the most Decentraland players. Game terms stay consistent within a language (the pads' PILOT /
+// COPILOT match the cards). {name} placeholders are filled by tr().
+
+export const LANGS = [
+  { code: 'en', label: 'EN' },
+  { code: 'es', label: 'ES' },
+  { code: 'pt', label: 'PT' },
+  { code: 'fr', label: 'FR' },
+  { code: 'ru', label: 'RU' },
+  { code: 'zh', label: '中文' },
+  { code: 'ja', label: '日本語' },
+  { code: 'ko', label: '한국어' }
+] as const
+export type Lang = (typeof LANGS)[number]['code']
+
+const en = {
+  language: 'LANGUAGE',
+  hull: 'HULL {n}',
+  boost: 'BOOST',
+  dodgeReady: 'DODGE READY',
+  dodge: 'DODGE',
+  spares: 'SPARES',
+  theHollow: 'THE HOLLOW',
+  caughtKeys: 'CAUGHT! MASH A / D TO BREAK FREE',
+  caughtJump: 'CAUGHT! MASH JUMP TO BREAK FREE',
+  tendrilKeys: 'TENDRIL! DODGE (1)',
+  tendrilJump: 'TENDRIL! DODGE (JUMP)',
+  tooClose: 'TOO CLOSE TO THE STAR',
+  returnFight: 'RETURN TO THE FIGHT',
+  riftFire: 'RIFT OPEN — FIRE!',
+  riftRange: 'RIFT OPEN — GET IN RANGE',
+  pilotCaught: 'YOUR PILOT IS CAUGHT — SHOOT THE TENDRIL!',
+  inRange: 'IN RANGE · {m} m',
+  outRange: 'OUT OF RANGE · {m} m CLOSER',
+  boardFighter: 'BOARD A FIGHTER',
+  connecting: 'CONNECTING TO THE CARRIER…',
+  launchIn: 'LAUNCH IN {n}',
+  launching: 'LAUNCHING',
+  squadronOut: 'SQUADRON OUT — BOARD A FREE FIGHTER TO JOIN',
+  starBurns: 'THE STAR BURNS AGAIN',
+  starLost: 'THE STAR IS LOST',
+  wonBody: 'The hollow is burned out, and the garden world has its light back.',
+  time: 'Time {t}',
+  lostBody: 'The carrier has no fighters left to send.\nThe crew will be back on deck in a moment. Try again.',
+  shotDown: 'SHOT DOWN — RELAUNCHING FROM THE CARRIER',
+  outOfSpares: 'OUT OF SPARE FIGHTERS',
+  pilot: 'PILOT',
+  copilot: 'COPILOT',
+  you: 'YOU',
+  free: 'free',
+  phoneCard:
+    'Walk onto a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
+    'Steer: joystick (inverted: pull back to climb)\n' +
+    'Fire: the big button   Boost: E   Dodge: jump   Flip: 2\n' +
+    'Dodge when a tendril reaches for you. Fire when its rift opens.'
+}
+export type Key = keyof typeof en
+
+export const STRINGS: Record<Lang, Record<Key, string>> = {
+  en,
+  es: {
+    language: 'IDIOMA',
+    hull: 'CASCO {n}',
+    boost: 'IMPULSO',
+    dodgeReady: 'ESQUIVA LISTA',
+    dodge: 'ESQUIVA',
+    spares: 'RESERVAS',
+    theHollow: 'EL VACÍO',
+    caughtKeys: '¡ATRAPADO! PULSA A / D PARA LIBERARTE',
+    caughtJump: '¡ATRAPADO! PULSA SALTAR PARA LIBERARTE',
+    tendrilKeys: '¡TENTÁCULO! ESQUIVA (1)',
+    tendrilJump: '¡TENTÁCULO! ESQUIVA (SALTAR)',
+    tooClose: 'DEMASIADO CERCA DE LA ESTRELLA',
+    returnFight: 'VUELVE AL COMBATE',
+    riftFire: 'GRIETA ABIERTA — ¡DISPARA!',
+    riftRange: 'GRIETA ABIERTA — ACÉRCATE',
+    pilotCaught: 'TU PILOTO ESTÁ ATRAPADO — ¡DISPARA AL TENTÁCULO!',
+    inRange: 'EN RANGO · {m} m',
+    outRange: 'FUERA DE RANGO · {m} m MÁS CERCA',
+    boardFighter: 'SUBE A UN CAZA',
+    connecting: 'CONECTANDO CON EL PORTANAVES…',
+    launchIn: 'LANZAMIENTO EN {n}',
+    launching: 'LANZAMIENTO',
+    squadronOut: 'ESCUADRÓN FUERA — SUBE A UN CAZA LIBRE PARA UNIRTE',
+    starBurns: 'LA ESTRELLA ARDE DE NUEVO',
+    starLost: 'LA ESTRELLA SE HA PERDIDO',
+    wonBody: 'El vacío ha ardido, y el mundo jardín recupera su luz.',
+    time: 'Tiempo {t}',
+    lostBody: 'El portanaves no tiene más cazas que enviar.\nLa tripulación volverá a la cubierta en un momento. Inténtalo de nuevo.',
+    shotDown: 'DERRIBADO — RELANZANDO DESDE EL PORTANAVES',
+    outOfSpares: 'SIN CAZAS DE RESERVA',
+    pilot: 'PILOTO',
+    copilot: 'COPILOTO',
+    you: 'TÚ',
+    free: 'libre',
+    phoneCard:
+      'Sube a una plataforma PILOTO para volar, o COPILOTO para manejar una torreta.\n' +
+      'Dirige: joystick (invertido: tira hacia atrás para subir)\n' +
+      'Disparar: botón grande   Impulso: E   Esquivar: saltar   Girar: 2\n' +
+      'Esquiva cuando un tentáculo vaya a por ti. Dispara cuando su grieta se abra.'
+  },
+  pt: {
+    language: 'IDIOMA',
+    hull: 'CASCO {n}',
+    boost: 'TURBO',
+    dodgeReady: 'ESQUIVA PRONTA',
+    dodge: 'ESQUIVA',
+    spares: 'RESERVAS',
+    theHollow: 'O VAZIO',
+    caughtKeys: 'PRESO! APERTE A / D PARA SE SOLTAR',
+    caughtJump: 'PRESO! APERTE PULAR PARA SE SOLTAR',
+    tendrilKeys: 'TENTÁCULO! ESQUIVE (1)',
+    tendrilJump: 'TENTÁCULO! ESQUIVE (PULAR)',
+    tooClose: 'PERTO DEMAIS DA ESTRELA',
+    returnFight: 'VOLTE PARA A LUTA',
+    riftFire: 'FENDA ABERTA — ATIRE!',
+    riftRange: 'FENDA ABERTA — CHEGUE MAIS PERTO',
+    pilotCaught: 'SEU PILOTO ESTÁ PRESO — ATIRE NO TENTÁCULO!',
+    inRange: 'NO ALCANCE · {m} m',
+    outRange: 'FORA DE ALCANCE · {m} m MAIS PERTO',
+    boardFighter: 'EMBARQUE EM UM CAÇA',
+    connecting: 'CONECTANDO AO PORTA-NAVES…',
+    launchIn: 'LANÇAMENTO EM {n}',
+    launching: 'LANÇANDO',
+    squadronOut: 'ESQUADRÃO LANÇADO — EMBARQUE EM UM CAÇA LIVRE PARA ENTRAR',
+    starBurns: 'A ESTRELA BRILHA DE NOVO',
+    starLost: 'A ESTRELA ESTÁ PERDIDA',
+    wonBody: 'O vazio foi queimado, e o mundo jardim tem sua luz de volta.',
+    time: 'Tempo {t}',
+    lostBody: 'O porta-naves não tem mais caças para enviar.\nA tripulação volta ao convés em instantes. Tente de novo.',
+    shotDown: 'ABATIDO — RELANÇANDO DO PORTA-NAVES',
+    outOfSpares: 'SEM CAÇAS DE RESERVA',
+    pilot: 'PILOTO',
+    copilot: 'COPILOTO',
+    you: 'VOCÊ',
+    free: 'livre',
+    phoneCard:
+      'Suba numa plataforma PILOTO para voar, ou COPILOTO para operar uma torreta.\n' +
+      'Pilotar: joystick (invertido: puxe para trás para subir)\n' +
+      'Atirar: botão grande   Turbo: E   Esquivar: pular   Virar: 2\n' +
+      'Esquive quando um tentáculo vier até você. Atire quando a fenda abrir.'
+  },
+  fr: {
+    language: 'LANGUE',
+    hull: 'COQUE {n}',
+    boost: 'BOOST',
+    dodgeReady: 'ESQUIVE PRÊTE',
+    dodge: 'ESQUIVE',
+    spares: 'RÉSERVES',
+    theHollow: 'LE CREUX',
+    caughtKeys: 'PRIS ! MARTÈLE A / D POUR TE LIBÉRER',
+    caughtJump: 'PRIS ! MARTÈLE SAUT POUR TE LIBÉRER',
+    tendrilKeys: 'TENTACULE ! ESQUIVE (1)',
+    tendrilJump: 'TENTACULE ! ESQUIVE (SAUT)',
+    tooClose: 'TROP PRÈS DE L’ÉTOILE',
+    returnFight: 'RETOURNE AU COMBAT',
+    riftFire: 'FAILLE OUVERTE — FEU !',
+    riftRange: 'FAILLE OUVERTE — RAPPROCHE-TOI',
+    pilotCaught: 'TON PILOTE EST PRIS — TIRE SUR LE TENTACULE !',
+    inRange: 'À PORTÉE · {m} m',
+    outRange: 'HORS DE PORTÉE · ENCORE {m} m',
+    boardFighter: 'MONTE DANS UN CHASSEUR',
+    connecting: 'CONNEXION AU PORTE-VAISSEAUX…',
+    launchIn: 'DÉCOLLAGE DANS {n}',
+    launching: 'DÉCOLLAGE',
+    squadronOut: 'ESCADRILLE PARTIE — PRENDS UN CHASSEUR LIBRE POUR LA REJOINDRE',
+    starBurns: 'L’ÉTOILE BRÛLE À NOUVEAU',
+    starLost: 'L’ÉTOILE EST PERDUE',
+    wonBody: 'Le creux est consumé, et le monde-jardin retrouve sa lumière.',
+    time: 'Temps {t}',
+    lostBody: 'Le porte-vaisseaux n’a plus de chasseurs à envoyer.\nL’équipage revient sur le pont dans un instant. Réessaie.',
+    shotDown: 'ABATTU — NOUVEAU DÉCOLLAGE DEPUIS LE PORTE-VAISSEAUX',
+    outOfSpares: 'PLUS DE CHASSEURS EN RÉSERVE',
+    pilot: 'PILOTE',
+    copilot: 'COPILOTE',
+    you: 'TOI',
+    free: 'libre',
+    phoneCard:
+      'Monte sur une plateforme PILOTE pour voler, ou COPILOTE pour une tourelle.\n' +
+      'Diriger : joystick (inversé : tire en arrière pour monter)\n' +
+      'Tirer : gros bouton   Boost : E   Esquive : saut   Volte-face : 2\n' +
+      'Esquive quand un tentacule t’attrape. Tire quand sa faille s’ouvre.'
+  },
+  ru: {
+    language: 'ЯЗЫК',
+    hull: 'КОРПУС {n}',
+    boost: 'УСКОРЕНИЕ',
+    dodgeReady: 'УКЛОНЕНИЕ ГОТОВО',
+    dodge: 'УКЛОНЕНИЕ',
+    spares: 'РЕЗЕРВ',
+    theHollow: 'ПУСТОТА',
+    caughtKeys: 'СХВАЧЕН! ЖМИ A / D, ЧТОБЫ ВЫРВАТЬСЯ',
+    caughtJump: 'СХВАЧЕН! ЖМИ ПРЫЖОК, ЧТОБЫ ВЫРВАТЬСЯ',
+    tendrilKeys: 'ЩУПАЛЬЦЕ! УКЛОНЯЙСЯ (1)',
+    tendrilJump: 'ЩУПАЛЬЦЕ! УКЛОНЯЙСЯ (ПРЫЖОК)',
+    tooClose: 'СЛИШКОМ БЛИЗКО К ЗВЕЗДЕ',
+    returnFight: 'ВЕРНИСЬ В БОЙ',
+    riftFire: 'РАЗЛОМ ОТКРЫТ — ОГОНЬ!',
+    riftRange: 'РАЗЛОМ ОТКРЫТ — ПОДЛЕТИ БЛИЖЕ',
+    pilotCaught: 'ТВОЙ ПИЛОТ СХВАЧЕН — СТРЕЛЯЙ ПО ЩУПАЛЬЦУ!',
+    inRange: 'В ЗОНЕ ОГНЯ · {m} м',
+    outRange: 'ВНЕ ЗОНЫ ОГНЯ · ЕЩЁ {m} м',
+    boardFighter: 'САДИСЬ В ИСТРЕБИТЕЛЬ',
+    connecting: 'СВЯЗЬ С АВИАНОСЦЕМ…',
+    launchIn: 'ВЗЛЁТ ЧЕРЕЗ {n}',
+    launching: 'ВЗЛЁТ',
+    squadronOut: 'ЭСКАДРИЛЬЯ В БОЮ — САДИСЬ В СВОБОДНЫЙ ИСТРЕБИТЕЛЬ',
+    starBurns: 'ЗВЕЗДА СНОВА ГОРИТ',
+    starLost: 'ЗВЕЗДА ПОТЕРЯНА',
+    wonBody: 'Пустота выжжена, и мир-сад снова получил свой свет.',
+    time: 'Время {t}',
+    lostBody: 'У авианосца не осталось истребителей.\nЭкипаж скоро вернётся на палубу. Попробуй ещё раз.',
+    shotDown: 'СБИТ — ПОВТОРНЫЙ ВЗЛЁТ С АВИАНОСЦА',
+    outOfSpares: 'РЕЗЕРВНЫХ ИСТРЕБИТЕЛЕЙ НЕТ',
+    pilot: 'ПИЛОТ',
+    copilot: 'СТРЕЛОК',
+    you: 'ТЫ',
+    free: 'свободно',
+    phoneCard:
+      'Встань на площадку ПИЛОТ, чтобы лететь, или СТРЕЛОК, чтобы управлять турелью.\n' +
+      'Управление: джойстик (инверсия: на себя — вверх)\n' +
+      'Огонь: большая кнопка   Ускорение: E   Уклонение: прыжок   Разворот: 2\n' +
+      'Уклоняйся, когда тянется щупальце. Стреляй, когда открыт разлом.'
+  },
+  zh: {
+    language: '语言',
+    hull: '船体 {n}',
+    boost: '加速',
+    dodgeReady: '闪避就绪',
+    dodge: '闪避',
+    spares: '备用',
+    theHollow: '空洞',
+    caughtKeys: '被抓住了！连按 A / D 挣脱',
+    caughtJump: '被抓住了！连按跳跃挣脱',
+    tendrilKeys: '触手！闪避 (1)',
+    tendrilJump: '触手！闪避 (跳跃)',
+    tooClose: '离恒星太近了',
+    returnFight: '返回战场',
+    riftFire: '裂隙打开 — 开火！',
+    riftRange: '裂隙打开 — 进入射程',
+    pilotCaught: '你的驾驶员被抓住了 — 射击触手！',
+    inRange: '射程内 · {m} 米',
+    outRange: '超出射程 · 再靠近 {m} 米',
+    boardFighter: '登上战机',
+    connecting: '正在连接母舰…',
+    launchIn: '{n} 秒后发射',
+    launching: '发射中',
+    squadronOut: '中队已出击 — 登上空闲战机加入',
+    starBurns: '恒星重新燃烧',
+    starLost: '恒星已失守',
+    wonBody: '空洞已被焚尽，花园世界重获光明。',
+    time: '用时 {t}',
+    lostBody: '母舰已没有战机可派。\n机组很快会回到甲板。再试一次。',
+    shotDown: '被击落 — 从母舰重新发射',
+    outOfSpares: '没有备用战机了',
+    pilot: '驾驶员',
+    copilot: '炮手',
+    you: '你',
+    free: '空闲',
+    phoneCard:
+      '走上驾驶员平台驾驶战机，或走上炮手平台操作炮塔。\n' +
+      '操控：摇杆（反向：后拉上升）\n' +
+      '开火：大按钮   加速：E   闪避：跳跃   掉头：2\n' +
+      '触手来袭时闪避。裂隙打开时开火。'
+  },
+  ja: {
+    language: '言語',
+    hull: '船体 {n}',
+    boost: 'ブースト',
+    dodgeReady: '回避OK',
+    dodge: '回避',
+    spares: '予備機',
+    theHollow: 'ホロウ',
+    caughtKeys: '捕まった！A / D を連打して脱出',
+    caughtJump: '捕まった！ジャンプを連打して脱出',
+    tendrilKeys: '触手！回避 (1)',
+    tendrilJump: '触手！回避 (ジャンプ)',
+    tooClose: '恒星に近すぎる',
+    returnFight: '戦場に戻れ',
+    riftFire: '裂け目が開いた — 撃て！',
+    riftRange: '裂け目が開いた — 射程に入れ',
+    pilotCaught: 'パイロットが捕まった — 触手を撃て！',
+    inRange: '射程内 · {m} m',
+    outRange: '射程外 · あと {m} m',
+    boardFighter: '戦闘機に搭乗せよ',
+    connecting: '母艦に接続中…',
+    launchIn: '発進まで {n}',
+    launching: '発進',
+    squadronOut: '中隊出撃中 — 空いている戦闘機に乗って合流',
+    starBurns: '星が再び燃える',
+    starLost: '星は失われた',
+    wonBody: 'ホロウは焼き尽くされ、庭の世界に光が戻った。',
+    time: 'タイム {t}',
+    lostBody: '母艦に送れる戦闘機はもうない。\nクルーはまもなく甲板に戻る。もう一度挑もう。',
+    shotDown: '撃墜 — 母艦から再発進',
+    outOfSpares: '予備機なし',
+    pilot: 'パイロット',
+    copilot: 'ガンナー',
+    you: 'あなた',
+    free: '空き',
+    phoneCard:
+      'パイロットの台に乗れば操縦、ガンナーの台なら砲塔を担当。\n' +
+      '操縦：スティック（反転：手前で上昇）\n' +
+      '射撃：大ボタン   ブースト：E   回避：ジャンプ   反転：2\n' +
+      '触手が迫ったら回避。裂け目が開いたら撃て。'
+  },
+  ko: {
+    language: '언어',
+    hull: '선체 {n}',
+    boost: '부스트',
+    dodgeReady: '회피 준비',
+    dodge: '회피',
+    spares: '예비기',
+    theHollow: '할로우',
+    caughtKeys: '붙잡혔다! A / D 연타로 탈출',
+    caughtJump: '붙잡혔다! 점프 연타로 탈출',
+    tendrilKeys: '촉수! 회피 (1)',
+    tendrilJump: '촉수! 회피 (점프)',
+    tooClose: '별에 너무 가깝다',
+    returnFight: '전투로 복귀하라',
+    riftFire: '균열 열림 — 발사!',
+    riftRange: '균열 열림 — 사거리로 접근',
+    pilotCaught: '조종사가 붙잡혔다 — 촉수를 쏴라!',
+    inRange: '사거리 안 · {m} m',
+    outRange: '사거리 밖 · {m} m 더 접근',
+    boardFighter: '전투기에 탑승하라',
+    connecting: '모함에 연결 중…',
+    launchIn: '{n}초 후 발진',
+    launching: '발진',
+    squadronOut: '편대 출격 중 — 빈 전투기에 탑승해 합류',
+    starBurns: '별이 다시 타오른다',
+    starLost: '별을 잃었다',
+    wonBody: '할로우는 불타 사라졌고, 정원 세계에 빛이 돌아왔다.',
+    time: '시간 {t}',
+    lostBody: '모함에 보낼 전투기가 더 없다.\n승무원이 곧 갑판으로 돌아온다. 다시 도전하라.',
+    shotDown: '격추 — 모함에서 재발진',
+    outOfSpares: '예비 전투기 없음',
+    pilot: '조종사',
+    copilot: '사수',
+    you: '나',
+    free: '비어 있음',
+    phoneCard:
+      '조종사 발판에 서면 비행, 사수 발판에 서면 포탑 담당.\n' +
+      '조종: 조이스틱 (반전: 당기면 상승)\n' +
+      '발사: 큰 버튼   부스트: E   회피: 점프   반전: 2\n' +
+      '촉수가 오면 회피. 균열이 열리면 발사.'
+  }
+}
+
+/** The string `key` in `lang` (English if the language is unknown), with {placeholders} filled from `p`. */
+export function tr(lang: Lang, key: Key, p: Record<string, string | number> = {}): string {
+  const s = (STRINGS[lang] ?? STRINGS.en)[key] ?? STRINGS.en[key]
+  return s.replace(/\{(\w+)\}/g, (_, k) => (k in p ? String(p[k]) : `{${k}}`))
+}

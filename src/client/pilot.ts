@@ -9,6 +9,7 @@ import { boundary, Flight, newFlight, rolling, stepFlight } from '../shared/flig
 import { DEBUG_BOT } from '../config'
 import { stickPitch } from '../shared/controls'
 import { pilotCue } from '../shared/cues'
+import { t } from './lang'
 import { aimAssist } from '../shared/assist'
 import { rangeReadout } from '../shared/range'
 import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, HIT_RANGE, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
@@ -207,9 +208,10 @@ export function setupPilot() {
       riftOpen: !!b?.open,
       inRange: dist(f.pos, C) <= HIT_RANGE
     })
-    hudState.warn = cue.text
+    hudState.warn = cue.key ? t(cue.key) : ''
     hudState.warnTone = cue.tone
-    hudState.range = rangeReadout(dist(f.pos, C))
+    const rr = rangeReadout(dist(f.pos, C))
+    hudState.range = { inRange: rr.inRange, text: t(rr.key, { m: rr.m }) }
     if (p.cam) hudState.aim = aimAt(add(f.pos, scale(f.fwd, 5)), p.cam.pos, p.cam.look, f.pos)
     const rv = runView()
     if (rv) hudState.reserve = rv.reserve

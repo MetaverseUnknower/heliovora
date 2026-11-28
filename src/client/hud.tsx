@@ -4,6 +4,8 @@ import { engine, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { Color4 } from '@dcl/sdk/math'
 import ReactEcs, { Label, ReactEcsRenderer, UiEntity } from '@dcl/sdk/react-ecs'
 import { hudState as h } from './hudState'
+import { t } from './lang'
+import { LANGS } from '../shared/i18n'
 
 const CYAN = Color4.create(0.3, 1, 0.9, 1)
 const DIM = Color4.create(0, 0, 0, 0.45)
@@ -60,11 +62,31 @@ function ControlsPanel() {
   )
 }
 
+/** The language picker on the deck: eight buttons along the bottom, yours lit (shared/i18n.ts). */
+function LanguagePicker() {
+  return (
+    <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 110 : 24 }, width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
+      <Label value={t('language')} fontSize={13} color={Color4.create(0.7, 0.85, 0.95, 1)} uiTransform={{ height: 28, margin: { right: 8 } }} />
+      {LANGS.map((l) => (
+        <UiEntity
+          key={l.code}
+          uiTransform={{ height: 28, width: l.label.length > 2 ? 64 : 40, margin: { left: 3, right: 3 }, justifyContent: 'center', alignItems: 'center' }}
+          uiBackground={{ color: h.lang === l.code ? Color4.create(0.2, 0.9, 0.85, 0.9) : Color4.create(0.05, 0.1, 0.14, 0.8) }}
+          onMouseDown={() => { h.lang = l.code }}
+        >
+          <Label value={l.label} fontSize={13} color={h.lang === l.code ? Color4.create(0.02, 0.05, 0.08, 1) : Color4.create(0.85, 0.95, 1, 1)} />
+        </UiEntity>
+      ))}
+    </UiEntity>
+  )
+}
+
 function Hud() {
   const now = Date.now()
   const flying = h.mode === 'pilot' || h.mode === 'copilot'
   const blind = now < h.blindUntil ? (h.blindUntil - now) / h.blindMs : 0
   const white = Math.min(1, blind)
+  const card = h.cardKey ? t(h.cardKey) : h.card
   // the crosshair: gold on the open rift (fire!), violet on the star's crust, cyan with nothing in reach
   const reticle = now < h.hitFlashUntil || h.aim === 'rift' ? GOLD : h.aim === 'star' ? VIOLET : CYAN
   return (
@@ -72,15 +94,15 @@ function Hud() {
       {flying ? (
         // centred along the bottom on desktop, clear of the chat (left) and the radar (right) (playtest)
         <UiEntity uiTransform={h.phone ? { positionType: 'absolute', position: { left: '14%', top: 16 }, flexDirection: 'row', alignItems: 'flex-end' } : { positionType: 'absolute', position: { left: 0, bottom: 24 }, width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
-          <Bar label={`HULL ${Math.round(h.hull)}`} value={h.hull / 100} color={h.hull < 30 ? Color4.create(1, 0.3, 0.3, 1) : CYAN} width={180} />
-          {h.mode === 'pilot' ? <Bar label="BOOST" value={h.boost} color={CYAN} width={100} /> : null}
-          {h.mode === 'pilot' ? <Bar label={h.rollReady >= 1 ? 'DODGE READY' : 'DODGE'} value={h.rollReady} color={CYAN} width={70} /> : null}
-          <Label value={`SPARES ${'◆ '.repeat(Math.max(0, h.reserve))}`} fontSize={14} color={GOLD} uiTransform={{ height: 28 }} />
+          <Bar label={t('hull', { n: Math.round(h.hull) })} value={h.hull / 100} color={h.hull < 30 ? Color4.create(1, 0.3, 0.3, 1) : CYAN} width={180} />
+          {h.mode === 'pilot' ? <Bar label={t('boost')} value={h.boost} color={CYAN} width={100} /> : null}
+          {h.mode === 'pilot' ? <Bar label={h.rollReady >= 1 ? t('dodgeReady') : t('dodge')} value={h.rollReady} color={CYAN} width={70} /> : null}
+          <Label value={`${t('spares')} ${'◆ '.repeat(Math.max(0, h.reserve))}`} fontSize={14} color={GOLD} uiTransform={{ height: 28 }} />
         </UiEntity>
       ) : null}
       {flying && h.bossAwake ? (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 24, left: '30%' }, width: '40%', flexDirection: 'column', alignItems: 'center' }}>
-          <Label value="THE HOLLOW" fontSize={14} color={VIOLET} uiTransform={{ height: 20 }} />
+          <Label value={t('theHollow')} fontSize={14} color={VIOLET} uiTransform={{ height: 20 }} />
           <UiEntity uiTransform={{ width: '100%', height: 12 }} uiBackground={{ color: DIM }}>
             <UiEntity uiTransform={{ width: `${Math.max(0, h.bossHp) * 100}%`, height: '100%' }} uiBackground={{ color: VIOLET }} />
           </UiEntity>
@@ -103,7 +125,7 @@ function Hud() {
       ) : null}
       {h.warn || h.held ? (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '60%' }, width: '100%', justifyContent: 'center' }}>
-          <Label value={h.warn || (h.phone ? 'CAUGHT! MASH JUMP TO BREAK FREE' : 'CAUGHT! MASH A / D TO BREAK FREE')} fontSize={h.warnTone === 'go' ? 24 : 22} color={h.held || h.warnTone === 'danger' ? Color4.create(1, 0.4, 0.9, 1) : h.warnTone === 'go' ? GOLD : Color4.create(1, 0.7, 0.3, 1)} />
+          <Label value={h.warn || (h.phone ? t('caughtJump') : t('caughtKeys'))} fontSize={h.warnTone === 'go' ? 24 : 22} color={h.held || h.warnTone === 'danger' ? Color4.create(1, 0.4, 0.9, 1) : h.warnTone === 'go' ? GOLD : Color4.create(1, 0.7, 0.3, 1)} />
         </UiEntity>
       ) : null}
       {now < h.bannerUntil ? (
@@ -118,12 +140,13 @@ function Hud() {
         <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }} uiBackground={{ color: Color4.create(1, 0.97, 0.88, white) }} />
       ) : null}
       {!h.phone && h.mode === 'hangar' && !h.seated ? <ControlsPanel /> : null}
-      {h.card && now < h.cardUntil ? (
+      {h.mode === 'hangar' ? <LanguagePicker /> : null}
+      {(h.card || h.cardKey) && now < h.cardUntil ? (
         <UiEntity
-          uiTransform={{ positionType: 'absolute', position: { top: h.mode === 'watch' ? '58%' : '26%', left: '25%' }, width: '50%', height: 22 * (h.card.split('\n').length + 2) + 24, padding: 12 }}
+          uiTransform={{ positionType: 'absolute', position: { top: h.mode === 'watch' ? '58%' : '26%', left: '25%' }, width: '50%', height: 22 * (card.split('\n').length + 2) + 24, padding: 12 }}
           uiBackground={{ color: Color4.create(0.02, 0.03, 0.06, 0.88) }}
         >
-          <Label value={h.card} fontSize={20} color={Color4.create(0.9, 0.95, 1, 1)} textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
+          <Label value={card} fontSize={20} color={Color4.create(0.9, 0.95, 1, 1)} textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
         </UiEntity>
       ) : null}
     </UiEntity>
