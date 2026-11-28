@@ -85,6 +85,10 @@ export function makeFighter(tint: Color3): FighterModel {
   const headlight = engine.addEntity()
   Transform.create(headlight, { parent: root, position: Vector3.create(0, 0, 4.5) })
   LightSource.create(headlight, { type: LightSource.Type.Spot({ innerAngle: 18, outerAngle: 34 }), color: Color3.create(0.85, 0.95, 1), intensity: 900000, range: 140 })
+  // a faint glow so you can always see your own ship against the black
+  const glow = engine.addEntity()
+  Transform.create(glow, { parent: root, position: Vector3.create(0, 3, -3) })
+  LightSource.create(glow, { type: LightSource.Type.Point({}), color: Color3.create(0.7, 0.85, 1), intensity: 6000, range: 12 })
   // wingtip running lights in the fighter's own colour, so wingmates are seen in the dark
   for (const x of [-4.05, 4.05]) {
     const e = engine.addEntity()

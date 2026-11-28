@@ -34,6 +34,13 @@ export function startClient() {
     if (flying && !pilotState()) startPilot(seat!.fighterId)
     if (!flying && pilotState()) stopPilot()
     if (me) hudState.hull = me.hull
+    if (me?.state === 'down') {
+      hudState.banner = 'SHOT DOWN — RELAUNCHING FROM THE CARRIER'
+      hudState.bannerUntil = now + 300
+    } else if (me?.state === 'out') {
+      hudState.banner = 'OUT OF SPARE FIGHTERS'
+      hudState.bannerUntil = now + 300
+    }
     const b = bossView()
     if (b) {
       hudState.bossHp = b.hp / b.maxHp
