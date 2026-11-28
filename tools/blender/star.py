@@ -160,6 +160,13 @@ bg.inputs['Color'].default_value = (0, 0, 0, 1)
 vn.links.new(bg.outputs['Background'], next(n for n in vn.nodes if n.type == 'OUTPUT_MATERIAL').inputs['Surface'])
 o_dome = link('dome', bm, void)
 o_dome.hide_render = True
+# a 1 m cube of the same nothing, for the scene to stretch over the explorer's ground and wherever else it needs a
+# black that fog can't tint (the SDK's own unlit material takes the explorer's night fog and turns navy far off)
+bm = bmesh.new()
+bm.loops.layers.uv.new('UVMap')
+bmesh.ops.create_cube(bm, size=1.0)
+o_voidbox = link('void_box', bm, void)
+o_voidbox.hide_render = True
 
 # ---- checks
 for o, (lo, hi) in ((o_star, (0.99, 1.01)), (o_shell, (1.02, 1.04))):
@@ -210,3 +217,4 @@ if PREVIEW:
 for o in (o_star, o_shell, o_rim, o_eye, o_tendril, o_flare, o_dormant, o_p2, o_p3):
     export(f'{o.name}.glb', [o])
 export('dome.glb', [o_dome])
+export('void_box.glb', [o_voidbox])

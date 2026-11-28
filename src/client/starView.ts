@@ -76,8 +76,7 @@ export function setupStarView() {
   // asleep it is a hole in the stars: an unlit black ball (a lit crust caught the explorer's sky and read as a moon)
   const sleeper = engine.addEntity()
   Transform.create(sleeper, { position: V(C), scale: Vector3.Zero() })
-  MeshRenderer.setSphere(sleeper)
-  Material.setBasicMaterial(sleeper, { diffuseColor: Color4.create(0, 0, 0, 1), castShadows: false })
+  GltfContainer.create(sleeper, { src: 'assets/models/dome.glb' }) // unlit, fogless black (the SDK's unlit takes fog)
   const shaftEs: Entity[] = []
   let eyeOpen = 0
   let roar = 0
@@ -118,7 +117,7 @@ export function setupStarView() {
       deadAt = -1e12 // bloom once
     }
     const asleep = !dead && (!b || b.dormant)
-    const ss = asleep ? R * 2.06 : 0
+    const ss = asleep ? R * 1.03 : 0 // dome.glb is a radius-1 ball
     Transform.getMutable(sleeper).scale = Vector3.create(ss, ss, ss)
     const shellS = asleep ? 0 : R * breathe * (1 - gone)
     const sh = Transform.getMutable(starParts.shell)

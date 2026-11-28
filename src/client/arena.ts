@@ -21,15 +21,11 @@ export function buildArena() {
   GltfContainer.create(dome, { src: 'assets/models/dome.glb' })
 
   // the explorer's ground, covered in unlit black everywhere but under the carrier's deck (which covers it already)
-  const black = (e: Entity) => Material.setBasicMaterial(e, { diffuseColor: Color4.create(0, 0, 0, 1), castShadows: false })
+  // unlit black from a glTF (KHR_materials_unlit): the SDK's own unlit material takes the explorer's fog, navy far off
+  const black = (e: Entity) => GltfContainer.create(e, { src: 'assets/models/void_box.glb' })
   const ground = (x0: number, x1: number, z0: number, z1: number) => {
     const e = engine.addEntity()
-    Transform.create(e, {
-      position: Vector3.create((x0 + x1) / 2, 0.03, (z0 + z1) / 2),
-      rotation: Quaternion.fromEulerDegrees(90, 0, 0),
-      scale: Vector3.create(x1 - x0, z1 - z0, 1)
-    })
-    MeshRenderer.setPlane(e)
+    Transform.create(e, { position: Vector3.create((x0 + x1) / 2, 0.02, (z0 + z1) / 2), scale: Vector3.create(x1 - x0, 0.04, z1 - z0) })
     black(e)
   }
   const hx0 = HANGAR.x0 - 6, hx1 = HANGAR.x1 + 6, hz1 = HANGAR.z1 + 4
@@ -43,7 +39,6 @@ export function buildArena() {
   const cz = ARENA.center.z + ARENA.starR + 50
   const half = Math.min(m / 2 - 2, (cz - HANGAR.z0) * 0.8)
   Transform.create(curtain, { position: Vector3.create(m / 2, 110, cz), scale: Vector3.Zero() })
-  MeshRenderer.setPlane(curtain)
   black(curtain)
   engine.addSystem(() => {
     const deck = hudState.mode === 'hangar' || hudState.mode === 'none'
@@ -54,9 +49,15 @@ export function buildArena() {
   // the garden world, in the north-east corner beyond the arena's reach
   const at = Vector3.create(PLANET_AT.x, PLANET_AT.y, PLANET_AT.z)
   world.planet = engine.addEntity()
-  Transform.create(world.planet, { position: at, scale: Vector3.create(PLANET_S, PLANET_S, PLANET_S) })
-  GltfContainer.create(world.planet, { src: 'assets/models/planet_barren.glb' })
+  Transform.create(world.planet, { position: at, scale: Vector3.Zero() })
+  GltfContainer.create(world.planet, { src: 'assets/models/planet_terrestrial.glb' })
   Tween.setRotateContinuous(world.planet, Quaternion.fromEulerDegrees(0, 1, 0), 2)
+  // until its star is saved it's a dead, dark ball in the dark (lit, its grey crust read as the explorer's moon):
+  // unlit, nearly black, findable only by the faint haze around it
+  world.planetDim = engine.addEntity()
+  const D = 90 * PLANET_S
+  Transform.create(world.planetDim, { position: at, scale: Vector3.create(D, D, D) })
+  GltfContainer.create(world.planetDim, { src: 'assets/models/dome.glb' }) // the dome's black ball: unlit, fogless
   // nothing in the dark lights it, so it carries its own: a faint haze now, its star's warm light once it's saved
   const R = 90 * PLANET_S
   world.air = engine.addEntity()
@@ -96,7 +97,7 @@ function airColour(saved: boolean) {
 export function bloom() {
   LightSource.getMutable(world.sun).active = true
   airColour(true)
-  GltfContainer.createOrReplace(world.planet, { src: 'assets/models/planet_terrestrial.glb' })
+  Transform.getMutable(world.planetDim).scale = Vector3.Zero()
   Tween.createOrReplace(world.planet, {
     mode: Tween.Mode.Scale({ start: Vector3.create(PLANET_S, PLANET_S, PLANET_S), end: Vector3.create(PLANET_S * 1.12, PLANET_S * 1.12, PLANET_S * 1.12) }),
     duration: 3000,
@@ -107,7 +108,8 @@ export function wilt() {
   LightSource.getMutable(world.sun).active = false
   airColour(false)
   Tween.deleteFrom(world.planet)
-  Transform.getMutable(world.planet).scale = Vector3.create(PLANET_S, PLANET_S, PLANET_S)
-  GltfContainer.createOrReplace(world.planet, { src: 'assets/models/planet_barren.glb' })
   Tween.setRotateContinuous(world.planet, Quaternion.fromEulerDegrees(0, 1, 0), 2)
+  Transform.getMutable(world.planet).scale = Vector3.Zero()
+  const D = 90 * PLANET_S
+  Transform.getMutable(world.planetDim).scale = Vector3.create(D, D, D)
 }
