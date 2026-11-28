@@ -23,7 +23,7 @@ function Bar(props: { label: string; value: number; color: Color4; width: number
 function Radar() {
   const R = 90
   return (
-    <UiEntity uiTransform={{ positionType: 'absolute', position: { right: 24, bottom: 24 }, width: R * 2, height: R * 2 }} uiBackground={{ color: Color4.create(0, 0.08, 0.08, 0.55) }}>
+    <UiEntity uiTransform={{ positionType: 'absolute', position: h.phone ? { right: 16, top: 84 } : { right: 24, bottom: 24 }, width: R * 2, height: R * 2 }} uiBackground={{ color: Color4.create(0, 0.08, 0.08, 0.55) }}>
       <UiEntity uiTransform={{ positionType: 'absolute', position: { left: R - 1, top: 0 }, width: 2, height: R * 2 }} uiBackground={{ color: Color4.create(0.3, 1, 0.9, 0.15) }} />
       <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: R - 1 }, width: R * 2, height: 2 }} uiBackground={{ color: Color4.create(0.3, 1, 0.9, 0.15) }} />
       <UiEntity uiTransform={{ positionType: 'absolute', position: { left: R - 4, top: R - 6 }, width: 8, height: 12 }} uiBackground={{ color: CYAN }} />
@@ -50,7 +50,7 @@ function Hud() {
   return (
     <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }}>
       {flying ? (
-        <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 440, bottom: 24 }, flexDirection: 'row', alignItems: 'flex-end' }}>
+        <UiEntity uiTransform={{ positionType: 'absolute', position: h.phone ? { left: '14%', top: 16 } : { left: 440, bottom: 24 }, flexDirection: 'row', alignItems: 'flex-end' }}>
           <Bar label={`HULL ${Math.round(h.hull)}`} value={h.hull / 100} color={h.hull < 30 ? Color4.create(1, 0.3, 0.3, 1) : CYAN} width={180} />
           {h.mode === 'pilot' ? <Bar label="BOOST" value={h.boost} color={CYAN} width={100} /> : null}
           {h.mode === 'pilot' ? <Bar label={h.rollReady >= 1 ? 'ROLL READY' : 'ROLL'} value={h.rollReady} color={CYAN} width={70} /> : null}
@@ -74,7 +74,7 @@ function Hud() {
       ) : null}
       {h.warn || h.held ? (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '60%' }, width: '100%', justifyContent: 'center' }}>
-          <Label value={h.held ? 'CAUGHT! MASH A / D TO BREAK FREE' : h.warn} fontSize={22} color={h.held ? Color4.create(1, 0.4, 0.9, 1) : Color4.create(1, 0.7, 0.3, 1)} />
+          <Label value={h.held ? (h.phone ? 'CAUGHT! MASH JUMP TO BREAK FREE' : 'CAUGHT! MASH A / D TO BREAK FREE') : h.warn} fontSize={22} color={h.held ? Color4.create(1, 0.4, 0.9, 1) : Color4.create(1, 0.7, 0.3, 1)} />
         </UiEntity>
       ) : null}
       {now < h.bannerUntil ? (

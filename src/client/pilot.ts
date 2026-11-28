@@ -68,7 +68,7 @@ export function setupPilot() {
   engine.addSystem((dt) => {
     if (!p || dt <= 0) return
     const now = Date.now()
-    const i = readInput()
+    const i = readInput(hudState.phone)
     const b = bossView()
     const held = !!b?.grabs.includes(p.id)
 

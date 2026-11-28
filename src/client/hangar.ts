@@ -5,6 +5,7 @@ import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { getPlayer } from '@dcl/sdk/players'
 import { BAY, HANGAR, HANGAR_SPOTS, SPAWN } from '../shared/formation'
 import { movePlayerTo } from '~system/RestrictedActions'
+import { getExplorerInformation } from '~system/Runtime'
 import { Seat } from '../shared/run'
 import { hudState } from './hudState'
 import { fighterViews, myAddress, mySeat, runView, serverNow } from './me'
@@ -16,6 +17,11 @@ export const ARRIVAL_CARD =
   'THE HOLLOW\n\nSomething has eaten the light of a garden world’s star. It sleeps in the dark ahead.\nWake it. Burn it out.\n\n' +
   'Click a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
   'Steer: mouse or WASD   Fire: F or click   Boost: E   Brake: Shift\nRoll: double-tap A / D   U-turn: double-tap Shift'
+
+export const ARRIVAL_CARD_PHONE =
+  'THE HOLLOW\n\nSomething has eaten the light of a garden world\u2019s star. It sleeps in the dark ahead.\nWake it. Burn it out.\n\n' +
+  'Tap a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
+  'Steer: joystick   Fire: tap the right side or F   Boost: E   Roll: jump'
 
 type Pad = { e: Entity; label: Entity; fighter: number; seat: Seat }
 const parked: FighterModel[] = []
@@ -61,6 +67,9 @@ export function setupHangar() {
   // everyone starts on the deck, wherever the explorer put them
   movePlayerTo({ newRelativePosition: Vector3.create(SPAWN.x, SPAWN.y, SPAWN.z), cameraTarget: Vector3.create(SPAWN.x, 2, BAY.z) }).catch(() => {})
   hudState.card = ARRIVAL_CARD
+  getExplorerInformation({}).then((e) => {
+    if (e.platform === 'mobile') hudState.card = ARRIVAL_CARD_PHONE
+  }).catch(() => {})
   hudState.cardUntil = Date.now() + 16000
   hudState.mode = 'hangar'
 

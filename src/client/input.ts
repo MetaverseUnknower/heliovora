@@ -1,6 +1,7 @@
 // One frame of input (adapted from Pod Squadron): mouse movement, A/D turn, W/S climb and dive, E boost, F brake,
 // fire (F, click or Space), Shift brake, roll (double-tap A or D, or 1), U-turn (double-tap Shift).
-import { engine, inputSystem, InputAction, PointerEventType, PrimaryPointerInfo } from '@dcl/sdk/ecs'
+import { engine, inputSystem, InputAction, PointerEventType, PrimaryPointerInfo, UiCanvasInformation } from '@dcl/sdk/ecs'
+import { onRightHalf } from '../shared/touch'
 
 export type FrameInput = {
   mouseDx: number
@@ -21,9 +22,28 @@ export type FrameInput = {
 const held = (a: InputAction) => inputSystem.isPressed(a)
 const down = (a: InputAction) => inputSystem.isTriggered(a, PointerEventType.PET_DOWN)
 
-export function readInput(): FrameInput {
+/** On a phone Decentraland's left joystick steers (screen drags are ignored), taps on the right half of the screen and
+ *  F fire, E boosts, and the jump button rolls. There's no brake or U-turn on a phone. */
+export function readInput(phone = false): FrameInput {
   const info = PrimaryPointerInfo.getOrNull(engine.RootEntity)
   const click = inputSystem.getInputCommand(InputAction.IA_POINTER, PointerEventType.PET_DOWN)
+  const right = !phone || onRightHalf(info?.screenCoordinates?.x, UiCanvasInformation.getOrNull(engine.RootEntity)?.width)
+  if (phone)
+    return {
+      mouseDx: 0,
+      mouseDy: 0,
+      keyX: (held(InputAction.IA_RIGHT) ? 1 : 0) - (held(InputAction.IA_LEFT) ? 1 : 0),
+      keyUp: (held(InputAction.IA_FORWARD) ? 1 : 0) - (held(InputAction.IA_BACKWARD) ? 1 : 0),
+      boost: held(InputAction.IA_PRIMARY),
+      brake: false,
+      fire: (!!click && right) || down(InputAction.IA_SECONDARY),
+      fireHeld: (held(InputAction.IA_POINTER) && right) || held(InputAction.IA_SECONDARY),
+      roll: down(InputAction.IA_JUMP),
+      leftDown: false,
+      rightDown: false,
+      brakeDown: false,
+      leave: false
+    }
   return {
     mouseDx: info?.screenDelta?.x ?? 0,
     mouseDy: info?.screenDelta?.y ?? 0,

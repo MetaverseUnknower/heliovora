@@ -1,4 +1,5 @@
 import { engine } from '@dcl/sdk/ecs'
+import { getExplorerInformation } from '~system/Runtime'
 import { DEBUG } from '../config'
 import { buildArena } from './arena'
 import { setupAudio } from './audio'
@@ -16,6 +17,7 @@ import { setupFleet } from './fleet'
 import { setupStarView } from './starView'
 
 export function startClient() {
+  getExplorerInformation({}).then((e) => (hudState.phone = e.platform === 'mobile')).catch(() => {})
   setupNet()
   buildArena()
   setupStarView()

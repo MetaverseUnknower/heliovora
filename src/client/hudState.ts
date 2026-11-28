@@ -1,5 +1,6 @@
 // What the HUD shows, written by the pilot, copilot, hangar and launch code each frame.
 export const hudState = {
+  phone: false,
   mode: 'none' as 'none' | 'pilot' | 'copilot' | 'hangar' | 'watch',
   hull: 100,
   boost: 1,
