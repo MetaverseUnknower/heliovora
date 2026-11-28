@@ -4,6 +4,7 @@ import { DEBUG } from '../config'
 import { buildArena } from './arena'
 import { setupAudio } from './audio'
 import { setupDark } from './dark'
+import { setupCheer } from './cheer'
 import { setupGuns } from './guns'
 import { setupHud } from './hud'
 import { hudState } from './hudState'
@@ -29,6 +30,7 @@ export function startClient() {
   setupHud()
   setupDark()
   setupAudio()
+  setupCheer()
 
   setupHangar()
   setupLaunch()
