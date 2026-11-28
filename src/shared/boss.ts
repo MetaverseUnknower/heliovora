@@ -5,15 +5,16 @@
 import { ARENA } from './arena'
 import { forward } from './flight'
 import {
-  BOSS_HP_PER_FIGHTER, CATCH_R, CLOSED_DMG, EVERY_MS, FIRST_MS, FLARE_SPEED, FLARE_SPREAD, HELD_MAX_MS, HIT_DMG,
+  TENDRIL_TRACK, BOSS_HP_PER_FIGHTER, CATCH_R, CLOSED_DMG, EVERY_MS, FIRST_MS, FLARE_SPEED, FLARE_SPREAD, HELD_MAX_MS, HIT_DMG,
   INHALE_MS, OPEN_MS, PHASE_AT, ROAR_MS, TENDRIL_HP, WEIGHTS, WINDUP_MS, WAKE_MS, SHAFT_HALF_DEG, SHAFT_RATE, BLIND_MS,
   BLIND_WINDUP_MS, BLIND_COOLDOWN_MS
 } from './tuning'
-import { add, dist, dot, norm, scale, sub, Vec3 } from './vec'
+import { add, dist, dot, len, norm, scale, sub, Vec3 } from './vec'
 
 export type Target = { id: number; pos: Vec3; vel: Vec3; rolling: boolean; alive: boolean }
 export type Attack = 'tendril' | 'inhale' | 'flare'
-export type Windup = { attack: Attack; targetId: number; aim: Vec3; at: number; ms: number }
+/** trackAt: when a tendril's aim last moved (it tracks its target through the wind-up). */
+export type Windup = { attack: Attack; targetId: number; aim: Vec3; at: number; ms: number; trackAt?: number }
 export type Grab = { fighterId: number; tendrilHp: number; since: number }
 /** A beam of starlight from a crack, sweeping round: direction forward(yaw0 + rate·(t − t0)/1000, pitch). */
 export type Shaft = { yaw0: number; pitch: number; rate: number; t0: number }
@@ -135,7 +136,15 @@ export function stepBoss(b: Boss, now: number, targets: Target[], rnd: () => num
       const t = byId.get(w.targetId)
       if (!t) continue
       if (now - w.at < w.ms) {
-        left.push(w)
+        // a tendril's tip follows its target, at TENDRIL_TRACK, toward where it will be when the wind-up ends:
+        // steady turns can't shake it; a roll, or a hard break with a boost, can
+        if (w.attack === 'tendril') {
+          const step = (TENDRIL_TRACK * (now - (w.trackAt ?? w.at))) / 1000
+          const goal = add(t.pos, scale(t.vel, (w.at + w.ms - now) / 1000))
+          const gap = sub(goal, w.aim)
+          const g = len(gap)
+          left.push({ ...w, aim: g <= step ? goal : add(w.aim, scale(gap, step / g)), trackAt: now })
+        } else left.push(w)
         continue
       }
       if (w.attack === 'tendril') {

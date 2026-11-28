@@ -35,6 +35,8 @@ export const EVERY_MS = [4500, 3600, 2800]
 export const OPEN_MS = 3500 // the rift's open window, after each attack
 export const ROAR_MS = 1800
 export const CATCH_R = 7
+// m/s the tendril's tip follows you through the wind-up: faster than cruise (25), slower than a boost (42)
+export const TENDRIL_TRACK = 30
 export const HELD_MAX_MS = 7000
 export const INHALE_MS = 3500
 export const PHASE_AT = [0.66, 0.33]

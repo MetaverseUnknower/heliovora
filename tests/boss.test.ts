@@ -52,10 +52,45 @@ describe('the attack cycle', () => {
     const rolled = run(r1.boss, 3100, 3100 + WINDUP_MS[0], [T(0, { pos: tele.aim, rolling: true })])
     expect(kinds(rolled.events)).not.toContain('grab')
     expect(kinds(rolled.events)).toContain('open')
-    const away = { ...tele.aim, x: tele.aim.x + CATCH_R + 1 }
-    const turned = run(r1.boss, 3100, 3100 + WINDUP_MS[0], [T(0, { pos: away })])
-    expect(kinds(turned.events)).not.toContain('grab')
-    expect(kinds(turned.events)).toContain('open')
+  })
+  // playtest (Nov 28): in a 5-minute fight it never caught anyone. It aimed once, at where you'd be flying dead
+  // straight, and every pilot is always turning. Now the tip tracks you through the wind-up at TENDRIL_TRACK.
+  const steering = (from: number, turnDegPerS: number, speed: number) => (now: number): Target[] => {
+    const t = (now - from) / 1000
+    const a = (turnDegPerS * Math.PI / 180) * t
+    const r = turnDegPerS ? speed / (turnDegPerS * Math.PI / 180) : 0
+    const pos = turnDegPerS
+      ? { x: C.x + 90 - r + r * Math.cos(a), y: C.y, z: C.z + r * Math.sin(a) }
+      : { x: C.x + 90, y: C.y, z: C.z + speed * t }
+    const vel = turnDegPerS ? { x: -speed * Math.sin(a), y: 0, z: speed * Math.cos(a) } : { x: 0, y: 0, z: speed }
+    return [T(0, { pos, vel })]
+  }
+  it('catches a pilot who keeps turning (as everyone does)', () => {
+    const r = run(newBoss(1), 0, 9000, steering(0, 35, 25))
+    expect(kinds(r.events)).toContain('grab')
+  })
+  it('misses a pilot who breaks hard when it reaches: a sharp turn and a boost outrun the tip', () => {
+    // cruising north when it telegraphs; then straight away to the west, boosting
+    let breakAt = -1
+    const targets = (now: number): Target[] => {
+      if (breakAt < 0) return steering(0, 0, 25)(now)
+      const t = (now - breakAt) / 1000
+      const at = steering(0, 0, 25)(breakAt)[0].pos
+      return [T(0, { pos: { x: at.x - 42 * t, y: at.y, z: at.z }, vel: { x: -42, y: 0, z: 0 } })]
+    }
+    let b = newBoss(1)
+    const events: { kind: string }[] = []
+    for (let now = 0; now <= 6000; now += 100) {
+      const r = stepBoss(b, now, targets(now), tendrilRnd)
+      b = r.boss
+      for (const e of r.events) {
+        events.push(e)
+        if (e.kind === 'telegraph' && breakAt < 0) breakAt = now
+      }
+    }
+    expect(kinds(events)).toContain('telegraph')
+    expect(kinds(events)).not.toContain('grab')
+    expect(kinds(events)).toContain('open')
   })
   it('keeps the core open for OPEN_MS, then closes it', () => {
     const r = run(newBoss(1), 0, 12000, [T(0, { rolling: true })])
