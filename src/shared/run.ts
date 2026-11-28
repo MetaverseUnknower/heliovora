@@ -63,6 +63,21 @@ export function createRun(deps: RunDeps) {
   const hits = new Map<string, number[]>()
   const joined = new Set<string>()
   let dodges = 0
+  // what happened this run, logged as one line when it ends: the numbers playtest tuning works from
+  const newStats = () => ({
+    shots: {} as Record<string, number>, grabs: 0, struggles: 0, freed: { struggled: 0, shot: 0, timeout: 0, gone: 0 },
+    downs: 0, hurt: { flare: 0, corona: 0, held: 0 }, dodges: 0
+  })
+  let stats = newStats()
+  function summary(outcome: 'won' | 'lost' | 'abandoned') {
+    const r1 = (x: number) => Math.round(x * 10) / 10
+    deps.log('summary ' + JSON.stringify({
+      outcome, crew: view.crewCount,
+      seconds: view.startedAt ? Math.round((deps.now() - view.startedAt) / 1000) : 0,
+      hpLeft: Math.round((boss.hp / boss.maxHp) * 100) / 100, phase: boss.phase, sparesLeft: view.reserve,
+      ...stats, hurt: { flare: r1(stats.hurt.flare), corona: r1(stats.hurt.corona), held: r1(stats.hurt.held) }
+    }))
+  }
 
   function reset(announce: boolean) {
     fighters = Array.from({ length: FIGHTERS }, (_, i) => fresh(i))
@@ -70,6 +85,7 @@ export function createRun(deps: RunDeps) {
     view = { phase: 'waiting', phaseAt: deps.now(), countdownEnds: 0, reserve: 0, startedAt: 0, endedAt: 0, crewCount: 0 }
     hits.clear()
     joined.clear()
+    stats = newStats()
     if (announce) deps.send('all', { kind: 'reset' })
   }
   reset(false)
@@ -82,12 +98,15 @@ export function createRun(deps: RunDeps) {
   function emit(events: BossEvent[]) {
     for (const e of events) {
       if (e.kind === 'hurt') continue
+      if (e.kind === 'grab') stats.grabs++
+      if (e.kind === 'release') stats.freed[e.how]++
       deps.send('all', e)
       if (e.kind === 'dead' && view.phase === 'fighting') {
         view = { ...view, endedAt: deps.now() }
         setPhase('won')
         deps.send('all', { kind: 'won' })
         deps.log('won')
+        summary('won')
       }
     }
     const held = new Set(boss.grabs.map((g) => g.fighterId))
@@ -128,7 +147,10 @@ export function createRun(deps: RunDeps) {
     if (view.phase === 'countdown') {
       setPhase('waiting')
       view = { ...view, countdownEnds: 0 }
-    } else if (view.phase === 'launching' || view.phase === 'fighting') reset(true)
+    } else if (view.phase === 'launching' || view.phase === 'fighting') {
+      summary('abandoned')
+      reset(true)
+    }
   }
 
   function lose() {
@@ -142,6 +164,7 @@ export function createRun(deps: RunDeps) {
     setPhase('lost')
     deps.send('all', { kind: 'lost' })
     deps.log('lost')
+    summary('lost')
   }
 
   return {
@@ -195,6 +218,7 @@ export function createRun(deps: RunDeps) {
         // struggles: at most ten a second
         if (now - f.struggleAt < 100) return
         f.struggleAt = now
+        stats.struggles++
         const r = hitTendril(boss, f.id, 'struggle')
         boss = r.boss
         emit(r.events)
@@ -204,6 +228,7 @@ export function createRun(deps: RunDeps) {
       if (now - f.rolledAt < ROLL_COOLDOWN * 900) return
       f.rolledAt = now
       dodges++
+      stats.dodges++
       f.rollingUntil = now + ROLL_DODGE_MS
     },
 
@@ -218,6 +243,7 @@ export function createRun(deps: RunDeps) {
       if (mine.length >= MAX_HITS_PER_S) return
       mine.push(now)
       hits.set(a, mine)
+      stats.shots[a] = (stats.shots[a] ?? 0) + 1
       const r = typeof target === 'string' ? hitBoss(boss, target, now) : hitTendril(boss, target.tendril, 'gun')
       boss = r.boss
       emit(r.events)
@@ -237,6 +263,7 @@ export function createRun(deps: RunDeps) {
         dmg = Math.min(dmg, (CORONA_DPS * Math.min(500, now - f.coronaAt)) / 1000)
         f.coronaAt = now
       }
+      stats.hurt[cause] += Math.min(dmg, f.hull)
       f.hull = Math.max(0, f.hull - dmg)
     },
 
@@ -261,9 +288,13 @@ export function createRun(deps: RunDeps) {
               view = { ...view, reserve: view.reserve + 1 }
             }
           }
-          if (f.state === 'flying' && f.held) f.hull = Math.max(0, f.hull - HELD_DPS * dt)
+          if (f.state === 'flying' && f.held) {
+            stats.hurt.held += Math.min(HELD_DPS * dt, f.hull)
+            f.hull = Math.max(0, f.hull - HELD_DPS * dt)
+          }
           if (f.state === 'flying' && f.hull <= 0) {
             Object.assign(f, { state: 'down', downAt: now, pose: null })
+            stats.downs++
             deps.send('all', { kind: 'down', fighterId: f.id })
           } else if (f.state === 'down' && now - f.downAt >= RELAUNCH_S * 1000) {
             if (view.reserve > 0) {

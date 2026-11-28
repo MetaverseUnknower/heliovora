@@ -326,3 +326,59 @@ describe('debugHp', () => {
     expect(kinds().filter((k) => k === 'roar').length).toBeGreaterThanOrEqual(2)
   })
 })
+
+describe('the run summary (one log line per run, for playtest tuning)', () => {
+  let logs: string[] = []
+  beforeEach(() => {
+    logs = []
+    run = createRun({ now: () => now, rnd: () => 0.99, send: (to, ev) => sent.push({ to, ev }), log: (m) => logs.push(m) })
+  })
+  const summary = () => {
+    const l = logs.find((m) => m.startsWith('summary '))
+    return l ? JSON.parse(l.slice('summary '.length)) : null
+  }
+  it('logs who did what when the star dies', () => {
+    solo('a')
+    run.hit('a', 'core', C) // asleep: wakes it, no damage
+    run.debugOpen()
+    run.hit('a', 'core', C)
+    run.debugGrab(0)
+    for (let i = 0; i < 3; i++) {
+      now += 150
+      run.rolled('a')
+    }
+    run.debugKill()
+    const s = summary()
+    expect(s.outcome).toBe('won')
+    expect(s.crew).toBe(1)
+    expect(s.shots.a).toBeGreaterThanOrEqual(2)
+    expect(s.grabs).toBe(1)
+    expect(s.struggles).toBe(3)
+    expect(s.downs).toBe(0)
+    expect(s.seconds).toBeGreaterThan(0)
+    expect(s.hpLeft).toBe(0)
+  })
+  it('logs a lost run with its downs, and how much of the star was left', () => {
+    solo('a')
+    run.hit('a', 'core', C)
+    advance(0.2)
+    run.hurt('a', 999, 'flare') // capped, so take it in several
+    for (let i = 0; i < 20 && f(0).state === 'flying'; i++) run.hurt('a', FLARE_DMG, 'flare')
+    advance(RELAUNCH_S * (RESERVE_BASE + 3) + 30)
+    for (let k = 0; k < 10 && run.runView().phase === 'fighting'; k++) {
+      run.pose('a', pose(1000 * (k + 2)))
+      for (let i = 0; i < 20 && f(0).state === 'flying'; i++) run.hurt('a', FLARE_DMG, 'flare')
+      advance(RELAUNCH_S + 0.5)
+    }
+    const s = summary()
+    expect(s.outcome).toBe('lost')
+    expect(s.downs).toBeGreaterThanOrEqual(RESERVE_BASE + 1)
+    expect(s.hpLeft).toBeGreaterThan(0.9)
+    expect(s.hurt.flare).toBeGreaterThan(0)
+  })
+  it('logs an abandoned run when everyone leaves mid-fight', () => {
+    solo('a')
+    run.leave('a')
+    expect(summary().outcome).toBe('abandoned')
+  })
+})
