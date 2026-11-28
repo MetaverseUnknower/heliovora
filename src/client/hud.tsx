@@ -70,10 +70,11 @@ function Hud() {
   return (
     <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }}>
       {flying ? (
-        <UiEntity uiTransform={{ positionType: 'absolute', position: h.phone ? { left: '14%', top: 16 } : { left: 440, bottom: 24 }, flexDirection: 'row', alignItems: 'flex-end' }}>
+        // centred along the bottom on desktop, clear of the chat (left) and the radar (right) (playtest)
+        <UiEntity uiTransform={h.phone ? { positionType: 'absolute', position: { left: '14%', top: 16 }, flexDirection: 'row', alignItems: 'flex-end' } : { positionType: 'absolute', position: { left: 0, bottom: 24 }, width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
           <Bar label={`HULL ${Math.round(h.hull)}`} value={h.hull / 100} color={h.hull < 30 ? Color4.create(1, 0.3, 0.3, 1) : CYAN} width={180} />
           {h.mode === 'pilot' ? <Bar label="BOOST" value={h.boost} color={CYAN} width={100} /> : null}
-          {h.mode === 'pilot' ? <Bar label={h.rollReady >= 1 ? 'ROLL READY' : 'ROLL'} value={h.rollReady} color={CYAN} width={70} /> : null}
+          {h.mode === 'pilot' ? <Bar label={h.rollReady >= 1 ? 'DODGE READY' : 'DODGE'} value={h.rollReady} color={CYAN} width={70} /> : null}
           <Label value={`SPARES ${'◆ '.repeat(Math.max(0, h.reserve))}`} fontSize={14} color={GOLD} uiTransform={{ height: 28 }} />
         </UiEntity>
       ) : null}
