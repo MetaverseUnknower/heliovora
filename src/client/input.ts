@@ -5,6 +5,7 @@
 // A / D and W / S aim it.
 import { engine, inputSystem, InputAction, PointerEventType, PointerLock, PrimaryPointerInfo, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { mouseLook } from '../shared/controls'
+import { hudState } from './hudState'
 import { onRightHalf } from '../shared/touch'
 
 export type FrameInput = {
@@ -57,6 +58,7 @@ export function readInput(phone = false): FrameInput {
     }
   // the mouse steers only while the cursor is locked; the click that locks it doesn't fire (playtest)
   const locked = PointerLock.getOrNull(engine.CameraEntity)?.isPointerLocked ?? true
+  hudState.cursorFree = !locked
   const look = mouseLook(info?.screenDelta?.x ?? 0, info?.screenDelta?.y ?? 0, locked)
   return {
     mouseDx: look.dx,

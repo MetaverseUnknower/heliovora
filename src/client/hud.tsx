@@ -247,6 +247,12 @@ function Hud() {
           <Icon name="target" size={28} on={h.range.inRange} tint={h.range.inRange ? undefined : Color4.create(1, 0.6, 0.25, 0.95)} />
         </UiEntity>
       ) : null}
+      {flying && h.cursorFree && !h.phone && !h.warn && !h.held ? (
+        // the cursor's free, so the mouse isn't steering: say why the ship isn't answering it (input.ts mouseLook)
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: BANNER_TOP + 34 * bannerLines + 4 }, width: '100%', justifyContent: 'center' }}>
+          <Label value={t('clickToSteer')} fontSize={20} color={Color4.create(0.6, 1, 0.95, 0.95)} />
+        </UiEntity>
+      ) : null}
       {h.warn || h.held ? (
         // up under the star's health bar with the banner, off the middle of the screen (playtest)
         <UiEntity uiTransform={{ positionType: 'absolute', position: { top: BANNER_TOP + 34 * bannerLines + 4 }, width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
