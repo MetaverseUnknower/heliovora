@@ -9,6 +9,7 @@ import { LANGS } from '../shared/i18n'
 import { hasBriefing, splash, splashBack, splashBriefing, splashContinue, splashLang, splashPick, splashReplay } from './splash'
 import { practice } from './practice'
 import { keyboardFor } from '../shared/keyboard'
+import { KEYBOARD_SIZE } from '../shared/keyboardLayout'
 
 const CYAN = Color4.create(0.3, 1, 0.9, 1)
 const DIM = Color4.create(0, 0, 0, 0.45)
@@ -117,7 +118,7 @@ function Splash() {
   // practice: your keyboard along the bottom, lighting up as you press
   const kb = keyboardFor(h.lang)
   const kw = Math.min(cw * 0.42, 760) // small enough that your ship (just above it) stays in view
-  const k = kw / 1774
+  const k = kw / KEYBOARD_SIZE.w
   return (
     <UiEntity uiTransform={full}>
       <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 24 }, width: '100%', flexDirection: 'column', alignItems: 'center' }}>
@@ -136,7 +137,7 @@ function Splash() {
       </UiEntity>
       {!h.phone ? (
         <UiEntity
-          uiTransform={{ positionType: 'absolute', position: { left: (cw - kw) / 2, bottom: 8 }, width: kw, height: kw / 2 }}
+          uiTransform={{ positionType: 'absolute', position: { left: (cw - kw) / 2, bottom: 8 }, width: kw, height: (kw * KEYBOARD_SIZE.h) / KEYBOARD_SIZE.w }}
           uiBackground={{ texture: { src: kb.image }, textureMode: 'stretch' }}
         >
           {practice.lit.map((a) => {

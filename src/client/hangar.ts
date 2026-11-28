@@ -17,7 +17,7 @@ import { send } from './net'
 import { FighterModel, makeFighter, placeFighter, TINTS } from './rig'
 
 const nameOf = (a: string) => (a ? getPlayer({ userId: a })?.name || a.slice(0, 6) : '')
-// The controls: on desktop the controls panel (assets/images/controls.png, shown by the HUD while you're on the deck
+// The controls: the practice flight shows them (tools/keyboard.py draws the keyboard, per language); on the deck
 // without a seat); phones get a short card (i18n phoneCard) instead. The backstory isn't told here (it's in the video).
 
 type Pad = { e: Entity; glow: Entity; band: Entity; label: Entity; tag: Entity; icon: Entity; iconOn: boolean | null; shown: boolean; fighter: number; seat: Seat }

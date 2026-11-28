@@ -1,32 +1,39 @@
 import { describe, expect, it } from 'vitest'
+import { existsSync } from 'fs'
+import { LANGS } from '../src/shared/i18n'
 import { ACTIONS, keyboardFor, litActions } from '../src/shared/keyboard'
+import { KEYBOARD_SIZE } from '../src/shared/keyboardLayout'
 
 const idle = { thrust: 0, strafe: 0, lift: 0, roll: 0, boost: false, fKey: false, click: false, mouse: false, dodge: false, flip: false }
 
-describe('the practice keyboard (keys light up as you press them)', () => {
-  it('French gets the AZERTY image; everyone else the English one', () => {
-    expect(keyboardFor('fr').image).toBe('assets/images/french-controls.png')
-    expect(keyboardFor('fr').label.fwd).toBe('Z')
-    expect(keyboardFor('fr').label.rollL).toBe('Q')
-    expect(keyboardFor('en').image).toBe('assets/images/controls.png')
-    expect(keyboardFor('ja').label.fwd).toBe('W')
+describe('the practice keyboard (playtest: "your own svg version of the keyboard control guide ... for every language")', () => {
+  it('every language has its own picture', () => {
+    for (const l of LANGS) {
+      expect(keyboardFor(l.code).image).toBe(`assets/images/keyboard/${l.code}.png`)
+      expect(existsSync(keyboardFor(l.code).image)).toBe(true)
+    }
   })
-  it('matches the controls (playtest: "A and D are roll, 1 and 3 are strafe, and 2 is a cobra turn")', () => {
+  it('matches the controls: A / D roll, 1 / 3 strafe, 2 the cobra turn, 4 dodge; French has AZERTY caps', () => {
     const en = keyboardFor('en').label
-    expect([en.rollL, en.rollR, en.left, en.right, en.flip, en.dodge]).toEqual(['A', 'D', '1', '3', '2', '4'])
-    // the A key's box lights for rolling left now, the 1 key's for strafing left
-    expect(keyboardFor('en').box.rollL).toEqual([265, 542, 335, 593])
-    expect(keyboardFor('en').box.left).toEqual([208, 416, 275, 468])
+    expect([en.rollL, en.rollR, en.left, en.right, en.flip, en.dodge, en.fwd]).toEqual(['A', 'D', '1', '3', '2', '4', 'W'])
+    const fr = keyboardFor('fr').label
+    expect([fr.fwd, fr.rollL]).toEqual(['Z', 'Q'])
+    // the roll keys share a row, A left of D; the strafe keys share the number row
+    const b = keyboardFor('en').box
+    expect(b.rollL[1]).toBe(b.rollR[1])
+    expect(b.rollL[0]).toBeLessThan(b.rollR[0])
+    expect(b.left[1]).toBe(b.right[1])
+    expect(b.left[1]).toBeLessThan(b.fwd[1])
   })
-  it('every action has a box on both keyboards, inside the 1774 × 887 image', () => {
-    for (const lang of ['en', 'fr'] as const)
+  it('every action has a box inside the picture', () => {
+    for (const l of LANGS)
       for (const a of ACTIONS) {
-        const [x0, y0, x1, y1] = keyboardFor(lang).box[a]
+        const [x0, y0, x1, y1] = keyboardFor(l.code).box[a]
         expect(x1).toBeGreaterThan(x0)
         expect(y1).toBeGreaterThan(y0)
         expect(x0).toBeGreaterThanOrEqual(0)
-        expect(x1).toBeLessThanOrEqual(1774)
-        expect(y1).toBeLessThanOrEqual(887)
+        expect(x1).toBeLessThanOrEqual(KEYBOARD_SIZE.w)
+        expect(y1).toBeLessThanOrEqual(KEYBOARD_SIZE.h)
       }
   })
   it('lights what you\'re pressing, and only that', () => {
