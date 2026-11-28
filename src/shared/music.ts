@@ -27,3 +27,7 @@ export function musicFor(s: MusicState): Track {
   if (s.phase === 'fighting' && s.inFight) return 'battle'
   return 'deck'
 }
+
+/** Under the cockpit voice (callouts.ts) the music and the alarms drop to this share, so the warning is heard. */
+export const DUCK = 0.45
+export const duck = (volume: number, speaking: boolean) => (speaking ? volume * DUCK : volume)

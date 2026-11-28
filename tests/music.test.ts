@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { musicFor, MUSIC } from '../src/shared/music'
+import { duck, musicFor, MUSIC } from '../src/shared/music'
 
 const deck = { phase: 'waiting' as const, countdownLeftS: 0, inFight: false, ended: null }
 
@@ -23,5 +23,12 @@ describe('musicFor (which track, when)', () => {
     expect(musicFor({ ...deck, ended: { kind: 'won', ago: MUSIC.victory.lengthS + 0.1 } })).toBe('deck')
     expect(musicFor({ ...deck, phase: 'lost', ended: { kind: 'lost', ago: 2 } })).toBe('defeat')
     expect(musicFor({ ...deck, ended: { kind: 'lost', ago: MUSIC.defeat.lengthS + 0.1 } })).toBe('deck')
+  })
+})
+
+describe('ducking under the cockpit voice', () => {
+  it('drops the music while a callout is speaking, so the warning is heard over the battle', () => {
+    expect(duck(0.6, true)).toBeCloseTo(0.27)
+    expect(duck(0.6, false)).toBe(0.6)
   })
 })

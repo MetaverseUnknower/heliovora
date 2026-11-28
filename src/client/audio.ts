@@ -7,7 +7,7 @@ import { SPAWN } from '../shared/formation'
 import { RunEvent } from '../shared/run'
 import { hudState } from './hudState'
 import { bossView, fighterViews, mySeat, phaseAge, runView } from './me'
-import { MUSIC, musicFor, Track } from '../shared/music'
+import { duck, MUSIC, musicFor, Track } from '../shared/music'
 import { COUNTDOWN_S } from '../shared/tuning'
 import { onEvent } from './net'
 
@@ -139,7 +139,7 @@ export function setupAudio() {
     }
     for (const t of Object.keys(MUSIC) as Track[]) {
       const a = AudioSource.getMutable(music[t])
-      const want = t === playing && !hudState.video ? MUSIC[t].volume : 0
+      const want = t === playing && !hudState.video ? duck(MUSIC[t].volume, Date.now() < hudState.voiceUntil) : 0
       // in over ~1.5 s (the carrier music back in more gently after a defeat or a win), out over ~1.5 s
       const rate = want > (a.volume ?? 0) ? (t === 'deck' ? 0.35 : 0.7) : 0.7
       a.volume = Math.max(0, Math.min(MUSIC[t].volume, (a.volume ?? 0) + Math.sign(want - (a.volume ?? 0)) * Math.min(Math.abs(want - (a.volume ?? 0)), dt * rate)))
@@ -169,7 +169,7 @@ export function setupAudio() {
     const burnVol = flying ? 0.75 * hudState.burn : 0
     const ab = AudioSource.getMutable(burn)
     ab.volume = (ab.volume ?? 0) + (burnVol - (ab.volume ?? 0)) * Math.min(1, dt * 6)
-    AudioSource.getMutable(alarm).volume = flying && hudState.hull > 0 && hudState.hull < 30 ? 0.55 : 0
+    AudioSource.getMutable(alarm).volume = flying && hudState.hull > 0 && hudState.hull < 30 ? duck(0.55, Date.now() < hudState.voiceUntil) : 0
     // something hit you: a clang through the hull on any sudden loss (the corona's slow burn has its own sound)
     if (flying && hudState.hull < lastHull - 4) sfx('fx_hurt', 0.8)
     lastHull = hudState.hull
