@@ -3,7 +3,8 @@
 // scenes: the explorer keeps it for pointing), E boosts, F or click fires, 1 (or double-tap A / D) dodges, 2 flips it
 // round. Shift arrives as IA_MODIFIER (IA_WALK is Ctrl). The copilot's turret reads the same frame: the mouse or
 // A / D and W / S aim it.
-import { engine, inputSystem, InputAction, PointerEventType, PrimaryPointerInfo, UiCanvasInformation } from '@dcl/sdk/ecs'
+import { engine, inputSystem, InputAction, PointerEventType, PointerLock, PrimaryPointerInfo, UiCanvasInformation } from '@dcl/sdk/ecs'
+import { mouseLook } from '../shared/controls'
 import { onRightHalf } from '../shared/touch'
 
 export type FrameInput = {
@@ -54,9 +55,12 @@ export function readInput(phone = false): FrameInput {
       uTurn: down(InputAction.IA_ACTION_4),
       leave: false
     }
+  // the mouse steers only while the cursor is locked; the click that locks it doesn't fire (playtest)
+  const locked = PointerLock.getOrNull(engine.CameraEntity)?.isPointerLocked ?? true
+  const look = mouseLook(info?.screenDelta?.x ?? 0, info?.screenDelta?.y ?? 0, locked)
   return {
-    mouseDx: info?.screenDelta?.x ?? 0,
-    mouseDy: info?.screenDelta?.y ?? 0,
+    mouseDx: look.dx,
+    mouseDy: look.dy,
     keyYaw: 0,
     keyPitch: 0,
     roll: axis(InputAction.IA_ACTION_6, InputAction.IA_ACTION_5),
@@ -64,8 +68,8 @@ export function readInput(phone = false): FrameInput {
     thrust: axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD),
     lift: axis(InputAction.IA_JUMP, InputAction.IA_MODIFIER),
     boost: held(InputAction.IA_PRIMARY),
-    fire: !!click || down(InputAction.IA_SECONDARY),
-    fireHeld: held(InputAction.IA_POINTER) || held(InputAction.IA_SECONDARY),
+    fire: (!!click && locked) || down(InputAction.IA_SECONDARY),
+    fireHeld: (held(InputAction.IA_POINTER) && locked) || held(InputAction.IA_SECONDARY),
     dodge: down(InputAction.IA_ACTION_3),
     leftDown: down(InputAction.IA_LEFT),
     rightDown: down(InputAction.IA_RIGHT),

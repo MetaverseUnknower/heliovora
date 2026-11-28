@@ -20,7 +20,7 @@ const nameOf = (a: string) => (a ? getPlayer({ userId: a })?.name || a.slice(0, 
 // The controls: on desktop the controls panel (assets/images/controls.png, shown by the HUD while you're on the deck
 // without a seat); phones get a short card (i18n phoneCard) instead. The backstory isn't told here (it's in the video).
 
-type Pad = { e: Entity; glow: Entity; label: Entity; icon: Entity; iconOn: boolean | null; fighter: number; seat: Seat }
+type Pad = { e: Entity; glow: Entity; label: Entity; tag: Entity; icon: Entity; iconOn: boolean | null; shown: boolean; fighter: number; seat: Seat }
 const parked: FighterModel[] = []
 const pads: Pad[] = []
 
@@ -44,7 +44,7 @@ function pad(fighter: number, seat: Seat, x: number, z: number) {
   const label = engine.addEntity()
   Transform.create(label, { parent: tag, position: Vector3.create(0, -0.12, 0) })
   TextShape.create(label, { text: '', fontSize: 2.3, textColor: Color4.create(tint.r, tint.g, tint.b, 1), outlineWidth: 0.12, outlineColor: Color3.create(0, 0, 0) })
-  pads.push({ e, glow, label, icon, iconOn: null, fighter, seat })
+  pads.push({ e, glow, label, tag, icon, iconOn: null, shown: true, fighter, seat })
 }
 
 export function setupHangar() {
@@ -112,7 +112,9 @@ export function setupHangar() {
     const onDeck = hudState.mode === 'hangar' || hudState.mode === 'none'
     if (me && onDeck) {
       const s = mySeat()
-      const r = padStep(walk, padAt(me.position, padSpots), Date.now() / 1000, padSpots, s ? { fighter: s.fighterId, seat: s.seat } : null, runView()?.phase ?? 'waiting')
+      // a hidden pad (a copilot's, no pilot yet) is just floor
+      const at = padAt(me.position, padSpots)
+      const r = padStep(walk, at >= 0 && pads[at].shown ? at : -1, Date.now() / 1000, padSpots, s ? { fighter: s.fighterId, seat: s.seat } : null, runView()?.phase ?? 'waiting')
       walk = r.state
       if (r.intent?.kind === 'board') send({ kind: 'board', fighter: r.intent.fighter, seat: r.intent.seat })
       else if (r.intent?.kind === 'leave') send({ kind: 'leave' })
@@ -138,7 +140,16 @@ export function setupHangar() {
     })
     for (const p of pads) {
       const f = fv[p.fighter]
-      if (!f) continue
+      // a copilot's pad isn't there at all until its fighter has a pilot (playtest)
+      const shown = p.seat === 'pilot' || !!f?.pilot
+      if (shown !== p.shown) {
+        p.shown = shown
+        const sc = shown ? Vector3.One() : Vector3.Zero()
+        Transform.getMutable(p.e).scale = sc
+        Transform.getMutable(p.tag).scale = sc
+        if (!shown) Transform.getMutable(p.glow).scale = Vector3.Zero()
+      }
+      if (!f || !shown) continue
       const who = p.seat === 'pilot' ? f.pilot : f.copilot
       const open = !who && (p.seat === 'pilot' ? f.state === 'hangar' : !!f.pilot && f.state !== 'down' && f.state !== 'out')
       const text = `${p.seat === 'pilot' ? say('pilot') : say('copilot')}\n${who === me ? say('you') : who ? nameOf(who) : open ? say('free') : '—'}`

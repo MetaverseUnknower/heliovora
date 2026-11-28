@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { stickPitch } from '../src/shared/controls'
+import { mouseLook, stickPitch } from '../src/shared/controls'
 
 describe('stickPitch (flight controls are inverted: pull back to climb)', () => {
   it('climbs on S and dives on W', () => {
@@ -13,5 +13,14 @@ describe('stickPitch (flight controls are inverted: pull back to climb)', () => 
   it('is clamped to a full stick', () => {
     expect(stickPitch(1000, -1, 0.01)).toBe(1)
     expect(stickPitch(-1000, 1, 0.01)).toBe(-1)
+  })
+})
+
+describe('mouseLook (playtest: "your ship does not move around when you don\'t have your cursor locked")', () => {
+  it('passes the mouse through while the cursor is locked', () => {
+    expect(mouseLook(12, -5, true)).toEqual({ dx: 12, dy: -5 })
+  })
+  it('ignores it while the cursor is free: moving it over the window, to the chat or another app, steers nothing', () => {
+    expect(mouseLook(12, -5, false)).toEqual({ dx: 0, dy: 0 })
   })
 })
