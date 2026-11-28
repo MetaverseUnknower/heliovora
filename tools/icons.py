@@ -108,12 +108,12 @@ def shapes(paths, fills, stroke, width):
     return '\n  '.join(out)
 
 
-def svg(name, glow_filter, fill_octagon=False):
+def svg(name, glow_filter, fill_octagon=False, fill_opacity=0.32):
     paths, fills = GLYPHS[name]
     flt = ('<defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6" result="b"/>'
            '<feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>') if glow_filter else ''
     g = ' filter="url(#glow)"' if glow_filter else ''
-    bg = f'<path d="{octagon(10)}" fill="#2fe6c8" fill-opacity="0.32"/>' if fill_octagon else ''
+    bg = f'<path d="{octagon(10)}" fill="#2fe6c8" fill-opacity="{fill_opacity}"/>' if fill_octagon else ''
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
   {flt}{bg}
   <g{g}>
@@ -130,7 +130,9 @@ def raster(src, size):
 
 def glowing(name, on, white):
     """The lines over a glow made from them: a wide soft halo and a tight bright one."""
-    lines = raster(svg(name, False, fill_octagon=on), SIZE)
+    # in the world the white ones are tinted and lit, and a full fill became a pale glowing slab (playtest: "the icons for
+    # the pilot pads light up a lil too bright"): there the fill is only a hint
+    lines = raster(svg(name, False, fill_octagon=on, fill_opacity=0.1 if white else 0.32), SIZE)
     a = lines.getchannel('A')
     col = (255, 255, 255) if white else GLOW
     out = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))

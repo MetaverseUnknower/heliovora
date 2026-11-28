@@ -165,7 +165,7 @@ export function setupHangar() {
         const tex = Material.Texture.Common({ src: `assets/images/icons/${p.seat}${lit ? '-on' : ''}-white.png` })
         Material.setPbrMaterial(p.icon, {
           texture: tex, emissiveTexture: tex, albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint,
-          emissiveIntensity: lit ? 1.6 : 0.9, transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND, castShadows: false
+          emissiveIntensity: lit ? 0.7 : 0.45, transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND, castShadows: false
         })
       }
     }
