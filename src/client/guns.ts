@@ -38,6 +38,17 @@ function spark(at: Vec3, color: Color3, size: number) {
 
 /** Fire one shot from `origin` (the gun) at whatever is under the crosshair: the camera's line of sight, cam → look.
  *  `from` is where the shooter's fighter is (the server checks range). */
+/** A practice shot (the splash's flight simulator): the same bolt and sound, nothing to hit, nothing sent. */
+export function fireLocal(origin: Vec3, cam: Vec3, look: Vec3, color: Color3) {
+  const shot = crosshairShot(cam, look, origin, [], RANGE)
+  const e = engine.addEntity()
+  Transform.create(e, { position: Vector3.create(origin.x, origin.y, origin.z), rotation: Quaternion.fromToRotation(Vector3.Up(), Vector3.create(shot.dir.x, shot.dir.y, shot.dir.z)), scale: Vector3.create(1, 4, 1) })
+  MeshRenderer.setCylinder(e, 0.08, 0.08)
+  Material.setPbrMaterial(e, { albedoColor: Color4.create(color.r, color.g, color.b, 1), emissiveColor: color, emissiveIntensity: 10 })
+  bolts.push({ e, from: origin, dir: shot.dir, t: 0, len: dist(shot.point, origin) })
+  sfx(SFX.laser, 0.35)
+}
+
 export function fire(origin: Vec3, cam: Vec3, look: Vec3, from: Vec3, color: Color3) {
   const shot = crosshairShot(cam, look, origin, targets(), RANGE)
   const dir = shot.dir

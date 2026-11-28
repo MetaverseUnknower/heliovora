@@ -21,11 +21,38 @@ export function splashOrbit(t: number): { pos: Vec3; look: Vec3 } {
   return { pos, look: add(C, scale(sub(CARRIER, C), 0.12)) }
 }
 
-export type SplashState = { stage: 'language' | 'briefing' | 'done'; lang: Lang }
-export type SplashEvent = { kind: 'pick'; lang: Lang } | { kind: 'continue' } | { kind: 'replay' }
+// Then practice: your own fighter, alone, in endless space, with the keyboard lighting up as you press (playtest:
+// "make the loading splash be a ship flying simulator that lets you get the hang of the controls").
+export type SplashState = { stage: 'language' | 'practice' | 'briefing' | 'done'; lang: Lang }
+export type SplashEvent =
+  | { kind: 'pick'; lang: Lang }
+  | { kind: 'briefing' }
+  | { kind: 'back' }
+  | { kind: 'continue' }
+  | { kind: 'replay' }
 
 export function splashStep(s: SplashState, e: SplashEvent): SplashState {
-  if (e.kind === 'pick') return { stage: 'briefing', lang: e.lang }
-  if (e.kind === 'continue') return { ...s, stage: 'done' }
-  return { ...s, stage: 'briefing' }
+  switch (e.kind) {
+    case 'pick':
+      return { stage: 'practice', lang: e.lang }
+    case 'briefing':
+      return { ...s, stage: 'briefing' }
+    case 'back':
+    case 'replay':
+      return { ...s, stage: 'practice' }
+    case 'continue':
+      return { ...s, stage: 'done' }
+  }
+}
+
+/** Endless space for practice: near the arena's edge you come back in on the opposite side (same height, same
+ *  heading), and the ceiling wraps to the floor and back; the arena's own push-back never gets a say. */
+export function wrapPractice(p: Vec3): Vec3 {
+  const C = ARENA.center
+  let q = p
+  const d = Math.hypot(p.x - C.x, p.y - C.y, p.z - C.z)
+  if (d > ARENA.radius - 30) q = { x: C.x - (p.x - C.x) * 0.94, y: p.y, z: C.z - (p.z - C.z) * 0.94 }
+  if (q.y > ARENA.ceilY - 15) q = { ...q, y: ARENA.floorY + 25 }
+  else if (q.y < ARENA.floorY + 15) q = { ...q, y: ARENA.ceilY - 25 }
+  return q
 }

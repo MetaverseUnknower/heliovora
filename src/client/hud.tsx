@@ -6,7 +6,9 @@ import ReactEcs, { Label, ReactEcsRenderer, UiEntity } from '@dcl/sdk/react-ecs'
 import { hudState as h } from './hudState'
 import { t } from './lang'
 import { LANGS } from '../shared/i18n'
-import { splash, splashContinue, splashPick, splashReplay } from './splash'
+import { hasBriefing, splash, splashBack, splashBriefing, splashContinue, splashLang, splashPick, splashReplay } from './splash'
+import { practice } from './practice'
+import { keyboardFor } from '../shared/keyboard'
 
 const CYAN = Color4.create(0.3, 1, 0.9, 1)
 const DIM = Color4.create(0, 0, 0, 0.45)
@@ -80,15 +82,17 @@ function Button(props: { key?: string; text: string; on?: boolean; width: number
   )
 }
 
-/** The splash (client/splash.ts): pick a language over the orbiting view, then the briefing, then the carrier. */
+/** The splash (client/splash.ts): pick a language over the orbiting view, then practice flight with your keyboard
+ *  lighting up, the briefing one button away, then the carrier. */
 function Splash() {
   const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
   const cw = canvas?.width ?? 1600
   const ch = canvas?.height ?? 900
   const st = splash.state
+  const full = { positionType: 'absolute' as const, position: { left: 0, top: 0 }, width: '100%' as const, height: '100%' as const }
   if (st.stage === 'language')
     return (
-      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 0 }, width: '100%', height: '100%', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+      <UiEntity uiTransform={{ ...full, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
         <Label value="HOLLOW STAR" fontSize={h.phone ? 40 : 64} color={GOLD_HI} uiTransform={{ height: h.phone ? 56 : 84 }} />
         <Label value={t('chooseLanguage')} fontSize={18} color={Color4.create(0.75, 0.9, 1, 1)} uiTransform={{ height: 40, margin: { bottom: 12 } }} />
         <UiEntity uiTransform={{ width: Math.min(cw - 32, 760), flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -98,19 +102,64 @@ function Splash() {
         </UiEntity>
       </UiEntity>
     )
-  // the briefing: the video in your language, or the controls panel until it exists
-  const w = Math.min(cw * 0.7, 1100)
-  return (
-    <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 0 }, width: '100%', height: '100%', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-      {h.video ? (
-        <UiEntity uiTransform={{ width: w, height: Math.min((w * 9) / 16, ch * 0.7) }} uiBackground={{ videoTexture: { videoPlayerEntity: splash.video } }} />
-      ) : (
-        <UiEntity uiTransform={{ flexDirection: 'column', alignItems: 'center' }}>
-          <Label value={t('briefingSoon')} fontSize={16} color={Color4.create(0.75, 0.9, 1, 1)} uiTransform={{ height: 32 }} />
-          {!h.phone ? <UiEntity uiTransform={{ width: w, height: w / 2 }} uiBackground={{ texture: { src: 'assets/images/controls.png' }, textureMode: 'stretch' }} /> : <Label value={t('phoneCard')} fontSize={15} color={Color4.create(0.9, 0.95, 1, 1)} uiTransform={{ height: 120 }} />}
+  if (st.stage === 'briefing') {
+    const w = Math.min(cw * 0.7, 1100)
+    return (
+      <UiEntity uiTransform={{ ...full, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+        {h.video ? <UiEntity uiTransform={{ width: w, height: Math.min((w * 9) / 16, ch * 0.7) }} uiBackground={{ videoTexture: { videoPlayerEntity: splash.video } }} /> : null}
+        <UiEntity uiTransform={{ flexDirection: 'row' }}>
+          <Button text={t('back')} width={180} size={18} onClick={splashBack} />
+          <Button text={t('toCarrier')} width={h.phone ? 220 : 320} size={18} on onClick={splashContinue} />
         </UiEntity>
-      )}
-      <Button text={t('toCarrier')} width={h.phone ? 220 : 320} size={20} on onClick={splashContinue} />
+      </UiEntity>
+    )
+  }
+  // practice: your keyboard along the bottom, lighting up as you press
+  const kb = keyboardFor(h.lang)
+  const kw = Math.min(cw * 0.56, 980)
+  const k = kw / 1774
+  return (
+    <UiEntity uiTransform={full}>
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 24 }, width: '100%', flexDirection: 'column', alignItems: 'center' }}>
+        <Label value={t('practiceTitle')} fontSize={22} color={GOLD_HI} uiTransform={{ height: 30 }} />
+        <Label value={t('practiceHint')} fontSize={15} color={Color4.create(0.75, 0.9, 1, 1)} uiTransform={{ height: 24 }} />
+        <Label
+          value={practice.doing ? `${t(practice.doing)}${!h.phone && practice.doingAction ? ` · ${kb.label[practice.doingAction]}` : ''}` : ''}
+          fontSize={h.phone ? 26 : 34}
+          color={Color4.create(0.45, 1, 0.92, 1)}
+          uiTransform={{ height: 54, margin: { top: 16 } }}
+        />
+      </UiEntity>
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '50%', left: '50%' }, width: 22, height: 22, margin: { left: -11, top: -11 } }}>
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 10, top: 0 }, width: 2, height: 22 }} uiBackground={{ color: CYAN }} />
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 10 }, width: 22, height: 2 }} uiBackground={{ color: CYAN }} />
+      </UiEntity>
+      {!h.phone ? (
+        <UiEntity
+          uiTransform={{ positionType: 'absolute', position: { left: (cw - kw) / 2, bottom: 8 }, width: kw, height: kw / 2 }}
+          uiBackground={{ texture: { src: kb.image }, textureMode: 'stretch' }}
+        >
+          {practice.lit.map((a) => {
+            const [x0, y0, x1, y1] = kb.box[a]
+            return (
+              <UiEntity
+                key={a}
+                uiTransform={{ positionType: 'absolute', position: { left: x0 * k, top: y0 * k }, width: (x1 - x0) * k, height: (y1 - y0) * k }}
+                uiBackground={{ color: a === 'fire' || a === 'dodge' || a === 'flip' || a === 'click' ? Color4.create(1, 0.6, 0.15, 0.55) : Color4.create(0.35, 1, 1, 0.5) }}
+              />
+            )
+          })}
+        </UiEntity>
+      ) : null}
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { right: 24, top: 24 }, flexDirection: 'column', alignItems: 'flex-end' }}>
+        <Button text={t('toCarrier')} width={260} size={18} on onClick={splashContinue} />
+        {hasBriefing(h.lang) ? <Button text={t('briefing')} width={260} size={16} onClick={splashBriefing} /> : null}
+      </UiEntity>
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 24, top: 24 }, flexDirection: 'row', flexWrap: 'wrap', width: 300 }}>
+        {LANGS.map((l) => (
+          <Button key={l.code} text={l.label} width={l.label.length > 2 ? 60 : 40} size={12} on={h.lang === l.code} onClick={() => splashLang(l.code)} />
+        ))}
+      </UiEntity>
     </UiEntity>
   )
 }
@@ -124,7 +173,7 @@ function LanguagePicker() {
         uiBackground={{ color: Color4.create(0.45, 0.25, 0.05, 0.9) }}
         onMouseDown={splashReplay}
       >
-        <Label value={t('briefing')} fontSize={13} color={GOLD_HI} />
+        <Label value={t('practice')} fontSize={13} color={GOLD_HI} />
       </UiEntity>
       {LANGS.map((l) => (
         <UiEntity

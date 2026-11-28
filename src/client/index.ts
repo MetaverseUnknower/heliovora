@@ -6,6 +6,7 @@ import { setupAudio } from './audio'
 import { setupDark } from './dark'
 import { setupCheer } from './cheer'
 import { setupSplash } from './splash'
+import { setupPractice } from './practice'
 import { t } from './lang'
 import { setupGuns } from './guns'
 import { setupHud } from './hud'
@@ -36,6 +37,7 @@ export function startClient() {
 
   setupHangar()
   setupSplash()
+  setupPractice()
   setupLaunch()
 
   let asked = 0

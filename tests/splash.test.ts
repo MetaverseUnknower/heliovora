@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ARENA } from '../src/shared/arena'
 import { HANGAR } from '../src/shared/formation'
-import { ORBIT_S, splashOrbit, splashStep, SplashState } from '../src/shared/splash'
+import { ORBIT_S, splashOrbit, splashStep, SplashState, wrapPractice } from '../src/shared/splash'
 import { dist, dot, norm, sub } from '../src/shared/vec'
 
 const C = ARENA.center
@@ -36,16 +36,40 @@ describe('splashOrbit (the camera out in space behind the language picker)', () 
   })
 })
 
-describe('splashStep (pick a language, watch the briefing, on to the carrier)', () => {
+describe('splashStep (pick a language, practise, the briefing when you like, on to the carrier)', () => {
   const start: SplashState = { stage: 'language', lang: 'en' }
-  it('picking a language sets it and moves on to the briefing', () => {
-    expect(splashStep(start, { kind: 'pick', lang: 'ja' })).toEqual({ stage: 'briefing', lang: 'ja' })
+  it('picking a language sets it and puts you straight into practice', () => {
+    expect(splashStep(start, { kind: 'pick', lang: 'fr' })).toEqual({ stage: 'practice', lang: 'fr' })
   })
-  it('continue (or skip) from the briefing ends it, keeping the language', () => {
+  it('the briefing opens from practice and goes back to it', () => {
+    const b = splashStep({ stage: 'practice', lang: 'ja' }, { kind: 'briefing' })
+    expect(b).toEqual({ stage: 'briefing', lang: 'ja' })
+    expect(splashStep(b, { kind: 'back' })).toEqual({ stage: 'practice', lang: 'ja' })
+  })
+  it('continue ends it from anywhere, keeping the language', () => {
+    expect(splashStep({ stage: 'practice', lang: 'ja' }, { kind: 'continue' })).toEqual({ stage: 'done', lang: 'ja' })
     expect(splashStep({ stage: 'briefing', lang: 'ja' }, { kind: 'continue' })).toEqual({ stage: 'done', lang: 'ja' })
-    expect(splashStep(start, { kind: 'continue' })).toEqual({ stage: 'done', lang: 'en' }) // skip straight past
+    expect(splashStep(start, { kind: 'continue' })).toEqual({ stage: 'done', lang: 'en' })
   })
-  it('the deck\'s Briefing button plays it again in your language', () => {
-    expect(splashStep({ stage: 'done', lang: 'ko' }, { kind: 'replay' })).toEqual({ stage: 'briefing', lang: 'ko' })
+  it('the deck\'s button goes back to practice in your language', () => {
+    expect(splashStep({ stage: 'done', lang: 'ko' }, { kind: 'replay' })).toEqual({ stage: 'practice', lang: 'ko' })
+  })
+})
+
+describe('wrapPractice (endless space: fly off one edge, come back in at the other)', () => {
+  it('leaves you alone well inside', () => {
+    const p = { x: C.x + 100, y: C.y, z: C.z - 50 }
+    expect(wrapPractice(p)).toEqual(p)
+  })
+  it('near the arena\'s edge, brings you in on the opposite side, keeping your height', () => {
+    const p = { x: C.x + ARENA.radius - 20, y: C.y + 30, z: C.z }
+    const w = wrapPractice(p)
+    expect(w.x).toBeLessThan(C.x - ARENA.radius + 60)
+    expect(w.y).toBeCloseTo(C.y + 30)
+    expect(dist(w, C)).toBeLessThan(ARENA.radius - 30)
+  })
+  it('wraps the ceiling and floor too', () => {
+    expect(wrapPractice({ x: C.x, y: ARENA.ceilY - 5, z: C.z + 200 }).y).toBeLessThan(ARENA.floorY + 40)
+    expect(wrapPractice({ x: C.x, y: ARENA.floorY + 5, z: C.z + 200 }).y).toBeGreaterThan(ARENA.ceilY - 40)
   })
 })
