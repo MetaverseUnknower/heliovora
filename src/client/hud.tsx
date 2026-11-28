@@ -51,25 +51,6 @@ function Radar() {
   )
 }
 
-/** The controls panel (Unknower's image), on the deck while you have no seat: 2:1, sized to the screen, up top so the
- *  pads stay in view below it. */
-function ControlsPanel() {
-  const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
-  const cw = canvas?.width ?? 1600
-  const w = Math.min(900, cw * 0.5)
-  return (
-    <UiEntity
-      uiTransform={{ positionType: 'absolute', position: { top: 70, left: (cw - w) / 2 }, width: w, height: w / 2 }}
-      uiBackground={{ texture: { src: 'assets/images/controls.png' }, textureMode: 'stretch' }}
-    />
-  )
-}
-
-/** The language picker on the deck: eight buttons along the bottom, yours lit (shared/i18n.ts). */
-const GOLD_HI = Color4.create(1, 0.8, 0.35, 1)
-const BTN = Color4.create(0.05, 0.1, 0.14, 0.85)
-const BTN_ON = Color4.create(0.2, 0.9, 0.85, 0.95)
-
 function Button(props: { key?: string; text: string; on?: boolean; width: number; size?: number; onClick: () => void }) {
   return (
     <UiEntity
@@ -258,7 +239,6 @@ function Hud() {
       {white > 0.01 ? (
         <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }} uiBackground={{ color: Color4.create(1, 0.97, 0.88, white) }} />
       ) : null}
-      {!h.phone && h.mode === 'hangar' && !h.seated ? <ControlsPanel /> : null}
       {h.mode === 'hangar' && !h.seated ? <LanguagePicker /> : null}
       {h.mode === 'splash' ? <Splash /> : null}
       {(h.card || h.cardKey) && now < h.cardUntil ? (
