@@ -1,0 +1,7 @@
+node_modules/
+bin/
+main.crdt
+.superpowers/
+*.blend1
+__pycache__/
+.DS_Store
