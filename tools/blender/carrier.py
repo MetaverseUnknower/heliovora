@@ -73,7 +73,10 @@ def cyl_x(name, x0, x1, z, y, r, m, seg=20):
 box('bodyW', SX0, HX0, Z0, Z1 - 2, 0, DECK1, HULL)
 box('bodyE', HX1, SX1, Z0, Z1 - 2, 0, DECK1, HULL)
 box('bodyOverHangar', HX0, HX1, Z0, Z1 - 2, HTOP, DECK1, HULL)
-box('belly', SX0 + 10, SX1 - 10, Z0 + 4, Z1 - 6, -0.01, 0.6, DARK)  # a keel line along the bottom
+# a keel line along the bottom, either side of the hangar (across it, it lay over the deck's floor: playtest "we
+# have lost the floor of the hangar")
+box('belly', SX0 + 10, HX0, Z0 + 4, Z1 - 6, -0.01, 0.6, DARK)
+box('belly', HX1, SX1 - 10, Z0 + 4, Z1 - 6, -0.01, 0.6, DARK)
 # the upper deck, stepped back, and the command tower behind the hangar
 box('deck2', SX0 + 40, SX1 - 40, Z0 + 4, Z1 - 12, DECK1, DECK2, PLATE)
 box('tower', TX0, TX1, TZ0, TZ1, DECK2, TTOP, HULL)

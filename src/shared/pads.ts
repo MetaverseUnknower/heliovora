@@ -4,7 +4,7 @@ export type Pad = { fighter: number; seat: 'pilot' | 'copilot'; x: number; z: nu
 export type PadIntent = { kind: 'board'; fighter: number; seat: 'pilot' | 'copilot' } | { kind: 'leave' }
 export type PadWalk = { pad: number; since: number; claimed: boolean }
 
-export const PAD_R = 1.3 // metres: the pads are 2.4 m across
+export const PAD_R = 1.3 // metres: the pads are circles 2.6 m across
 export const PAD_DWELL_S = 0.35
 
 export const newPadWalk = (): PadWalk => ({ pad: -1, since: 0, claimed: false })

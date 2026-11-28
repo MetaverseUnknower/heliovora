@@ -1,6 +1,6 @@
 // The carrier's hangar deck: where you arrive, read what's going on, and board. Each fighter has a PILOT and a
 // COPILOT pad; click one to board (click your own again to leave). A board over the bay counts down the launch.
-import { engine, Entity, GltfContainer, LightSource, Material, MeshCollider, MeshRenderer, TextShape, Transform } from '@dcl/sdk/ecs'
+import { engine, Entity, GltfContainer, LightSource, Material, MaterialTransparencyMode, MeshRenderer, TextShape, Transform } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { getPlayer } from '@dcl/sdk/players'
 import { BAY, HANGAR, HANGAR_SPOTS, SPAWN } from '../shared/formation'
@@ -20,21 +20,37 @@ const nameOf = (a: string) => (a ? getPlayer({ userId: a })?.name || a.slice(0, 
 // The controls: on desktop the controls panel (assets/images/controls.png, shown by the HUD while you're on the deck
 // without a seat); phones get a short card (i18n phoneCard) instead. The backstory isn't told here (it's in the video).
 
-type Pad = { e: Entity; label: Entity; fighter: number; seat: Seat }
+type Pad = { e: Entity; glow: Entity; label: Entity; fighter: number; seat: Seat }
 const parked: FighterModel[] = []
 const pads: Pad[] = []
 
+// a pad is a circle painted on the deck in its fighter's colour (nothing to step up on); stand in it and a ring of
+// light rises round you, see-through and glowing (playtest: "actual circles on the floor ... with a light up ring")
 function pad(fighter: number, seat: Seat, x: number, z: number) {
-  const e = engine.addEntity()
   const tint = TINTS[fighter]
-  Transform.create(e, { parent: carrierRoot(), position: Vector3.create(x, 0.06, z), scale: Vector3.create(2.4, 0.1, 2.4) })
+  const e = engine.addEntity()
+  Transform.create(e, { parent: carrierRoot(), position: Vector3.create(x, 0.012, z), scale: Vector3.create(2.6, 0.01, 2.6) })
   MeshRenderer.setCylinder(e)
-  MeshCollider.setCylinder(e)
-  Material.setPbrMaterial(e, { albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint, emissiveIntensity: 1.5 })
+  Material.setPbrMaterial(e, { albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint, emissiveIntensity: 1.4, castShadows: false })
+  const inner = engine.addEntity()
+  Transform.create(inner, { parent: carrierRoot(), position: Vector3.create(x, 0.02, z), scale: Vector3.create(2.25, 0.01, 2.25) })
+  MeshRenderer.setCylinder(inner)
+  Material.setPbrMaterial(inner, {
+    albedoColor: Color4.create(0.13 + tint.r * 0.12, 0.15 + tint.g * 0.12, 0.18 + tint.b * 0.12, 1),
+    emissiveColor: tint, emissiveIntensity: 0.12, castShadows: false
+  })
+  const glow = engine.addEntity()
+  Transform.create(glow, { parent: carrierRoot(), position: Vector3.create(x, 1.1, z), scale: Vector3.Zero() })
+  MeshRenderer.setCylinder(glow, 0.5, 0.5)
+  // its glow isn't dimmed by its transparency (hangar.py FIELD), so it's kept faint
+  Material.setPbrMaterial(glow, {
+    albedoColor: Color4.create(tint.r, tint.g, tint.b, 0.16), emissiveColor: tint, emissiveIntensity: 0.55,
+    transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND, castShadows: false
+  })
   const label = engine.addEntity()
-  Transform.create(label, { parent: carrierRoot(), position: Vector3.create(x, 2.2, z) })
+  Transform.create(label, { parent: carrierRoot(), position: Vector3.create(x, 2.8, z) })
   TextShape.create(label, { text: '', fontSize: 4, textColor: Color4.create(tint.r, tint.g, tint.b, 1) })
-  pads.push({ e, label, fighter, seat })
+  pads.push({ e, glow, label, fighter, seat })
 }
 
 export function setupHangar() {
@@ -113,12 +129,18 @@ export function setupHangar() {
     const rv = runView()
     const fv = fighterViews()
     const me = myAddress()
+    const now = Date.now() / 1000
+    const mePos = Transform.getOrNull(engine.PlayerEntity)?.position
+    const here = mePos && (hudState.mode === 'hangar' || hudState.mode === 'none') ? padAt(mePos, padSpots) : -1
     // with no run from the server yet, the fighters still sit on the deck
     HANGAR_SPOTS.forEach((s, i) => {
       const f = fv[i]
       // (they ride the carrier: while it's away on your screen they're out of sight with it)
       const inHangar = (!f || f.state === 'hangar') && carrierMode() === 'home'
-      placeFighter(parked[i], inHangar ? { ...s, yaw: 0, pitch: 0, bank: 0 } : null, false)
+      // floating in place on their repulsors, each a little out of step with the next
+      const bob = now * 0.9 + i * 1.7
+      const at = { ...s, y: s.y + 0.35 + 0.22 * Math.sin(bob), yaw: 0, pitch: 1.2 * Math.sin(bob * 0.7 + 1), bank: 1.6 * Math.sin(bob * 0.55) }
+      placeFighter(parked[i], inHangar ? at : null, false)
     })
     for (const p of pads) {
       const f = fv[p.fighter]
@@ -127,9 +149,12 @@ export function setupHangar() {
       const open = !who && (p.seat === 'pilot' ? f.state === 'hangar' : !!f.pilot && f.state !== 'down' && f.state !== 'out')
       const text = `${p.seat === 'pilot' ? say('pilot') : say('copilot')}\n${who === me ? say('you') : who ? nameOf(who) : open ? say('free') : '—'}`
       if (TextShape.get(p.label).text !== text) TextShape.getMutable(p.label).text = text
-      const t = Transform.getMutable(p.e)
-      const k = open || who === me ? 1 : 0.6
-      t.scale = Vector3.create(2.4 * k, 0.1, 2.4 * k)
+      // the ring of light: round you when you stand in it, round anyone who holds its seat
+      const lit = here === pads.indexOf(p) || !!who
+      const pulse = 1 + 0.04 * Math.sin(now * 3 + p.fighter)
+      const want = lit ? Vector3.create(2.5 * pulse, 2.2, 2.5 * pulse) : Vector3.Zero()
+      const g = Transform.getMutable(p.glow)
+      if (!Vector3.equals(g.scale, want)) g.scale = want
     }
     let text = rv ? say('boardFighter') : say('connecting')
     if (rv?.phase === 'countdown') text = say('launchIn', { n: Math.max(0, Math.ceil(COUNTDOWN_S - phaseAge())) })
