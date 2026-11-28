@@ -1,8 +1,10 @@
-// The space around the fight: the night sky (the skybox at midnight is full of stars), the garden world the star
-// lights, dim until the star is saved, and a few drifting rocks for a sense of speed.
+// The space around the fight: nothing at all (an unlit black dome over the explorer's sky, unlit black over its
+// ground), the garden world the star lights, dim until the star is saved, and a few drifting rocks for speed.
 import { engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, Transform, Tween, EasingFunction } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA, PLANET } from '../shared/arena'
+import { HANGAR } from '../shared/formation'
+import { hudState } from './hudState'
 
 export const world = { planet: 0 as Entity, planetDim: 0 as Entity, sun: 0 as Entity, air: 0 as Entity }
 /** The garden world (shared PLANET): the model's radius is 90, so it's scaled to PLANET.r. */
@@ -17,6 +19,38 @@ export function buildArena() {
   // centred on the ground, so it meets the ground all the way round (its lower half is underground)
   Transform.create(dome, { position: Vector3.create(m / 2, 0, m / 2), scale: Vector3.create(m / 2 - 1, top, m / 2 - 1) })
   GltfContainer.create(dome, { src: 'assets/models/dome.glb' })
+
+  // the explorer's ground, covered in unlit black everywhere but under the carrier's deck (which covers it already)
+  const black = (e: Entity) => Material.setBasicMaterial(e, { diffuseColor: Color4.create(0, 0, 0, 1), castShadows: false })
+  const ground = (x0: number, x1: number, z0: number, z1: number) => {
+    const e = engine.addEntity()
+    Transform.create(e, {
+      position: Vector3.create((x0 + x1) / 2, 0.03, (z0 + z1) / 2),
+      rotation: Quaternion.fromEulerDegrees(90, 0, 0),
+      scale: Vector3.create(x1 - x0, z1 - z0, 1)
+    })
+    MeshRenderer.setPlane(e)
+    black(e)
+  }
+  const hx0 = HANGAR.x0 - 6, hx1 = HANGAR.x1 + 6, hz1 = HANGAR.z1 + 4
+  ground(0, m, hz1, m)
+  ground(0, hx0, 0, hz1)
+  ground(hx1, m, 0, hz1)
+
+  // From the deck the player's own camera draws only ~800 m, and the dome's far wall is ~1 km off: the explorer's sky
+  // would show through the bay. While you're on the deck, a black curtain stands behind the star to close the view.
+  const curtain = engine.addEntity()
+  const cz = ARENA.center.z + ARENA.starR + 50
+  const half = Math.min(m / 2 - 2, (cz - HANGAR.z0) * 0.8)
+  Transform.create(curtain, { position: Vector3.create(m / 2, 110, cz), scale: Vector3.Zero() })
+  MeshRenderer.setPlane(curtain)
+  black(curtain)
+  engine.addSystem(() => {
+    const deck = hudState.mode === 'hangar' || hudState.mode === 'none'
+    const t = Transform.getMutable(curtain)
+    const want = deck ? half * 2 : 0
+    if (t.scale.x !== want) t.scale = deck ? Vector3.create(half * 2, 220, 1) : Vector3.Zero()
+  })
   // the garden world, in the north-east corner beyond the arena's reach
   const at = Vector3.create(PLANET_AT.x, PLANET_AT.y, PLANET_AT.z)
   world.planet = engine.addEntity()

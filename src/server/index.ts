@@ -43,7 +43,7 @@ export function startServer() {
     if (DEBUG) {
       const f = run.fighterViews().find((x) => x.pilot === who(ctx.from))
       const p = f?.pose
-      log(`hurt ${d.cause} ${d.amount.toFixed(1)} at ${p ? Math.hypot(p.x - 256, p.y - ARENA.center.y, p.z - 256).toFixed(0) : '?'}`)
+      log(`hurt ${d.cause} ${d.amount.toFixed(1)} at ${p ? Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z).toFixed(0) : '?'}`)
     }
     run.hurt(who(ctx.from), d.amount, d.cause === 'corona' ? 'corona' : 'flare')
   })

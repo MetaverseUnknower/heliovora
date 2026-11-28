@@ -13,7 +13,7 @@ DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'doc
 PREVIEW = os.environ.get('PREVIEW') == '1'
 clear()
 scene = bpy.context.scene
-MID = 256
+MID = 512  # the scene's middle (64 × 16 / 2); keep in step with PARCELS_SIDE
 X0, X1, Z0, Z1, TOP = MID - 34, MID + 34, 4, 48, 14
 BX0, BX1, BTOP = MID - 30, MID + 30, 12
 

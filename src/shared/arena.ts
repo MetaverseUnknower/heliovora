@@ -10,7 +10,8 @@ export function arenaFor(side: number): Arena {
   const ceilY = Math.log2(side * side + 1) * 20 - 10
   const floorY = 10
   const radius = sceneMax / 2 - 12
-  const starR = Math.round(radius / 6)
+  // the star keeps its size in a bigger arena (more room to fly, not a bigger target); small test worlds shrink it
+  const starR = Math.min(41, Math.round(radius / 6))
   return {
     center: { x: sceneMax / 2, y: (floorY + ceilY) / 2, z: sceneMax / 2 },
     radius,
@@ -27,6 +28,6 @@ export const ARENA = arenaFor(PARCELS_SIDE)
 /** The garden world the star lights: inside the black dome (whose round edge doesn't reach the scene's corners),
  *  north-east of the star, and solid. */
 export const PLANET = {
-  c: { x: ARENA.center.x + ARENA.radius * 0.42, y: ARENA.center.y - 10, z: ARENA.center.z + ARENA.radius * 0.42 },
-  r: Math.round(ARENA.radius * 0.155)
+  c: { x: ARENA.center.x + Math.min(ARENA.radius * 0.42, 102), y: ARENA.center.y - 10, z: ARENA.center.z + Math.min(ARENA.radius * 0.42, 102) },
+  r: Math.min(38, Math.round(ARENA.radius * 0.155))
 }

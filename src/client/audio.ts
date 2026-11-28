@@ -3,6 +3,7 @@
 // Every attack, hit and warning has a sound; the ones aimed at you are louder.
 import { AudioSource, engine, Entity, Transform } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
+import { SPAWN } from '../shared/formation'
 import { RunEvent } from '../shared/run'
 import { hudState } from './hudState'
 import { bossView, mySeat } from './me'
@@ -13,7 +14,7 @@ const A = (n: string) => `assets/audio/${n}`
 
 function bed(src: string): Entity {
   const e = engine.addEntity()
-  Transform.create(e, { position: Vector3.create(256, 2, 20) })
+  Transform.create(e, { position: Vector3.create(SPAWN.x, 2, 20) })
   AudioSource.create(e, { audioClipUrl: src, loop: true, playing: true, volume: 0, global: true })
   return e
 }
@@ -25,7 +26,7 @@ export function sfx(name: string, volume = 0.8) {
   if (!voices.length)
     for (let i = 0; i < 10; i++) {
       const e = engine.addEntity()
-      Transform.create(e, { position: Vector3.create(256, 2, 20) })
+      Transform.create(e, { position: Vector3.create(SPAWN.x, 2, 20) })
       voices.push(e)
     }
   const e = voices[next++ % voices.length]
