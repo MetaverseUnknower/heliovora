@@ -1,5 +1,7 @@
 # The squadron's two-seat fighter, nose toward Blender -Y (scene +z), about 8 m long, origin at its centre of mass.
-#   fighter.glb         hull, swept wings, twin tails, tandem canopy (pilot in front, copilot behind), engines
+#   fighter.glb         an armoured, faceted hull, an angular tandem cockpit (pilot in front, copilot behind), two ribbed
+#                       engine nacelles on pylons with radiator fins, thrusters, a fuel tank and an antenna: a working
+#                       spacecraft, not a jet (playtest: "more futuristic and industrial and space-faring")
 #   fighter_turret.glb  the copilot's twin-barrel turret, pivot at its base, barrels along -Y (scene +z)
 # Galaxy Gardeners colours: a cream hull with leaf-green trim; engines and canopy glow cyan.
 # Run: npm run models -- fighter.py   (PREVIEW=1 also renders docs/previews/fighter_*.png)
@@ -13,9 +15,9 @@ DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'doc
 PREVIEW = os.environ.get('PREVIEW') == '1'
 clear()
 scene = bpy.context.scene
-HULL = mat('Hull', srgb('#ece6d6'), rough=.35, metal=.2, emit=.15, emit_color=srgb('#ece6d6'))
+HULL = mat('Hull', srgb('#d9d2bf'), rough=.5, metal=.45, emit=.15, emit_color=srgb('#ece6d6'))
 TRIM = mat('Trim', srgb('#3fae5a'), rough=.4, metal=.1, emit=.4, emit_color=srgb('#3fae5a'))
-DARK = mat('Dark', srgb('#2a2f36'), rough=.5, metal=.5)
+DARK = mat('Dark', srgb('#3a4048'), rough=.45, metal=.75, emit=.05, emit_color=srgb('#3a4048'))
 GLASS = mat('Glass', srgb('#0d3440'), rough=.05, metal=.3, emit=1.2, emit_color=srgb('#2fd8e8'))
 GLOW = mat('Engine', srgb('#7ff6ff'), rough=.3, emit=8, emit_color=srgb('#5ff0ff'))
 MATS = [HULL, TRIM, DARK, GLASS, GLOW]
@@ -63,35 +65,58 @@ def slab(bm, pts, thick, mi, z=0.0):
         bm.faces.new((top[k], bot[k], bot[j], top[j])).material_index = mi
 
 
+def box(bm, x0, x1, y0, y1, z0, z1, mi):
+    v = [bm.verts.new(c) for c in ((x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
+                                    (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))]
+    for f in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+        bm.faces.new([v[i] for i in f]).material_index = mi
+
+
+def flat(rings):
+    for r in rings:
+        for v in r:
+            for f in v.link_faces:
+                f.smooth = False
+
+
 bm = bmesh.new()
-# fuselage: a needle nose swelling to the cockpit, then the engine block
-loft(bm, [(-4.3, 0, -.05, .02, .02), (-3.6, 0, -.02, .28, .22), (-2.6, 0, .02, .5, .4), (-1.2, 0, .05, .62, .5),
-          (.4, 0, .05, .7, .52), (2.2, 0, .02, .72, .48), (3.4, 0, 0, .66, .42), (3.7, 0, 0, .6, .38)], mi=0)
-# canopy: one long bubble over two seats, pilot in front
-loft(bm, [(-2.5, 0, .3, .05, .05), (-2.1, 0, .42, .3, .25), (-1.2, 0, .5, .38, .33), (-.2, 0, .5, .38, .32),
-          (.6, 0, .42, .3, .22), (1.0, 0, .32, .08, .06)], sides=14, mi=3)
-# wings: swept back, a green leading edge
+# the hull: an armoured, faceted (octagonal) body, a blunt wedge at the front, the engine block widening at the back
+flat(loft(bm, [(-3.9, 0, -.05, .42, .3), (-3.5, 0, 0, .7, .5), (-2.2, 0, .05, .82, .62), (.8, 0, .05, .86, .66),
+               (2.4, 0, 0, .95, .62), (3.5, 0, 0, .9, .55), (3.7, 0, 0, .75, .45)], sides=8, mi=0))
+# a sensor block on the nose, a dark band of armour round the middle, green trim along the spine
+box(bm, -.32, .32, -4.3, -3.85, -.25, .15, 2)
+box(bm, -.12, .12, -4.42, -4.28, -.12, .04, 4)  # the sensor's eye
+box(bm, -.88, .88, -.6, -.2, -.66, .72, 2)
+box(bm, -.1, .1, -2.0, 3.2, .68, .78, 1)
+# the cockpit: a faceted, angular canopy (pilot in front, copilot behind), set into the hull's top
+flat(loft(bm, [(-2.9, 0, .45, .12, .06), (-2.5, 0, .62, .48, .22), (-1.3, 0, .72, .52, .26), (-.3, 0, .7, .46, .22),
+               (.3, 0, .6, .2, .1)], sides=6, mi=3))
+# engine nacelles on short pylons: ribbed armour rings, big glowing thrust rings at the back
 for s in (1, -1):
-    slab(bm, [(s * .55, -1.0), (s * 4.0, 2.2), (s * 4.0, 2.9), (s * .6, 2.6)], .12, 0, z=-.05)
-    slab(bm, [(s * .55, -1.05), (s * 4.02, 2.15), (s * 4.06, 2.35), (s * .6, -.75)], .14, 1, z=-.05)
-    # a canard by the nose
-    slab(bm, [(s * .35, -2.9), (s * 1.3, -2.3), (s * 1.3, -2.05), (s * .4, -2.2)], .08, 1, z=0)
-# twin tails, canted outward
-for s in (1, -1):
-    t = bmesh.new()
-    slab(t, [(0, 1.9), (1.5, 3.4), (1.5, 3.9), (0, 3.6)], .1, 0)
-    for v in t.verts:
-        x, y, z = v.co
-        a = math.radians(70 if s > 0 else 110)  # rotate the plate up out of XY, canted 20° outward
-        v.co = V((s * .45 + math.cos(a) * x * s if s > 0 else -.45 + math.cos(a) * x, y, .3 + math.sin(a) * x))
-    tm = bpy.data.meshes.new('tail')
-    t.to_mesh(tm)
-    t.free()
-    bm.from_mesh(tm)
-# engines: two pods with glowing nozzles
-for s in (1, -1):
-    loft(bm, [(1.6, s * .62, -.12, .05, .05), (2.0, s * .62, -.12, .28, .28), (3.8, s * .62, -.12, .3, .3), (3.95, s * .62, -.12, .26, .26)], sides=12, mi=2)
-    loft(bm, [(3.93, s * .62, -.12, .22, .22), (4.0, s * .62, -.12, .2, .2)], sides=12, mi=4)
+    X = s * 1.75
+    box(bm, min(s * .7, s * 1.5), max(s * .7, s * 1.5), .4, 2.6, -.2, .12, 2)  # pylon
+    flat(loft(bm, [(-.6, X, 0, .2, .2), (-.3, X, 0, .46, .46), (3.6, X, 0, .5, .5), (3.95, X, 0, .58, .58),
+                   (4.1, X, 0, .52, .52)], sides=10, mi=0))
+    for y in (.4, 1.3, 2.2, 3.1):  # ribs
+        flat(loft(bm, [(y, X, 0, .54, .54), (y + .18, X, 0, .54, .54)], sides=10, mi=2))
+    loft(bm, [(4.05, X, 0, .44, .44), (4.12, X, 0, .4, .4)], sides=16, mi=4)  # the thrust glow
+    loft(bm, [(-.62, X, 0, .14, .14), (-.58, X, 0, .16, .16)], sides=10, mi=4)  # intake light
+    # a radiator fin standing up off each nacelle, its edge lit green
+    box(bm, X - .05, X + .05, .2, 3.0, .45, 1.45, 2)
+    box(bm, X - .07, X + .07, .15, 3.05, 1.42, 1.52, 1)
+    # manoeuvring thrusters: blocks at the front and back of each nacelle
+    for y in (-.4, 3.5):
+        box(bm, X + s * .45, X + s * .75, y - .15, y + .15, -.15, .15, 2)
+        box(bm, X + s * .74, X + s * .78, y - .08, y + .08, -.08, .08, 4)
+    # pipes along the hull's flanks
+    for z in (-.15, .15):
+        loft(bm, [(-1.8, s * .9, z, .05, .05), (2.2, s * .98, z, .05, .05)], sides=6, mi=2)
+# the main thruster at the back of the hull
+loft(bm, [(3.68, 0, 0, .55, .34), (3.76, 0, 0, .5, .3)], sides=8, mi=4)
+# a fuel tank slung under the keel, and an antenna mast
+loft(bm, [(-1.6, 0, -.72, .1, .1), (-1.3, 0, -.72, .3, .3), (1.8, 0, -.72, .3, .3), (2.1, 0, -.72, .1, .1)], sides=10, mi=1)
+box(bm, -.04, .04, 1.6, 1.7, .7, 1.7, 2)
+box(bm, -.06, .06, 1.6, 1.72, 1.66, 1.74, 4)
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 o_hull = obj('fighter', bm)
 
@@ -106,14 +131,14 @@ for s in (1, -1):
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 o_turret = obj('fighter_turret', bm)
 
-# ---- checks: about 8 m long, nose toward -Y, wingspan about 8 m
+# ---- checks: about 8 m long, nose toward -Y, about 5 m across (nacelles and thrusters, no wings)
 xs = [v.co.x for v in o_hull.data.vertices]
 ys = [v.co.y for v in o_hull.data.vertices]
 zs = [v.co.z for v in o_hull.data.vertices]
 print('CHECK fighter length', round(max(ys) - min(ys), 2), 'span', round(max(xs) - min(xs), 2), 'height', round(max(zs) - min(zs), 2), 'nose y', round(min(ys), 2))
-assert 7.5 < max(ys) - min(ys) < 9 and min(ys) < -4 and 7 < max(xs) - min(xs) < 9
+assert 7.5 < max(ys) - min(ys) < 9 and min(ys) < -4 and 4.5 < max(xs) - min(xs) < 6
 print('CHECK tris', sum(len(p.vertices) - 2 for p in o_hull.data.polygons))
-TURRET_AT = (0, 1.2, .45)  # where the turret sits on the hull (Blender), behind the canopy
+TURRET_AT = (0, 1.2, .7)  # where the turret sits on the hull's top (Blender), behind the canopy; rig.ts TURRET_AT
 
 if PREVIEW:
     os.makedirs(DOCS, exist_ok=True)

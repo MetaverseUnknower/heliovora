@@ -73,7 +73,7 @@ export const fighterRotation = (yaw: number, pitch: number, bank: number) => Qua
 
 export type FighterModel = { root: Entity; headlight: Entity; turret: Entity; glow: Entity }
 /** The fighter is ~8.3 m long, nose +z (tools/blender/fighter.py); its turret sits behind the canopy. */
-export const TURRET_AT = { x: 0, y: 0.45, z: -1.2 }
+export const TURRET_AT = { x: 0, y: 0.7, z: -1.2 } // on the hull's top (fighter.py TURRET_AT)
 export function makeFighter(tint: Color3): FighterModel {
   const root = engine.addEntity()
   Transform.create(root, { scale: Vector3.Zero() })
@@ -90,10 +90,10 @@ export function makeFighter(tint: Color3): FighterModel {
   const glow = engine.addEntity()
   Transform.create(glow, { parent: root, position: Vector3.create(0, 3, -3) })
   LightSource.create(glow, { type: LightSource.Type.Point({}), color: Color3.create(0.7, 0.85, 1), intensity: 6000, range: 12, active: false })
-  // wingtip running lights in the fighter's own colour, so wingmates are seen in the dark
-  for (const x of [-4.05, 4.05]) {
+  // running lights on the radiator fins' front tips, in the fighter's own colour, so wingmates are seen in the dark
+  for (const x of [-1.75, 1.75]) {
     const e = engine.addEntity()
-    Transform.create(e, { parent: root, position: Vector3.create(x, -0.05, -2.5), scale: Vector3.create(0.3, 0.3, 0.3) })
+    Transform.create(e, { parent: root, position: Vector3.create(x, 1.5, -0.15), scale: Vector3.create(0.3, 0.3, 0.3) })
     MeshRenderer.setSphere(e)
     Material.setPbrMaterial(e, { albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint, emissiveIntensity: 8 })
   }
