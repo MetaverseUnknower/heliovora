@@ -13,7 +13,7 @@ export const BAY = { z: HANGAR.z1, x0: MID - 30, x1: MID + 30, top: 12 }
 export const SPAWN = { x: MID, y: 0.1, z: 10 }
 export const HANGAR_SPOTS: Vec3[] = [0, 1, 2, 3].map((i) => ({ x: MID - 24 + i * 16, y: 1.6, z: 28 }))
 /** The lead's place in the formation, out over the dark, facing the star (yaw 0, +z). */
-export const LEAD: Vec3 = { x: MID, y: ARENA.center.y - 10, z: 130 }
+export const LEAD: Vec3 = { x: MID, y: ARENA.center.y - 10, z: 72 }
 
 const SLOT: Vec3[] = [
   { x: 0, y: 0, z: 0 },

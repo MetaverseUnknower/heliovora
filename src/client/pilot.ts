@@ -14,7 +14,7 @@ import { nextSeq } from '../shared/seq'
 import { sfx, SFX } from './audio'
 import { hudState } from './hudState'
 import { readInput } from './input'
-import { bossView, runView, serverNow } from './me'
+import { bossView, runView } from './me'
 import { send } from './net'
 import { setDrawn } from './positions'
 import { FighterModel, makeFighter, parkAvatar, placeCamera, placeFighter, TINTS, useCamera } from './rig'
@@ -127,7 +127,7 @@ export function setupPilot() {
       p.coronaAt = now
       send({ kind: 'hurt', amount: CORONA_DPS * 0.25, cause: 'corona' })
     }
-    const sNow = serverNow()
+    const sNow = now
     for (const fl of flares)
       if (!fl.hitMe && !rolling(f) && closestApproach(before.pos, f.pos, flareAt(fl, sNow - dt * 1000), flareAt(fl, sNow)) < 3) {
         fl.hitMe = true

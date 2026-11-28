@@ -58,3 +58,22 @@ export function mySeat(): { fighterId: number; seat: Seat } | null {
   }
   return null
 }
+
+// ---- local timing. The explorer's scene clock and the server's disagree badly (seen Nov 28: tens of seconds, and the
+// synced clock stalls), so the client times everything from the moment it first sees it, on its own clock.
+const firstSeen = new Map<string, number>()
+/** When this client first saw `key` (its own Date.now()). */
+export function seenAt(key: string): number {
+  let t = firstSeen.get(key)
+  if (t === undefined) {
+    t = Date.now()
+    firstSeen.set(key, t)
+    if (firstSeen.size > 500) for (const k of [...firstSeen.keys()].slice(0, 250)) firstSeen.delete(k)
+  }
+  return t
+}
+/** Seconds since the run entered its current phase, as seen here. */
+export function phaseAge(): number {
+  const rv = runView()
+  return rv ? (Date.now() - seenAt(`phase:${rv.phase}:${rv.phaseAt}`)) / 1000 : 0
+}

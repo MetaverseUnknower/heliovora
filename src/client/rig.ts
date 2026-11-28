@@ -53,7 +53,8 @@ export function useCamera(on: boolean) {
     Transform.create(cam, {})
     Transform.create(look, {})
     // aimed by hand each frame: lookAtEntity didn't turn the camera in the explorer (playtest, Nov 28)
-    VirtualCamera.create(cam, { defaultTransition: { transitionMode: VirtualCamera.Transition.Time(0.8) } })
+    // a cut, not a glide: gliding from the avatar's view into the first shot passed through the hangar wall
+    VirtualCamera.create(cam, { defaultTransition: { transitionMode: VirtualCamera.Transition.Time(0) } })
   }
   if (on) MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: cam })
   else MainCamera.deleteFrom(engine.CameraEntity)

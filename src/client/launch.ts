@@ -13,7 +13,7 @@ import { add, scale, Vec3 } from '../shared/vec'
 import { copilotState, startCopilot, stopCopilot } from './copilot'
 import { fleetPose } from './fleet'
 import { hudState } from './hudState'
-import { fighterViews, mySeat, runView, serverNow } from './me'
+import { fighterViews, mySeat, phaseAge, runView, seenAt } from './me'
 import { onEvent } from './net'
 import { pilotState, startPilot, stopPilot } from './pilot'
 import { setDrawn } from './positions'
@@ -35,7 +35,7 @@ export function setupLaunch() {
         .filter((f) => f && f.pilot)
         .map((f) => (f.copilot ? `${nameOf(f.pilot)} & ${nameOf(f.copilot)}` : nameOf(f.pilot)))
         .join('\n')
-      hudState.card = `THE STAR BURNS AGAIN\n\nThe hollow is burned out, and the garden world has its light back.\n\nTime ${rv ? fmt(serverNow() - rv.startedAt) : ''}\n\n${crew}`
+      hudState.card = `THE STAR BURNS AGAIN\n\nThe hollow is burned out, and the garden world has its light back.\n\nTime ${fmt(Date.now() - seenAt('fighting:' + (rv?.startedAt ?? 0)))}\n\n${crew}`
       hudState.cardUntil = Date.now() + 11000
     } else if (e.kind === 'lost') {
       hudState.card = 'THE STAR IS LOST\n\nThe carrier has no fighters left to send.\nThe crew will be back on deck in a moment. Try again.'
@@ -55,9 +55,11 @@ export function setupLaunch() {
     const rv = runView()
     const fv = fighterViews()
     const seat = mySeat()
-    const t = rv ? (serverNow() - rv.phaseAt) / 1000 : 0
+    const t = phaseAge()
+    if (rv?.phase === 'fighting') seenAt('fighting:' + rv.startedAt)
     // the squadron's launch takes LAUNCH_S; a latecomer's short one runs the same curve at double speed
-    const launchT = (f: { launchAt: number }) => (rv?.phase === 'launching' ? t : ((serverNow() - f.launchAt) / 1000) * 2)
+    const launchT = (f: { id: number; launchAt: number }) =>
+      rv?.phase === 'launching' ? t : ((Date.now() - seenAt(`launch:${f.id}:${f.launchAt}`)) / 1000) * 2
 
     // every launching fighter flies its curve
     fv.forEach((f) => {

@@ -7,7 +7,8 @@ import { setupDark } from './dark'
 import { setupGuns } from './guns'
 import { setupHud } from './hud'
 import { hudState } from './hudState'
-import { bossView, fighterViews, mySeat, runView, serverNow } from './me'
+import { bossView, fighterViews, mySeat, phaseAge, runView } from './me'
+import { COUNTDOWN_S } from '../shared/tuning'
 import { send, setupNet } from './net'
 import { setupPilot } from './pilot'
 import { setupCopilot } from './copilot'
@@ -57,8 +58,9 @@ export function startClient() {
       hudState.bossHp = b.hp / b.maxHp
       hudState.bossAwake = !b.dormant
     }
-    if (rv?.phase === 'countdown') {
-      hudState.banner = `LAUNCH IN ${Math.max(0, Math.ceil((rv.countdownEnds - serverNow()) / 1000))}`
+    // the countdown is on the board over the bay; once you're aboard and parked it's in the HUD
+    if (rv?.phase === 'countdown' && hudState.mode !== 'hangar') {
+      hudState.banner = `LAUNCH IN ${Math.max(0, Math.ceil(COUNTDOWN_S - phaseAge()))}`
       hudState.bannerUntil = now + 300
     }
   })

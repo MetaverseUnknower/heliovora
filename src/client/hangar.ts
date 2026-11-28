@@ -8,7 +8,8 @@ import { movePlayerTo } from '~system/RestrictedActions'
 import { getExplorerInformation } from '~system/Runtime'
 import { Seat } from '../shared/run'
 import { hudState } from './hudState'
-import { fighterViews, myAddress, mySeat, runView, serverNow } from './me'
+import { fighterViews, myAddress, mySeat, phaseAge, runView } from './me'
+import { COUNTDOWN_S } from '../shared/tuning'
 import { send } from './net'
 import { FighterModel, makeFighter, placeFighter, TINTS } from './rig'
 
@@ -35,7 +36,7 @@ function pad(fighter: number, seat: Seat, x: number, z: number) {
   MeshCollider.setCylinder(e)
   Material.setPbrMaterial(e, { albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint, emissiveIntensity: 1.5 })
   const label = engine.addEntity()
-  Transform.create(label, { position: Vector3.create(x, 2.2, z), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  Transform.create(label, { position: Vector3.create(x, 2.2, z) })
   TextShape.create(label, { text: '', fontSize: 4, textColor: Color4.create(tint.r, tint.g, tint.b, 1) })
   pointerEventsSystem.onPointerDown({ entity: e, opts: { button: InputAction.IA_POINTER, hoverText: seat === 'pilot' ? 'Board as pilot' : 'Board as copilot', maxDistance: 12 } }, () => {
     const s = mySeat()
@@ -61,7 +62,7 @@ export function setupHangar() {
   })
   // the board over the bay, facing the deck
   const board = engine.addEntity()
-  Transform.create(board, { position: Vector3.create((BAY.x0 + BAY.x1) / 2, BAY.top - 1.6, BAY.z - 1.2), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  Transform.create(board, { position: Vector3.create((BAY.x0 + BAY.x1) / 2, BAY.top - 1.6, BAY.z - 1.2) })
   TextShape.create(board, { text: '', fontSize: 9, textColor: Color4.create(1, 0.78, 0.35, 1) })
 
   // everyone starts on the deck, wherever the explorer put them
@@ -95,7 +96,7 @@ export function setupHangar() {
       t.scale = Vector3.create(2.4 * k, 0.1, 2.4 * k)
     }
     let text = 'BOARD A FIGHTER'
-    if (rv?.phase === 'countdown') text = `LAUNCH IN ${Math.max(0, Math.ceil((rv.countdownEnds - serverNow()) / 1000))}`
+    if (rv?.phase === 'countdown') text = `LAUNCH IN ${Math.max(0, Math.ceil(COUNTDOWN_S - phaseAge()))}`
     else if (rv?.phase === 'launching') text = 'LAUNCHING'
     else if (rv?.phase === 'fighting') text = 'SQUADRON OUT — BOARD A FREE FIGHTER TO JOIN'
     else if (rv?.phase === 'won') text = 'THE STAR BURNS AGAIN'

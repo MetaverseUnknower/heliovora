@@ -11,7 +11,8 @@ export function buildArena() {
   // the dark: a black dome over the whole arena hides the sky (flattened to stay under the scene's height limit)
   const dome = engine.addEntity()
   const top = ARENA.ceilY + 8
-  Transform.create(dome, { position: Vector3.create(m / 2, top / 2, m / 2), scale: Vector3.create(m / 2 - 1, top / 2, m / 2 - 1) })
+  // centred on the ground, so it meets the ground all the way round (its lower half is underground)
+  Transform.create(dome, { position: Vector3.create(m / 2, 0, m / 2), scale: Vector3.create(m / 2 - 1, top, m / 2 - 1) })
   GltfContainer.create(dome, { src: 'assets/models/dome.glb' })
   // the garden world, in the north-east corner beyond the arena's reach
   const at = Vector3.create(m - 34, ARENA.ceilY - 40, m - 34)

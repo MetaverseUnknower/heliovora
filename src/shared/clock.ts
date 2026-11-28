@@ -1,14 +1,12 @@
-// The server's clock as seen from here (pure). Each sample is (server time, our time when it arrived); arriving late
-// only ever makes the offset look smaller, so the largest offset seen in the last few seconds is the best estimate.
-export function createClock(windowMs = 5000) {
-  let samples: { off: number; at: number }[] = []
+// The server's clock as seen from here (pure). The explorer's scene clock drifts against the server's (seen in the
+// explorer, Nov 28: 7–30 s apart after a minute), so only the newest sample is trusted; the server republishes its
+// clock every second, so the estimate is never more than about a second stale.
+export function createClock() {
+  let off = 0
   return {
     sample(server: number, local: number) {
-      samples.push({ off: server - local, at: local })
-      samples = samples.filter((s) => local - s.at <= windowMs)
+      off = server - local
     },
-    offset(): number {
-      return samples.length ? Math.max(...samples.map((s) => s.off)) : 0
-    }
+    offset: () => off
   }
 }

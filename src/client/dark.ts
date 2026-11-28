@@ -6,7 +6,7 @@ import { radarBlip } from '../shared/radar'
 import { RunEvent } from '../shared/run'
 import { dot, norm, sub, Vec3 } from '../shared/vec'
 import { hudState } from './hudState'
-import { bossView, fighterViews, mySeat, serverNow } from './me'
+import { bossView, fighterViews, mySeat } from './me'
 import { onEvent } from './net'
 import { drawnAt } from './positions'
 import { flareAt, flares } from './starView'
@@ -45,7 +45,7 @@ export function setupDark() {
       }
       if (b && !b.dormant) {
         for (const w of b.windups) blips.push({ ...radarBlip(me, w.aim, RANGE), kind: 'threat' })
-        const sNow = serverNow()
+        const sNow = Date.now()
         for (const f of flares) blips.push({ ...radarBlip(me, flareAt(f, sNow), RANGE), kind: 'threat' })
       }
     }

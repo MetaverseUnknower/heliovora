@@ -9,7 +9,7 @@ import { shaftDir } from '../shared/boss'
 import { SHAFT_HALF_DEG } from '../shared/tuning'
 import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
 import { bloom, wilt } from './arena'
-import { bossView, serverNow } from './me'
+import { bossView, seenAt } from './me'
 import { onEvent } from './net'
 import { drawnAt } from './positions'
 
@@ -17,7 +17,9 @@ const C = ARENA.center
 const V = (p: Vec3) => Vector3.create(p.x, p.y, p.z)
 const up = Vector3.Up()
 
-export type Flare = { origin: Vec3; dir: Vec3; speed: number; at: number; e: Entity; hitMe: boolean }
+/** t0: when it left the star, on this client's clock (volleys keep the server's spacing between flares). */
+export type Flare = { origin: Vec3; dir: Vec3; speed: number; t0: number; e: Entity; hitMe: boolean }
+let volley = { serverAt: 0, localAt: 0 }
 export const flares: Flare[] = []
 export const starParts = { star: 0 as Entity, shell: 0 as Entity, rim: 0 as Entity, eye: 0 as Entity }
 export const starFx = { shake: 0 }
@@ -83,7 +85,9 @@ export function setupStarView() {
       const f = engine.addEntity()
       Transform.create(f, { position: V(e.origin), rotation: Quaternion.fromToRotation(up, V(e.dir)), scale: Vector3.create(3, 6, 3) })
       GltfContainer.create(f, { src: 'assets/models/flare.glb' })
-      flares.push({ origin: e.origin, dir: e.dir, speed: e.speed, at: e.at, e: f, hitMe: false })
+      // the first flare of a volley leaves now; the rest keep their spacing
+      if (e.at - volley.serverAt > 1000 || e.at < volley.serverAt) volley = { serverAt: e.at, localAt: Date.now() }
+      flares.push({ origin: e.origin, dir: e.dir, speed: e.speed, t0: volley.localAt + (e.at - volley.serverAt), e: f, hitMe: false })
     } else if (e.kind === 'roar') roar = 1
     else if (e.kind === 'inhale') inhaleUntil = Date.now() + e.ms
     else if (e.kind === 'dead') {
@@ -98,7 +102,6 @@ export function setupStarView() {
   engine.addSystem((dt) => {
     const now = Date.now()
     const b = bossView()
-    const sNow = serverNow()
 
     // the crust breathes; it swells on a roar; it falls away when the star is saved
     roar = Math.max(0, roar - dt * 1.2)
@@ -142,7 +145,7 @@ export function setupStarView() {
         t.scale = Vector3.Zero()
         return
       }
-      const d = shaftDir(sft, sNow)
+      const d = shaftDir({ ...sft, t0: seenAt(`shaft:${sft.t0}:${sft.yaw0}`) }, now)
       const L = ARENA.radius * 1.15
       t.position = V(add(C, scale(d, L / 2)))
       t.rotation = Quaternion.fromToRotation(up, V(d))
@@ -171,8 +174,10 @@ export function setupStarView() {
     // the corona: a faint haze, swelling while it inhales
     const inhaling = now < inhaleUntil || !!b?.inhale
     const cs = ARENA.coronaR * 2 * (inhaling ? 1.3 + 0.08 * Math.sin(now / 90) : 1)
-    Transform.getMutable(corona).scale = Vector3.create(cs, cs, cs)
-    const ca = dead ? 0.12 : inhaling ? 0.3 : 0.1
+    const hidden = !dead && (!b || b.dormant)
+    Transform.getMutable(corona).scale = hidden ? Vector3.Zero() : Vector3.create(cs, cs, cs)
+    // asleep, it gives nothing away: no haze at all
+    const ca = dead ? 0.12 : !b || b.dormant ? 0 : inhaling ? 0.3 : 0.1
     Material.setPbrMaterial(corona, {
       albedoColor: dead ? Color4.create(1, 0.75, 0.3, ca) : Color4.create(0.7, 0.25, 1, ca),
       emissiveColor: dead ? Color3.create(1, 0.7, 0.3) : Color3.create(0.6, 0.2, 1),
@@ -212,7 +217,7 @@ export function setupStarView() {
     if (b && !dead) {
       for (const w of b.windups) {
         if (w.attack !== 'tendril') continue
-        const u = Math.max(0, Math.min(1, (sNow - w.at) / w.ms))
+        const u = Math.max(0, Math.min(1, (now - seenAt(`windup:${w.targetId}:${w.at}`)) / w.ms))
         const base = surface(w.aim)
         draw(base, add(base, scale(sub(w.aim, base), 0.15 + 0.85 * u * u)), 3 + 1.5 * Math.sin(now / 50), w.targetId)
       }
@@ -226,7 +231,7 @@ export function setupStarView() {
     // flares fly out and fade after six seconds
     for (let i = flares.length - 1; i >= 0; i--) {
       const f = flares[i]
-      const t = (sNow - f.at) / 1000
+      const t = (now - f.t0) / 1000
       if (t > 6 || dead) {
         engine.removeEntity(f.e)
         flares.splice(i, 1)
@@ -239,4 +244,5 @@ export function setupStarView() {
 }
 
 /** Where a flare is now (server time), for the pilot's own hit check. */
-export const flareAt = (f: Flare, sNow: number) => add(f.origin, scale(f.dir, f.speed * Math.max(0, (sNow - f.at) / 1000)))
+/** Where a flare is at `now` (this client's clock). */
+export const flareAt = (f: Flare, now: number) => add(f.origin, scale(f.dir, f.speed * Math.max(0, (now - f.t0) / 1000)))
