@@ -92,7 +92,10 @@ hull_of('prow', [(SX1 + 100, 25, 14), (SX1 + 100, 31, 14), (SX1 + 100, 28, 22), 
 # sloped armour skirts along the top and bottom edges of the north face: not a box
 hull_of('skirtTop', [(SX0, Z1 - 2, DECK1 - 8), (SX1, Z1 - 2, DECK1 - 8), (SX0, Z1 + 3, DECK1 - 5), (SX1, Z1 + 3, DECK1 - 5),
                      (SX0, Z1 - 2, DECK1), (SX1, Z1 - 2, DECK1)], PLATE)
-hull_of('skirtLow', [(SX0, Z1 - 2, 0), (SX1, Z1 - 2, 0), (SX0, Z1 + 2, 4), (SX1, Z1 + 2, 4), (SX0, Z1 - 2, 6), (SX1, Z1 - 2, 6)], DARK)
+# (either side of the hangar: across it, it stood in the bay's mouth: playtest "a black bottom section to the ship
+# that seems to block the entry to the hangar")
+for xa, xb in ((SX0, HX0), (HX1, SX1)):
+    hull_of('skirtLow', [(xa, Z1 - 2, 0), (xb, Z1 - 2, 0), (xa, Z1 + 2, 4), (xb, Z1 + 2, 4), (xa, Z1 - 2, 6), (xb, Z1 - 2, 6)], DARK)
 # the stern: an engine block and four great engines firing west
 box('sternBlock', SX0 - 30, SX0, Z0 + 2, Z1 - 4, 2, DECK1 - 2, PLATE)
 for z in (16, 40):
