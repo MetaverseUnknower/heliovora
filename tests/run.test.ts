@@ -1,0 +1,239 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { ARENA } from '../src/shared/arena'
+import { createRun, Run, RunEvent } from '../src/shared/run'
+import { Pose } from '../src/shared/smooth'
+import {
+  BOSS_HP_PER_FIGHTER, COUNTDOWN_S, END_S, FLARE_DMG, HELD_DPS, HULL, LAUNCH_S, MAX_HITS_PER_S, RELAUNCH_S, RESERVE_BASE
+} from '../src/shared/tuning'
+
+const C = ARENA.center
+let now = 0
+let sent: { to: string[] | 'all'; ev: RunEvent }[] = []
+let run: Run
+const kinds = () => sent.map((s) => s.ev.kind)
+const advance = (s: number) => {
+  const end = now + s * 1000
+  while (now < end) {
+    now += 100
+    run.tick()
+  }
+}
+const f = (id: number) => run.fighterViews()[id]
+const pose = (seq: number, o: Partial<Pose> = {}): Pose => ({ x: C.x + 60, y: C.y, z: C.z, yaw: 0, pitch: 0, bank: 0, seq, t: now, ...o })
+
+beforeEach(() => {
+  now = 0
+  sent = []
+  run = createRun({ now: () => now, rnd: () => 0.99, send: (to, ev) => sent.push({ to, ev }), log: () => {} })
+})
+
+/** board a, launch, and fly into the fight */
+function solo(a = 'a') {
+  run.board(a, 0, 'pilot')
+  advance(COUNTDOWN_S + LAUNCH_S + 0.2)
+  run.pose(a, pose(1))
+}
+
+describe('seats', () => {
+  it('fills a free pilot seat, not a taken one', () => {
+    expect(run.board('a', 0, 'pilot')).toBe(true)
+    expect(run.board('b', 0, 'pilot')).toBe(false)
+    expect(f(0).pilot).toBe('a')
+  })
+  it('opens a copilot seat only once the fighter has a pilot', () => {
+    expect(run.board('b', 1, 'copilot')).toBe(false)
+    run.board('a', 1, 'pilot')
+    expect(run.board('b', 1, 'copilot')).toBe(true)
+  })
+  it('moves you when you board again', () => {
+    run.board('a', 0, 'pilot')
+    run.board('a', 2, 'pilot')
+    expect(f(0).pilot).toBe('')
+    expect(f(2).pilot).toBe('a')
+  })
+  it('starts a 30 s countdown on the first board', () => {
+    run.board('a', 0, 'pilot')
+    expect(run.runView().phase).toBe('countdown')
+    expect(run.runView().countdownEnds).toBe(COUNTDOWN_S * 1000)
+  })
+  it('launches at once when all eight seats are full', () => {
+    for (let i = 0; i < 4; i++) {
+      run.board(`p${i}`, i, 'pilot')
+      run.board(`c${i}`, i, 'copilot')
+    }
+    expect(run.runView().phase).toBe('launching')
+  })
+  it('gives a seat up on leaving', () => {
+    run.board('a', 0, 'pilot')
+    run.board('b', 1, 'pilot')
+    run.leave('a')
+    expect(f(0).pilot).toBe('')
+  })
+})
+
+describe('launch', () => {
+  it('launches the crewed fighters when the countdown ends, then fights', () => {
+    run.board('a', 0, 'pilot')
+    run.board('b', 2, 'pilot')
+    advance(COUNTDOWN_S)
+    expect(run.runView().phase).toBe('launching')
+    expect(sent.find((s) => s.ev.kind === 'launch')!.ev).toEqual({ kind: 'launch', fighters: [0, 2] })
+    advance(LAUNCH_S)
+    expect(run.runView().phase).toBe('fighting')
+    expect([f(0).state, f(1).state, f(2).state]).toEqual(['flying', 'hangar', 'flying'])
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 2)
+    expect(run.runView().reserve).toBe(RESERVE_BASE + 2)
+  })
+})
+
+describe('joining late', () => {
+  it('takes a free copilot seat on a flying fighter', () => {
+    solo()
+    expect(run.board('b', 0, 'copilot')).toBe(true)
+  })
+  it('launches a hangar fighter alone, and the star grows', () => {
+    solo()
+    const hp = run.bossView().hp
+    expect(run.board('b', 1, 'pilot')).toBe(true)
+    expect(f(1).state).toBe('launching')
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 2)
+    expect(run.bossView().hp).toBeGreaterThan(hp)
+    advance(LAUNCH_S / 2 + 0.1)
+    expect(f(1).state).toBe('flying')
+  })
+  it('refuses boarding while launching, won or lost — without restarting the countdown (Review Focus 4)', () => {
+    run.board('a', 0, 'pilot')
+    advance(COUNTDOWN_S)
+    expect(run.board('b', 1, 'pilot')).toBe(false)
+    expect(run.runView().phase).toBe('launching')
+  })
+})
+
+describe('poses', () => {
+  it('come from the pilot only', () => {
+    solo()
+    run.board('c', 0, 'copilot')
+    run.pose('c', pose(5, { x: 1 }))
+    run.pose('z', pose(6, { x: 2 }))
+    expect(f(0).pose!.x).toBe(C.x + 60)
+  })
+})
+
+describe('hull', () => {
+  it('burns while held, falls to down, and relaunches from the reserve', () => {
+    solo()
+    const reserve = run.runView().reserve
+    run.hurt('a', 999, 'flare')
+    expect(f(0).hull).toBe(HULL - FLARE_DMG)
+    for (let i = 0; i < 6; i++) run.hurt('a', FLARE_DMG, 'flare')
+    expect(f(0).hull).toBe(0)
+    advance(0.1)
+    expect(f(0).state).toBe('down')
+    expect(kinds()).toContain('down')
+    advance(RELAUNCH_S)
+    expect(f(0).state).toBe('flying')
+    expect(f(0).hull).toBe(HULL)
+    expect(run.runView().reserve).toBe(reserve - 1)
+    expect(kinds()).toContain('relaunch')
+  })
+  it('only hurts from the fighter’s own crew', () => {
+    solo()
+    run.hurt('z', 10, 'flare')
+    expect(f(0).hull).toBe(HULL)
+  })
+  it('loses hull while a tendril holds it', () => {
+    solo()
+    // put it where the boss's tendril lands: rnd 0.99 gives an inhale, so grab it directly
+    run.debugGrab(0)
+    advance(1)
+    expect(f(0).held).toBe(true)
+    expect(f(0).hull).toBeCloseTo(HULL - HELD_DPS, 0)
+  })
+  it('is out when the reserve is empty, and the run is lost', () => {
+    solo()
+    const n = run.runView().reserve
+    for (let i = 0; i <= n; i++) {
+      for (let k = 0; k < 6; k++) run.hurt('a', FLARE_DMG, 'flare')
+      advance(RELAUNCH_S + 0.2)
+      run.pose('a', pose(1000 * (i + 2)))
+    }
+    expect(f(0).state).toBe('out')
+    expect(run.runView().phase).toBe('lost')
+    expect(kinds()).toContain('lost')
+  })
+})
+
+describe('the end of a run', () => {
+  it('wins when the star dies, then resets', () => {
+    solo()
+    run.debugOpen()
+    for (let i = 0; i < BOSS_HP_PER_FIGHTER * 2; i++) {
+      now += 130
+      run.hit('a', 'core', { x: C.x + 60, y: C.y, z: C.z })
+      if (run.runView().phase === 'won') break
+      run.debugOpen()
+    }
+    expect(run.runView().phase).toBe('won')
+    expect(kinds()).toContain('won')
+    advance(END_S + 0.2)
+    expect(run.runView().phase).toBe('waiting')
+    expect(f(0).pilot).toBe('')
+    expect(kinds()).toContain('reset')
+  })
+  it('releases every grab when the run ends (Review Focus 4)', () => {
+    solo()
+    run.debugGrab(0)
+    advance(0.2)
+    expect(f(0).held).toBe(true)
+    run.debugKill()
+    expect(run.runView().phase).toBe('won')
+    expect(f(0).held).toBe(false)
+  })
+})
+
+describe('hits', () => {
+  it('count only from flying crew, in range, at most MAX_HITS_PER_S', () => {
+    solo()
+    run.debugOpen()
+    const hp = run.bossView().hp
+    run.hit('z', 'core', C)
+    run.hit('a', 'core', { x: C.x + 500, y: C.y, z: C.z })
+    expect(run.bossView().hp).toBe(hp)
+    for (let i = 0; i < 20; i++) run.hit('a', 'core', { x: C.x + 60, y: C.y, z: C.z })
+    expect(hp - run.bossView().hp).toBeCloseTo(MAX_HITS_PER_S)
+  })
+  it('free a held fighter: gun hits from anyone, rolls from the held pilot', () => {
+    solo()
+    run.board('c', 0, 'copilot')
+    run.debugGrab(0)
+    for (let i = 0; i < 6; i++) run.hit('c', { tendril: 0 }, { x: C.x + 60, y: C.y, z: C.z })
+    advance(0.1)
+    expect(f(0).held).toBe(false)
+    run.debugGrab(0)
+    for (let i = 0; i < 12; i++) run.rolled('a')
+    advance(0.1)
+    expect(f(0).held).toBe(false)
+  })
+})
+
+describe('leaving mid-run (Review Focus 1)', () => {
+  it('promotes the copilot when the pilot leaves', () => {
+    solo()
+    run.board('c', 0, 'copilot')
+    run.leave('a')
+    expect(f(0).pilot).toBe('c')
+    expect(f(0).copilot).toBe('')
+    expect(f(0).state).toBe('flying')
+  })
+  it('goes back to waiting with a fresh star when the last crew member leaves', () => {
+    solo()
+    run.debugOpen()
+    run.hit('a', 'core', { x: C.x + 60, y: C.y, z: C.z })
+    run.debugGrab(0)
+    run.leave('a')
+    expect(run.runView().phase).toBe('waiting')
+    expect(run.bossView().hp).toBe(run.bossView().maxHp)
+    expect(run.bossView().grabs).toEqual([])
+    expect(kinds()).toContain('reset')
+  })
+})

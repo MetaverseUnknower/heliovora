@@ -24,7 +24,7 @@ export const FIRE_INTERVAL = 0.15
 export const EDGE_SOFT = 15 // metres inside the edge where the turn-back starts
 export const PULL_MAX = 9 // m/s² at the corona
 // ---- the boss
-export const BOSS_HP_PER_FIGHTER = 200
+export const BOSS_HP_PER_FIGHTER = 320
 export const HIT_DMG = 1
 export const CLOSED_DMG = 0.05 // fraction of HIT_DMG for a shot that isn't into the open core
 export const FIRST_MS = 2500
@@ -45,3 +45,18 @@ export const WEIGHTS = [
   [0.55, 0.3, 0.15],
   [0.6, 0.3, 0.1]
 ]
+// ---- the run
+export const SEATS_PER_FIGHTER = 2
+export const FIGHTERS = 4
+export const COUNTDOWN_S = 30
+export const LAUNCH_S = 8
+export const RELAUNCH_S = 5
+export const HULL = 100
+export const HELD_DPS = 6
+export const CORONA_DPS = 30
+export const FLARE_DMG = 10
+export const RESERVE_BASE = 3
+export const END_S = 12
+export const HIT_RANGE = 160
+export const MAX_HITS_PER_S = 8
+export const ROLL_DODGE_MS = 700 // a reported roll counts as rolling for this long

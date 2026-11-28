@@ -1,0 +1,290 @@
+// One run of the fight (pure; the server owns it). People board the carrier's four fighters as pilot or copilot; the
+// first aboard starts a countdown (a full carrier launches at once). The squadron launches, fights the possessed
+// star, and is relaunched from the carrier's reserve when shot down. The run is won when the star dies, and lost when
+// the reserve is spent with nobody left flying. Then it resets for the next crew.
+import { ARENA } from './arena'
+import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, stepBoss, Target } from './boss'
+import { Pose } from './smooth'
+import {
+  CORONA_DPS, COUNTDOWN_S, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
+  RELAUNCH_S, RESERVE_BASE, ROLL_DODGE_MS
+} from './tuning'
+import { dist, scale, sub, Vec3 } from './vec'
+
+export type Seat = 'pilot' | 'copilot'
+export type RunPhase = 'waiting' | 'countdown' | 'launching' | 'fighting' | 'won' | 'lost'
+export type FighterStateName = 'hangar' | 'launching' | 'flying' | 'down' | 'out'
+export type FighterView = {
+  id: number
+  pilot: string
+  copilot: string
+  hull: number
+  state: FighterStateName
+  downAt: number
+  held: boolean
+  pose: Pose | null
+}
+export type RunView = { phase: RunPhase; phaseAt: number; countdownEnds: number; reserve: number; startedAt: number; endedAt: number; crewCount: number }
+export type BossView = {
+  hp: number
+  maxHp: number
+  phase: number
+  open: boolean
+  faceId: number
+  inhale: boolean
+  windups: { attack: string; targetId: number; aim: Vec3; ms: number; at: number }[]
+  grabs: number[]
+}
+export type RunEvent =
+  | Exclude<BossEvent, { kind: 'hurt' }>
+  | { kind: 'launch'; fighters: number[] }
+  | { kind: 'down'; fighterId: number }
+  | { kind: 'relaunch'; fighterId: number }
+  | { kind: 'won' }
+  | { kind: 'lost' }
+  | { kind: 'reset' }
+export type HitTarget = 'core' | 'star' | { tendril: number }
+export type RunDeps = { now(): number; rnd(): number; send(to: string[] | 'all', ev: RunEvent): void; log(m: string): void }
+
+type Fighter = FighterView & { launchAt: number; vel: Vec3; rollingUntil: number; coronaAt: number }
+
+export function createRun(deps: RunDeps) {
+  const fresh = (id: number): Fighter => ({
+    id, pilot: '', copilot: '', hull: HULL, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
+    vel: { x: 0, y: 0, z: 0 }, rollingUntil: 0, coronaAt: 0
+  })
+  let fighters: Fighter[] = []
+  let boss: Boss = newBoss(1)
+  let view: RunView
+  let lastTick = deps.now()
+  const hits = new Map<string, number[]>()
+
+  function reset(announce: boolean) {
+    fighters = Array.from({ length: FIGHTERS }, (_, i) => fresh(i))
+    boss = newBoss(1)
+    view = { phase: 'waiting', phaseAt: deps.now(), countdownEnds: 0, reserve: 0, startedAt: 0, endedAt: 0, crewCount: 0 }
+    hits.clear()
+    if (announce) deps.send('all', { kind: 'reset' })
+  }
+  reset(false)
+
+  const crewed = () => fighters.filter((f) => f.pilot)
+  const seatOf = (a: string) => fighters.find((f) => f.pilot === a || f.copilot === a)
+  const setPhase = (phase: RunPhase) => (view = { ...view, phase, phaseAt: deps.now() })
+  const inPlay = (f: Fighter) => f.state === 'flying'
+
+  function emit(events: BossEvent[]) {
+    for (const e of events) {
+      if (e.kind === 'hurt') continue
+      deps.send('all', e)
+      if (e.kind === 'dead' && view.phase === 'fighting') {
+        view = { ...view, endedAt: deps.now() }
+        setPhase('won')
+        deps.send('all', { kind: 'won' })
+        deps.log('won')
+      }
+    }
+    const held = new Set(boss.grabs.map((g) => g.fighterId))
+    for (const f of fighters) f.held = held.has(f.id)
+  }
+
+  function launch() {
+    const ids = crewed().map((f) => f.id)
+    for (const f of crewed()) Object.assign(f, { state: 'launching', launchAt: deps.now(), hull: HULL })
+    boss = newBoss(ids.length)
+    view = { ...view, reserve: RESERVE_BASE + ids.length, crewCount: ids.length }
+    setPhase('launching')
+    deps.send('all', { kind: 'launch', fighters: ids })
+    deps.log(`launch ${ids.join(',')}`)
+  }
+
+  /** Take a out of their seat; a copilot left without a pilot moves up. */
+  function unseat(a: string) {
+    const f = seatOf(a)
+    if (!f) return
+    if (f.copilot === a) f.copilot = ''
+    else {
+      f.pilot = f.copilot
+      f.copilot = ''
+    }
+    if (!f.pilot) Object.assign(f, fresh(f.id))
+  }
+
+  function afterLeaving() {
+    if (crewed().length) {
+      view = { ...view, crewCount: crewed().length }
+      return
+    }
+    if (view.phase === 'countdown') {
+      setPhase('waiting')
+      view = { ...view, countdownEnds: 0 }
+    } else if (view.phase === 'launching' || view.phase === 'fighting') reset(true)
+  }
+
+  function lose() {
+    for (const g of boss.grabs) deps.send('all', { kind: 'release', fighterId: g.fighterId, how: 'gone' })
+    boss = { ...boss, grabs: [], windups: [], open: false }
+    for (const f of fighters) {
+      f.held = false
+      if (f.state === 'down') f.state = 'out'
+    }
+    view = { ...view, endedAt: deps.now() }
+    setPhase('lost')
+    deps.send('all', { kind: 'lost' })
+    deps.log('lost')
+  }
+
+  return {
+    board(a: string, id: number, seat: Seat): boolean {
+      const f = fighters[id]
+      if (!f || view.phase === 'launching' || view.phase === 'won' || view.phase === 'lost') return false
+      if ((seat === 'pilot' ? f.pilot : f.copilot) === a) return true
+      if (seat === 'pilot' && (f.pilot || f.state !== 'hangar')) return false
+      if (seat === 'copilot' && (f.copilot || !f.pilot || f.pilot === a)) return false
+      unseat(a)
+      if (seat === 'copilot' && !f.pilot) return false // its pilot was the one who moved
+      if (seat === 'pilot') f.pilot = a
+      else f.copilot = a
+      if (view.phase === 'waiting') {
+        setPhase('countdown')
+        view = { ...view, countdownEnds: deps.now() + COUNTDOWN_S * 1000 }
+      }
+      if (view.phase === 'fighting' && seat === 'pilot') {
+        // a latecomer takes a fighter still in the hangar: it launches alone, and the star grows to match
+        Object.assign(f, { state: 'launching', launchAt: deps.now(), hull: HULL })
+        boss = addCrew(boss, crewed().length)
+        view = { ...view, reserve: view.reserve + 1 }
+        deps.send('all', { kind: 'launch', fighters: [id] })
+      }
+      view = { ...view, crewCount: crewed().length }
+      if (view.phase === 'countdown' && fighters.every((x) => x.pilot && x.copilot)) launch()
+      return true
+    },
+
+    leave(a: string) {
+      if (!seatOf(a)) return
+      unseat(a)
+      afterLeaving()
+    },
+
+    pose(a: string, p: Pose) {
+      const f = fighters.find((x) => x.pilot === a)
+      if (!f || !inPlay(f)) return
+      const prev = f.pose
+      if (prev && p.seq > prev.seq && p.seq < prev.seq + 1000 && p.t > prev.t)
+        f.vel = scale(sub(p, prev), 1000 / (p.t - prev.t))
+      else if (prev && p.seq <= prev.seq) return
+      else f.vel = { x: 0, y: 0, z: 0 }
+      f.pose = p
+    },
+
+    rolled(a: string) {
+      const f = fighters.find((x) => x.pilot === a)
+      if (!f || !inPlay(f)) return
+      f.rollingUntil = deps.now() + ROLL_DODGE_MS
+      if (f.held) {
+        const r = hitTendril(boss, f.id, 'struggle')
+        boss = r.boss
+        emit(r.events)
+      }
+    },
+
+    hit(a: string, target: HitTarget, from: Vec3) {
+      const f = seatOf(a)
+      if (!f || !inPlay(f) || view.phase !== 'fighting') return
+      if (dist(from, ARENA.center) > HIT_RANGE) return
+      const now = deps.now()
+      const mine = (hits.get(a) ?? []).filter((t) => now - t < 1000)
+      if (mine.length >= MAX_HITS_PER_S) return
+      mine.push(now)
+      hits.set(a, mine)
+      const r = typeof target === 'string' ? hitBoss(boss, target, now) : hitTendril(boss, target.tendril, 'gun')
+      boss = r.boss
+      emit(r.events)
+    },
+
+    hurt(a: string, amount: number, cause: 'flare' | 'corona') {
+      const f = seatOf(a)
+      if (!f || !inPlay(f) || view.phase !== 'fighting') return
+      const now = deps.now()
+      let dmg = Math.max(0, amount)
+      if (cause === 'flare') dmg = Math.min(dmg, FLARE_DMG)
+      else {
+        // the corona burns at most CORONA_DPS, however often it's reported
+        dmg = Math.min(dmg, (CORONA_DPS * Math.min(500, now - f.coronaAt)) / 1000)
+        f.coronaAt = now
+      }
+      f.hull = Math.max(0, f.hull - dmg)
+    },
+
+    tick() {
+      const now = deps.now()
+      const dt = Math.max(0, (now - lastTick) / 1000)
+      lastTick = now
+      const ph = view.phase
+      if (ph === 'countdown' && now >= view.countdownEnds) launch()
+      else if (ph === 'launching' && now - view.phaseAt >= LAUNCH_S * 1000) {
+        for (const f of fighters) if (f.state === 'launching') f.state = 'flying'
+        view = { ...view, startedAt: now }
+        setPhase('fighting')
+      } else if (ph === 'fighting') {
+        for (const f of fighters) {
+          if (f.state === 'launching' && now - f.launchAt >= (LAUNCH_S / 2) * 1000) f.state = 'flying'
+          if (f.state === 'flying' && f.held) f.hull = Math.max(0, f.hull - HELD_DPS * dt)
+          if (f.state === 'flying' && f.hull <= 0) {
+            Object.assign(f, { state: 'down', downAt: now, pose: null })
+            deps.send('all', { kind: 'down', fighterId: f.id })
+          } else if (f.state === 'down' && now - f.downAt >= RELAUNCH_S * 1000) {
+            if (view.reserve > 0) {
+              view = { ...view, reserve: view.reserve - 1 }
+              Object.assign(f, { state: 'flying', hull: HULL })
+              deps.send('all', { kind: 'relaunch', fighterId: f.id })
+            } else f.state = 'out'
+          }
+        }
+        const targets: Target[] = fighters
+          .filter((f) => f.state === 'flying' && f.pose)
+          .map((f) => ({ id: f.id, pos: { x: f.pose!.x, y: f.pose!.y, z: f.pose!.z }, vel: f.vel, rolling: now < f.rollingUntil, alive: true }))
+        const r = stepBoss(boss, now, targets, deps.rnd)
+        boss = r.boss
+        emit(r.events)
+        if (view.phase === 'fighting') {
+          const c = crewed()
+          const alive = c.some((f) => f.state === 'flying' || f.state === 'launching')
+          const pending = c.some((f) => f.state === 'down') && view.reserve > 0
+          if (c.length && !alive && !pending) lose()
+        }
+      } else if ((ph === 'won' || ph === 'lost') && now - view.endedAt >= END_S * 1000) reset(true)
+    },
+
+    runView: (): RunView => ({ ...view, crewCount: crewed().length }),
+    fighterViews: (): FighterView[] =>
+      fighters.map(({ id, pilot, copilot, hull, state, downAt, held, pose }) => ({ id, pilot, copilot, hull, state, downAt, held, pose })),
+    bossView: (): BossView => ({
+      hp: boss.hp,
+      maxHp: boss.maxHp,
+      phase: boss.phase,
+      open: boss.open,
+      faceId: boss.faceId,
+      inhale: deps.now() < boss.inhaleUntil,
+      windups: boss.windups.map((w) => ({ attack: w.attack, targetId: w.targetId, aim: w.aim, ms: w.ms, at: w.at })),
+      grabs: boss.grabs.map((g) => g.fighterId)
+    }),
+
+    // ---- for tests and the DEBUG build: force a state the dice would take a while to reach
+    debugGrab(id: number) {
+      boss = { ...boss, grabs: [...boss.grabs.filter((g) => g.fighterId !== id), { fighterId: id, tendrilHp: 12, since: deps.now() }] }
+      emit([{ kind: 'grab', fighterId: id }])
+    },
+    debugOpen() {
+      boss = { ...boss, open: true, openUntil: deps.now() + 3000, windups: [] }
+    },
+    debugKill() {
+      boss = { ...boss, open: true }
+      const r = hitBoss({ ...boss, hp: 0.01 }, 'core', deps.now())
+      boss = r.boss
+      emit(r.events)
+    }
+  }
+}
+export type Run = ReturnType<typeof createRun>
