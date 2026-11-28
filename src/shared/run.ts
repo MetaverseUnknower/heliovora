@@ -34,6 +34,8 @@ export type BossView = {
   inhale: boolean
   windups: { attack: string; targetId: number; aim: Vec3; ms: number; at: number }[]
   grabs: number[]
+  dormant: boolean
+  shafts: { yaw0: number; pitch: number; rate: number; t0: number }[]
 }
 export type RunEvent =
   | Exclude<BossEvent, { kind: 'hurt' }>
@@ -268,7 +270,9 @@ export function createRun(deps: RunDeps) {
       faceId: boss.faceId,
       inhale: deps.now() < boss.inhaleUntil,
       windups: boss.windups.map((w) => ({ attack: w.attack, targetId: w.targetId, aim: w.aim, ms: w.ms, at: w.at })),
-      grabs: boss.grabs.map((g) => g.fighterId)
+      grabs: boss.grabs.map((g) => g.fighterId),
+      dormant: boss.dormant,
+      shafts: boss.shafts.map((x) => ({ ...x }))
     }),
 
     // ---- for tests and the DEBUG build: force a state the dice would take a while to reach

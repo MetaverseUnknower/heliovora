@@ -18,7 +18,9 @@ const all: RunEvent[] = [
   { kind: 'relaunch', fighterId: 1 },
   { kind: 'won' },
   { kind: 'lost' },
-  { kind: 'reset' }
+  { kind: 'reset' },
+  { kind: 'wake' },
+  { kind: 'blind', fighterId: 1, ms: 1600 }
 ]
 
 describe('the event wire', () => {

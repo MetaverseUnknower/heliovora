@@ -41,7 +41,9 @@ export function bossView(): BossView | null {
     return {
       hp: b.hp, maxHp: b.maxHp, phase: b.phase, open: b.open, faceId: b.faceId, inhale: b.inhale,
       windups: b.windups.map((w) => ({ attack: w.attack, targetId: w.targetId, aim: { x: w.ax, y: w.ay, z: w.az }, ms: w.ms, at: w.at })),
-      grabs: [...b.grabs]
+      grabs: [...b.grabs],
+      dormant: b.dormant,
+      shafts: b.shafts.map((x) => ({ ...x }))
     }
   return null
 }

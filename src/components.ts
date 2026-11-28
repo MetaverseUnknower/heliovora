@@ -45,7 +45,9 @@ export const BossState = engine.defineComponent('hollowstar::BossState', {
   windups: Schemas.Array(
     Schemas.Map({ attack: Schemas.String, targetId: Schemas.Number, ax: Schemas.Number, ay: Schemas.Number, az: Schemas.Number, ms: Schemas.Number, at: Schemas.Number })
   ),
-  grabs: Schemas.Array(Schemas.Number)
+  grabs: Schemas.Array(Schemas.Number),
+  dormant: Schemas.Boolean,
+  shafts: Schemas.Array(Schemas.Map({ yaw0: Schemas.Number, pitch: Schemas.Number, rate: Schemas.Number, t0: Schemas.Number }))
 })
 
 RunState.validateBeforeChange((v) => v.senderAddress === AUTH_SERVER_PEER_ID)

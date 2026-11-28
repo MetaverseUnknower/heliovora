@@ -60,6 +60,10 @@ export function simulate(seed: number, bot: Bot) {
       struggleAt = now + 250
       run.rolled('bot')
     }
+    if (b.dormant && now >= fireAt) {
+      fireAt = now + 150
+      run.hit('bot', 'star', pos) // wake it
+    }
     if (b.open && now >= fireAt) {
       fireAt = now + 150
       if (luck() < bot.aim) run.hit('bot', 'core', pos)

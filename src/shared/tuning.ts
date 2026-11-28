@@ -60,3 +60,10 @@ export const END_S = 12
 export const HIT_RANGE = 160
 export const MAX_HITS_PER_S = 8
 export const ROLL_DODGE_MS = 700 // a reported roll counts as rolling for this long
+// ---- the dark (user amendment): it sleeps until shot; its light blinds, and blindness is its opening
+export const WAKE_MS = 1500
+export const SHAFT_HALF_DEG = 6
+export const SHAFT_RATE = 9 // deg/s
+export const BLIND_MS = 1600
+export const BLIND_WINDUP_MS = 600
+export const BLIND_COOLDOWN_MS = 6000

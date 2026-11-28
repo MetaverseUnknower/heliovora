@@ -3,16 +3,21 @@
 // miss, its core opens for a few seconds: that is when it can be hurt. Below 66% it roars, then chains two attacks
 // before opening; below 33% wind-ups are shortest and tendrils reach for two fighters at once.
 import { ARENA } from './arena'
+import { forward } from './flight'
 import {
   BOSS_HP_PER_FIGHTER, CATCH_R, CLOSED_DMG, EVERY_MS, FIRST_MS, FLARE_SPEED, FLARE_SPREAD, HELD_MAX_MS, HIT_DMG,
-  INHALE_MS, OPEN_MS, PHASE_AT, ROAR_MS, TENDRIL_HP, WEIGHTS, WINDUP_MS
+  INHALE_MS, OPEN_MS, PHASE_AT, ROAR_MS, TENDRIL_HP, WEIGHTS, WINDUP_MS, WAKE_MS, SHAFT_HALF_DEG, SHAFT_RATE, BLIND_MS,
+  BLIND_WINDUP_MS, BLIND_COOLDOWN_MS
 } from './tuning'
-import { add, dist, norm, scale, sub, Vec3 } from './vec'
+import { add, dist, dot, norm, scale, sub, Vec3 } from './vec'
 
 export type Target = { id: number; pos: Vec3; vel: Vec3; rolling: boolean; alive: boolean }
 export type Attack = 'tendril' | 'inhale' | 'flare'
 export type Windup = { attack: Attack; targetId: number; aim: Vec3; at: number; ms: number }
 export type Grab = { fighterId: number; tendrilHp: number; since: number }
+/** A beam of starlight from a crack, sweeping round: direction forward(yaw0 + rate·(t − t0)/1000, pitch). */
+export type Shaft = { yaw0: number; pitch: number; rate: number; t0: number }
+export const shaftDir = (s: Shaft, t: number): Vec3 => forward(s.yaw0 + (s.rate * (t - s.t0)) / 1000, s.pitch)
 export type Boss = {
   hp: number
   maxHp: number
@@ -27,6 +32,9 @@ export type Boss = {
   chained: boolean
   turn: number
   dead: boolean
+  dormant: boolean // asleep until first shot
+  shafts: Shaft[]
+  blindUntil: Record<number, number>
 }
 export type ReleaseHow = 'shot' | 'struggled' | 'timeout' | 'gone'
 export type BossEvent =
@@ -40,6 +48,8 @@ export type BossEvent =
   | { kind: 'roar'; phase: number }
   | { kind: 'hurt'; amount: number; core: boolean }
   | { kind: 'dead' }
+  | { kind: 'wake' }
+  | { kind: 'blind'; fighterId: number; ms: number }
 
 type Out = { boss: Boss; events: BossEvent[] }
 
@@ -47,7 +57,7 @@ export function newBoss(crewed: number): Boss {
   const maxHp = BOSS_HP_PER_FIGHTER * Math.max(1, crewed)
   return {
     hp: maxHp, maxHp, phase: 1, open: false, openUntil: 0, nextAt: -1, windups: [], grabs: [], inhaleUntil: 0,
-    faceId: -1, chained: false, turn: 0, dead: false
+    faceId: -1, chained: false, turn: 0, dead: false, dormant: true, shafts: [], blindUntil: {}
   }
 }
 
@@ -71,10 +81,10 @@ function pickTargets(b: Boss, live: Target[], n: number): Target[] {
   return out
 }
 
-function begin(b: Boss, now: number, live: Target[], rnd: () => number, ev: BossEvent[]): Boss {
-  const attack = pickAttack(b.phase, rnd)
-  const ms = WINDUP_MS[b.phase - 1]
-  const targets = pickTargets(b, live, attack === 'tendril' && b.phase === 3 ? 2 : 1)
+function begin(b: Boss, now: number, live: Target[], rnd: () => number, ev: BossEvent[], blindside?: Target): Boss {
+  const attack = blindside ? 'tendril' : pickAttack(b.phase, rnd)
+  const ms = blindside ? BLIND_WINDUP_MS : WINDUP_MS[b.phase - 1]
+  const targets = blindside ? [blindside] : pickTargets(b, live, attack === 'tendril' && b.phase === 3 ? 2 : 1)
   const windups: Windup[] = targets.map((t) => ({
     attack,
     targetId: t.id,
@@ -103,7 +113,7 @@ function flares(target: Target, now: number, rnd: () => number, ev: BossEvent[])
 }
 
 export function stepBoss(b: Boss, now: number, targets: Target[], rnd: () => number): Out {
-  if (b.dead) return { boss: b, events: [] }
+  if (b.dead || b.dormant) return { boss: b, events: [] }
   const ev: BossEvent[] = []
   const live = targets.filter((t) => t.alive)
   const byId = new Map(live.map((t) => [t.id, t]))
@@ -152,6 +162,18 @@ export function stepBoss(b: Boss, now: number, targets: Target[], rnd: () => num
     }
   } else if (live.length && b.nextAt >= 0 && now >= b.nextAt) b = begin(b, now, live, rnd, ev)
 
+  // starlight from its cracks blinds whoever it sweeps over, and a blinded fighter is its opening
+  const cos = Math.cos((SHAFT_HALF_DEG * Math.PI) / 180)
+  for (const t of live) {
+    if (now < (b.blindUntil[t.id] ?? 0)) continue
+    const to = norm(sub(t.pos, ARENA.center))
+    if (!b.shafts.some((s) => dot(shaftDir(s, now), to) >= cos)) continue
+    ev.push({ kind: 'blind', fighterId: t.id, ms: BLIND_MS })
+    b = { ...b, blindUntil: { ...b.blindUntil, [t.id]: now + BLIND_COOLDOWN_MS } }
+    const idle = !b.open && !b.windups.length && !b.grabs.some((g) => g.fighterId === t.id)
+    if (idle) b = begin(b, now, live, rnd, ev, t)
+  }
+
   return { boss: b, events: ev }
 }
 
@@ -161,6 +183,10 @@ export function hitBoss(b: Boss, part: 'core' | 'star', now: number): Out {
   const amount = core ? HIT_DMG : HIT_DMG * CLOSED_DMG
   const hp = Math.max(0, b.hp - amount)
   const ev: BossEvent[] = [{ kind: 'hurt', amount, core }]
+  if (b.dormant) {
+    ev.push({ kind: 'wake' }, { kind: 'roar', phase: 1 })
+    b = { ...b, dormant: false, nextAt: now + WAKE_MS }
+  }
   if (hp <= 0) {
     for (const g of b.grabs) ev.push({ kind: 'release', fighterId: g.fighterId, how: 'gone' })
     ev.push({ kind: 'dead' })
@@ -171,7 +197,10 @@ export function hitBoss(b: Boss, part: 'core' | 'star', now: number): Out {
   let next = { ...b, hp }
   if (phase > b.phase) {
     ev.push({ kind: 'roar', phase })
-    next = { ...next, phase, nextAt: Math.max(next.nextAt, now + ROAR_MS) }
+    const shafts = [...next.shafts]
+    while (shafts.length < phase - 1)
+      shafts.push({ yaw0: 70 + shafts.length * 180, pitch: shafts.length ? 22 : 0, rate: shafts.length ? -SHAFT_RATE : SHAFT_RATE, t0: now })
+    next = { ...next, phase, shafts, nextAt: Math.max(next.nextAt, now + ROAR_MS) }
   }
   return { boss: next, events: ev }
 }

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { ARENA } from '../src/shared/arena'
-import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, stepBoss, Target } from '../src/shared/boss'
+import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss as sleeping, stepBoss, Target } from '../src/shared/boss'
+
+/** these tests are about the fight itself: start with the star already awake */
+const newBoss = (crewed: number): Boss => ({ ...sleeping(crewed), dormant: false })
 import {
   BOSS_HP_PER_FIGHTER, CATCH_R, EVERY_MS, HELD_MAX_MS, HIT_DMG, INHALE_MS, OPEN_MS, WINDUP_MS
 } from '../src/shared/tuning'
