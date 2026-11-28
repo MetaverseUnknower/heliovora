@@ -43,7 +43,7 @@ export const TENDRIL_TRACK = 30
 export const HELD_MAX_MS = 7000
 export const INHALE_MS = 3500
 export const PHASE_AT = [0.66, 0.33]
-export const TENDRIL_HP = 12
+export const TENDRIL_HP = 9 // playtest (lost, 17 grabs, 336 hull held): was 12. A struggle takes 1, a gun hit 2
 export const FLARE_SPEED = 40
 export const FLARE_SPREAD = 12 // degrees
 // attack weights per phase: tendril, flare, inhale
@@ -59,7 +59,7 @@ export const COUNTDOWN_S = 30
 export const LAUNCH_S = 8
 export const RELAUNCH_S = 5
 export const HULL = 100
-export const HELD_DPS = 6
+export const HELD_DPS = 4 // playtest: was 6
 export const CORONA_DPS = 30
 export const FLARE_DMG = 10
 export const RESERVE_BASE = 3

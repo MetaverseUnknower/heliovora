@@ -223,3 +223,18 @@ describe('death and crew', () => {
     expect(b.hp).toBeCloseTo(BOSS_HP_PER_FIGHTER)
   })
 })
+
+describe('the rift waits for whoever it caught (playtest: lost at 70%, 17 grabs; the rift opened while you were held)', () => {
+  it('stays open while anyone is held, and gives the full OPEN_MS from the release', () => {
+    let b: Boss = { ...newBoss(1), open: true, openUntil: OPEN_MS, nextAt: 1e9, grabs: [{ fighterId: 0, tendrilHp: 12, since: 0 }] }
+    const targets = [T(0)]
+    for (let now = 0; now <= OPEN_MS + 2000; now += 100) b = stepBoss(b, now, targets, tendrilRnd).boss
+    expect(b.open).toBe(true) // still held at OPEN_MS + 2 s: still open
+    const freedAt = OPEN_MS + 2000
+    b = { ...b, grabs: [] } // it broke free
+    for (let now = freedAt + 100; now < freedAt + OPEN_MS - 100; now += 100) b = stepBoss(b, now, targets, tendrilRnd).boss
+    expect(b.open).toBe(true) // the full window after the release
+    for (let now = freedAt + OPEN_MS; now <= freedAt + OPEN_MS + 200; now += 100) b = stepBoss(b, now, targets, tendrilRnd).boss
+    expect(b.open).toBe(false)
+  })
+})

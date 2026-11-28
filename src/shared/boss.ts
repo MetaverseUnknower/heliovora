@@ -165,6 +165,9 @@ export function stepBoss(b: Boss, now: number, targets: Target[], rnd: () => num
       else b = openCore(b, now, ev)
     }
   } else if (b.open) {
+    // it waits for whoever it caught: open while anyone is held, the full window from the last release (playtest:
+    // the rift opened as you were caught, and you spent it struggling)
+    if (b.grabs.length) b = { ...b, openUntil: Math.max(b.openUntil, now + OPEN_MS) }
     if (now >= b.openUntil) {
       ev.push({ kind: 'close' })
       b = { ...b, open: false, nextAt: now + EVERY_MS[b.phase - 1] }
