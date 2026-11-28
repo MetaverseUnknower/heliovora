@@ -23,3 +23,10 @@ export function arenaFor(side: number): Arena {
 }
 
 export const ARENA = arenaFor(PARCELS_SIDE)
+
+/** The garden world the star lights: inside the black dome (whose round edge doesn't reach the scene's corners),
+ *  north-east of the star, and solid. */
+export const PLANET = {
+  c: { x: ARENA.center.x + ARENA.radius * 0.42, y: ARENA.center.y - 10, z: ARENA.center.z + ARENA.radius * 0.42 },
+  r: Math.round(ARENA.radius * 0.155)
+}

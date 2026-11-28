@@ -11,6 +11,7 @@ import { RunEvent } from '../shared/run'
 import { LAUNCH_S } from '../shared/tuning'
 import { add, scale, Vec3 } from '../shared/vec'
 import { copilotState, startCopilot, stopCopilot } from './copilot'
+import { PLANET_AT } from './arena'
 import { fleetPose } from './fleet'
 import { hudState } from './hudState'
 import { fighterViews, mySeat, phaseAge, runView, seenAt } from './me'
@@ -105,9 +106,12 @@ export function setupLaunch() {
       if (copilotState()) stopCopilot()
       useCamera(true)
       hudState.mode = 'watch'
-      const a = -2.6 + ((Date.now() - wonAt) / 1000) * 0.035 // from the south-west, looking past the star to the garden world
-      const r = ARENA.starR * 3.6
-      placeCamera({ x: ARENA.center.x + Math.cos(a) * r, y: ARENA.center.y + 25, z: ARENA.center.z + Math.sin(a) * r }, ARENA.center)
+      // from the south, drifting slowly: the reborn star on the left, the garden world blooming beyond it on the right
+      const s = (Date.now() - wonAt) / 1000
+      const C = ARENA.center
+      const cam = { x: C.x - 75 + s * 2, y: C.y + 20 + s * 0.6, z: C.z - ARENA.starR * 4.2 }
+      const look = { x: C.x + (PLANET_AT.x - C.x) * 0.45, y: C.y + (PLANET_AT.y - C.y) * 0.45, z: C.z + (PLANET_AT.z - C.z) * 0.45 }
+      placeCamera(cam, look)
       return
     }
 

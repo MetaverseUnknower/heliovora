@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARENA } from '../src/shared/arena'
+import { ARENA, PLANET } from '../src/shared/arena'
 import { boundary, Flight, FlightEnv, FlightInput, forward, newFlight, pullAt, rolling, stepFlight } from '../src/shared/flight'
 import { BOOST, CRUISE, DASH_SPEED, ROLL_TIME, TURN_RATE, UTURN_TIME } from '../src/shared/tuning'
 import { dist, len, sub } from '../src/shared/vec'
@@ -167,5 +167,21 @@ describe('held by a tendril', () => {
   it('slows to a crawl: the tendril holds it almost still', () => {
     const f = fly(start(), 3, {}, { ...calm, steer: 0.2, speedCap: 6 })
     expect(f.speed).toBeLessThanOrEqual(6.5)
+  })
+})
+
+describe('the garden world', () => {
+  it('is inside the dome and the arena, clear of the star, and solid', () => {
+    const dome = (p: { x: number; y: number; z: number }) =>
+      ((p.x - ARENA.sceneMax / 2) / (ARENA.sceneMax / 2 - 1)) ** 2 + (p.y / (ARENA.ceilY + 8)) ** 2 + ((p.z - ARENA.sceneMax / 2) / (ARENA.sceneMax / 2 - 1)) ** 2
+    // its farthest point from the scene's middle is still inside the dome
+    const far = { x: PLANET.c.x + PLANET.r * 0.71, y: PLANET.c.y + PLANET.r * 0.5, z: PLANET.c.z + PLANET.r * 0.71 }
+    expect(dome(far)).toBeLessThan(1)
+    expect(dist(PLANET.c, C) - PLANET.r).toBeGreaterThan(ARENA.coronaR + 30)
+    let f = newFlight({ x: PLANET.c.x - PLANET.r - 15, y: PLANET.c.y, z: PLANET.c.z }, 90)
+    for (let t = 0; t < 3; t += DT) {
+      f = stepFlight(f, none, calm, DT)
+      expect(dist(f.pos, PLANET.c)).toBeGreaterThanOrEqual(PLANET.r * 1.05 - 0.01)
+    }
   })
 })

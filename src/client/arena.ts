@@ -1,10 +1,13 @@
 // The space around the fight: the night sky (the skybox at midnight is full of stars), the garden world the star
 // lights, dim until the star is saved, and a few drifting rocks for a sense of speed.
-import { engine, Entity, GltfContainer, Material, MeshRenderer, Transform, Tween, EasingFunction } from '@dcl/sdk/ecs'
-import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
-import { ARENA } from '../shared/arena'
+import { engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, Transform, Tween, EasingFunction } from '@dcl/sdk/ecs'
+import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
+import { ARENA, PLANET } from '../shared/arena'
 
-export const world = { planet: 0 as Entity, planetDim: 0 as Entity }
+export const world = { planet: 0 as Entity, planetDim: 0 as Entity, sun: 0 as Entity, air: 0 as Entity }
+/** The garden world (shared PLANET): the model's radius is 90, so it's scaled to PLANET.r. */
+export const PLANET_S = PLANET.r / 90
+export const PLANET_AT = PLANET.c
 
 export function buildArena() {
   const m = ARENA.sceneMax
@@ -15,11 +18,21 @@ export function buildArena() {
   Transform.create(dome, { position: Vector3.create(m / 2, 0, m / 2), scale: Vector3.create(m / 2 - 1, top, m / 2 - 1) })
   GltfContainer.create(dome, { src: 'assets/models/dome.glb' })
   // the garden world, in the north-east corner beyond the arena's reach
-  const at = Vector3.create(m - 34, ARENA.ceilY - 40, m - 34)
+  const at = Vector3.create(PLANET_AT.x, PLANET_AT.y, PLANET_AT.z)
   world.planet = engine.addEntity()
-  Transform.create(world.planet, { position: at, scale: Vector3.create(0.2, 0.2, 0.2) })
+  Transform.create(world.planet, { position: at, scale: Vector3.create(PLANET_S, PLANET_S, PLANET_S) })
   GltfContainer.create(world.planet, { src: 'assets/models/planet_barren.glb' })
   Tween.setRotateContinuous(world.planet, Quaternion.fromEulerDegrees(0, 1, 0), 2)
+  // nothing in the dark lights it, so it carries its own: a faint haze now, its star's warm light once it's saved
+  const R = 90 * PLANET_S
+  world.air = engine.addEntity()
+  Transform.create(world.air, { position: at, scale: Vector3.create(R * 2.25, R * 2.25, R * 2.25) })
+  MeshRenderer.setSphere(world.air)
+  airColour(false)
+  world.sun = engine.addEntity()
+  const toStar = Vector3.normalize(Vector3.subtract(Vector3.create(ARENA.center.x, ARENA.center.y, ARENA.center.z), at))
+  Transform.create(world.sun, { position: Vector3.add(at, Vector3.scale(toStar, R * 2.2)) })
+  LightSource.create(world.sun, { type: LightSource.Type.Point({}), color: Color3.create(1, 0.85, 0.6), intensity: 250000, range: R * 4, active: false })
 
   // rocks drifting through the arena's outer ring
   for (let i = 0; i < 18; i++) {
@@ -39,18 +52,28 @@ export function buildArena() {
   }
 }
 
+function airColour(saved: boolean) {
+  Material.setPbrMaterial(world.air, saved
+    ? { albedoColor: Color4.create(0.4, 1, 0.6, 0.22), emissiveColor: Color3.create(0.35, 1, 0.55), emissiveIntensity: 2, transparencyMode: 2, castShadows: false }
+    : { albedoColor: Color4.create(0.5, 0.45, 0.6, 0.12), emissiveColor: Color3.create(0.35, 0.3, 0.45), emissiveIntensity: 0.6, transparencyMode: 2, castShadows: false })
+}
+
 /** The star is saved: the garden world turns green. */
 export function bloom() {
+  LightSource.getMutable(world.sun).active = true
+  airColour(true)
   GltfContainer.createOrReplace(world.planet, { src: 'assets/models/planet_terrestrial.glb' })
   Tween.createOrReplace(world.planet, {
-    mode: Tween.Mode.Scale({ start: Vector3.create(0.2, 0.2, 0.2), end: Vector3.create(0.24, 0.24, 0.24) }),
+    mode: Tween.Mode.Scale({ start: Vector3.create(PLANET_S, PLANET_S, PLANET_S), end: Vector3.create(PLANET_S * 1.12, PLANET_S * 1.12, PLANET_S * 1.12) }),
     duration: 3000,
     easingFunction: EasingFunction.EF_EASEOUTQUAD
   })
 }
 export function wilt() {
+  LightSource.getMutable(world.sun).active = false
+  airColour(false)
   Tween.deleteFrom(world.planet)
-  Transform.getMutable(world.planet).scale = Vector3.create(0.2, 0.2, 0.2)
+  Transform.getMutable(world.planet).scale = Vector3.create(PLANET_S, PLANET_S, PLANET_S)
   GltfContainer.createOrReplace(world.planet, { src: 'assets/models/planet_barren.glb' })
   Tween.setRotateContinuous(world.planet, Quaternion.fromEulerDegrees(0, 1, 0), 2)
 }

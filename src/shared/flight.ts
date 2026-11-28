@@ -2,7 +2,7 @@
 // the stick turns it (yaw and pitch), it always flies forward at cruise, boost and brake change its speed, a double-tap
 // rolls it sideways out of trouble, and double-tap brake flips it round in a half loop. The star's pull and a
 // tendril's tow drift it; near the arena's edge it is turned back toward the fight, and it can never leave the scene.
-import { ARENA } from './arena'
+import { ARENA, PLANET } from './arena'
 import { HANGAR } from './formation'
 import { BoostTank, newTank, stepTank } from './boost'
 import {
@@ -82,7 +82,11 @@ function contain(p: Vec3): Vec3 {
   // the star is solid: skim its corona, but nobody flies inside it
   const min = ARENA.starR * 1.05
   const out = d > 1e-6 ? scale(off, 1 / d) : { x: 0, y: 0, z: -1 }
-  const q = d > max ? add(ARENA.center, scale(out, max)) : d < min ? add(ARENA.center, scale(out, min)) : p
+  let q = d > max ? add(ARENA.center, scale(out, max)) : d < min ? add(ARENA.center, scale(out, min)) : p
+  // the garden world is solid too
+  const po = sub(q, PLANET.c)
+  const pd = len(po)
+  if (pd < PLANET.r * 1.05) q = add(PLANET.c, scale(pd > 1e-6 ? scale(po, 1 / pd) : { x: 0, y: 1, z: 0 }, PLANET.r * 1.05))
   // the carrier: nobody flies through its hangar or over the deck crew's heads
   const overCarrier = q.x > HANGAR.x0 - 6 && q.x < HANGAR.x1 + 6 && q.z < HANGAR.z1 + 4
   const floor = overCarrier ? HANGAR.top + 8 : ARENA.floorY - 3
