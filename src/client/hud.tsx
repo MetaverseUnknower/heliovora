@@ -86,8 +86,11 @@ function Hud() {
         <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }} uiBackground={{ color: Color4.create(1, 0.97, 0.88, white) }} />
       ) : null}
       {h.card && now < h.cardUntil ? (
-        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '30%', left: '25%' }, width: '50%', padding: 24 }} uiBackground={{ color: Color4.create(0.02, 0.03, 0.06, 0.85) }}>
-          <Label value={h.card} fontSize={20} color={Color4.create(0.9, 0.95, 1, 1)} textAlign="middle-center" uiTransform={{ width: '100%' }} />
+        <UiEntity
+          uiTransform={{ positionType: 'absolute', position: { top: h.mode === 'watch' ? '58%' : '26%', left: '25%' }, width: '50%', height: 22 * (h.card.split('\n').length + 2) + 24, padding: 12 }}
+          uiBackground={{ color: Color4.create(0.02, 0.03, 0.06, 0.88) }}
+        >
+          <Label value={h.card} fontSize={20} color={Color4.create(0.9, 0.95, 1, 1)} textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
         </UiEntity>
       ) : null}
     </UiEntity>

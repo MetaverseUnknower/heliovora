@@ -22,6 +22,7 @@ import { FighterModel, makeFighter, parkAvatar, placeCamera, placeFighter, TINTS
 const MID = (HANGAR.x0 + HANGAR.x1) / 2
 const models: FighterModel[] = []
 let watching = false
+let wonAt = 0
 let parkedAt = 0
 
 const nameOf = (a: string) => getPlayer({ userId: a })?.name || a.slice(0, 6)
@@ -30,6 +31,7 @@ const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms %
 export function setupLaunch() {
   onEvent((e: RunEvent) => {
     if (e.kind === 'won') {
+      wonAt = Date.now()
       const rv = runView()
       const crew = fighterViews()
         .filter((f) => f && f.pilot)
@@ -41,6 +43,7 @@ export function setupLaunch() {
       hudState.card = 'THE STAR IS LOST\n\nThe carrier has no fighters left to send.\nThe crew will be back on deck in a moment. Try again.'
       hudState.cardUntil = Date.now() + 11000
     } else if (e.kind === 'reset') {
+      wonAt = 0
       stopPilot()
       stopCopilot()
       useCamera(false)
@@ -93,6 +96,18 @@ export function setupLaunch() {
         const fw = forward(p.yaw, 0)
         placeCamera(add(add(p, scale(fw, -22)), { x: 0, y: 7, z: 0 }), ARENA.center)
       }
+      return
+    }
+
+    // won: everyone aboard watches the star burn gold again, the camera circling it with the garden world beyond
+    if (rv?.phase === 'won' && wonAt && parkedAt) {
+      if (pilotState()) stopPilot()
+      if (copilotState()) stopCopilot()
+      useCamera(true)
+      hudState.mode = 'watch'
+      const a = -2.6 + ((Date.now() - wonAt) / 1000) * 0.035 // from the south-west, looking past the star to the garden world
+      const r = ARENA.starR * 3.6
+      placeCamera({ x: ARENA.center.x + Math.cos(a) * r, y: ARENA.center.y + 25, z: ARENA.center.z + Math.sin(a) * r }, ARENA.center)
       return
     }
 
