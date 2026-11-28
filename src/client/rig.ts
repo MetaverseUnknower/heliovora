@@ -58,7 +58,10 @@ export function useCamera(on: boolean) {
     VirtualCamera.create(cam, { defaultTransition: { transitionMode: VirtualCamera.Transition.Time(0) } })
   }
   if (on) MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: cam })
-  else MainCamera.deleteFrom(engine.CameraEntity)
+  // hand the camera back by clearing it, never by deleting MainCamera: the explorer's removal path turns the scene
+  // camera off but never lifts its "camera locked" restriction, so the player's camera stayed stuck (playtest: "my
+  // camera got stuck after i won"; unity-explorer MainCameraSystem, HandleMainCameraRemoval vs HandleVirtualCameraChange)
+  else if (MainCamera.has(engine.CameraEntity)) MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: undefined })
 }
 /** Put the camera at `pos` looking at `at`; `up` rolls it (the pilot's chase camera rolls with the ship). */
 export function placeCamera(pos: Vec3, at: Vec3, up?: Vec3) {
