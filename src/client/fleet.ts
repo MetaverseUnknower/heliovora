@@ -1,0 +1,66 @@
+// Everyone else's fighters: each pilot's reported pose, smoothed, drawn with its running lights and name. A copilot
+// rides one of these, so the copilot code reads its smoothed pose from here too.
+import { engine, TextShape, Transform, Billboard, BillboardMode, Entity } from '@dcl/sdk/ecs'
+import { Color4, Vector3 } from '@dcl/sdk/math'
+import { createSmoother, Pose, Smoother } from '../shared/smooth'
+import { fighterViews, mySeat } from './me'
+import { setDrawn } from './positions'
+import { FighterModel, makeFighter, placeFighter, TINTS } from './rig'
+import { getPlayer } from '@dcl/sdk/players'
+
+type Mate = { model: FighterModel; smooth: Smoother; lastSeq: number; label: Entity; pose: Pose | null }
+const mates = new Map<number, Mate>()
+
+/** The smoothed pose of fighter `id` as drawn this frame (null if it isn't flying or is mine). */
+export const fleetPose = (id: number): Pose | null => mates.get(id)?.pose ?? null
+export const fleetModel = (id: number): FighterModel | null => mates.get(id)?.model ?? null
+
+function nameOf(address: string): string {
+  const p = getPlayer({ userId: address })
+  return p?.name || address.slice(0, 6)
+}
+
+export function setupFleet() {
+  engine.addSystem(() => {
+    const now = Date.now()
+    const seat = mySeat()
+    for (const f of fighterViews()) {
+      if (!f) continue
+      let m = mates.get(f.id)
+      // my own fighter is drawn by the pilot code when I fly it
+      const mine = seat?.seat === 'pilot' && seat.fighterId === f.id
+      if (mine || f.state !== 'flying' || !f.pose) {
+        if (m) {
+          placeFighter(m.model, null)
+          Transform.getMutable(m.label).scale = Vector3.Zero()
+          m.pose = null
+          if (!mine) setDrawn(f.id, null)
+        }
+        continue
+      }
+      if (!m) {
+        const label = engine.addEntity()
+        Transform.create(label, {})
+        Billboard.create(label, { billboardMode: BillboardMode.BM_ALL })
+        TextShape.create(label, { text: '', fontSize: 3, textColor: Color4.create(TINTS[f.id].r, TINTS[f.id].g, TINTS[f.id].b, 1) })
+        m = { model: makeFighter(TINTS[f.id]), smooth: createSmoother(140), lastSeq: -1, label, pose: null }
+        mates.set(f.id, m)
+      }
+      if (f.pose.seq !== m.lastSeq) {
+        m.lastSeq = f.pose.seq
+        m.smooth.push(f.pose, now)
+      }
+      const p = m.smooth.at(now)
+      m.pose = p
+      placeFighter(m.model, p)
+      setDrawn(f.id, p)
+      if (p) {
+        const lt = Transform.getMutable(m.label)
+        lt.position = Vector3.create(p.x, p.y + 4, p.z)
+        lt.scale = Vector3.One()
+        const text = f.copilot ? `${nameOf(f.pilot)} + ${nameOf(f.copilot)}` : nameOf(f.pilot)
+        if (TextShape.get(m.label).text !== text) TextShape.getMutable(m.label).text = text
+      }
+    }
+  })
+}

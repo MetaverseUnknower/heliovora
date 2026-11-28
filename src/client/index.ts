@@ -8,6 +8,8 @@ import { hudState } from './hudState'
 import { bossView, fighterViews, mySeat, runView } from './me'
 import { send, setupNet } from './net'
 import { pilotState, setupPilot, startPilot, stopPilot } from './pilot'
+import { copilotState, setupCopilot, startCopilot, stopCopilot } from './copilot'
+import { setupFleet } from './fleet'
 import { setupStarView } from './starView'
 
 export function startClient() {
@@ -16,6 +18,8 @@ export function startClient() {
   setupStarView()
   setupGuns()
   setupPilot()
+  setupFleet()
+  setupCopilot()
   setupHud()
   setupDark()
 
@@ -33,6 +37,9 @@ export function startClient() {
     const flying = seat?.seat === 'pilot' && me?.state === 'flying'
     if (flying && !pilotState()) startPilot(seat!.fighterId)
     if (!flying && pilotState()) stopPilot()
+    const riding = seat?.seat === 'copilot' && me?.state === 'flying'
+    if (riding && !copilotState()) startCopilot(seat!.fighterId)
+    if (!riding && copilotState()) stopCopilot()
     if (me) hudState.hull = me.hull
     if (me?.state === 'down') {
       hudState.banner = 'SHOT DOWN — RELAUNCHING FROM THE CARRIER'

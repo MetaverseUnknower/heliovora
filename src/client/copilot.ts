@@ -1,0 +1,72 @@
+// The copilot: rides a wingmate's fighter (the pilot's pose, smoothed), sits at the turret behind the canopy, aims it
+// anywhere across the upper half of the sky with the mouse, and fires. The turret never fires by itself.
+import { engine } from '@dcl/sdk/ecs'
+import { Color3, Quaternion } from '@dcl/sdk/math'
+import { newFire, stepFire, FireState } from '../shared/fire'
+import { forward } from '../shared/flight'
+import { clampTurret } from '../shared/turret'
+import { add, scale, Vec3 } from '../shared/vec'
+import { view } from './dark'
+import { fleetModel, fleetPose } from './fleet'
+import { fire } from './guns'
+import { hudState } from './hudState'
+import { readInput } from './input'
+import { bossView } from './me'
+import { parkAvatar, placeCamera, TURRET_AT, useCamera } from './rig'
+import { Transform } from '@dcl/sdk/ecs'
+
+const DEG_PER_PX = 0.15
+type Copilot = { id: number; yawRel: number; pitch: number; fire: FireState }
+let c: Copilot | null = null
+export const copilotState = () => c
+
+export function startCopilot(id: number) {
+  parkAvatar()
+  useCamera(true)
+  c = { id, yawRel: 0, pitch: 10, fire: newFire() }
+  hudState.mode = 'copilot'
+}
+export function stopCopilot() {
+  c = null
+  view.at = view.cam = view.look = null
+}
+
+/** A point on the fighter, from its own frame (x right, y up, z forward) to the world. */
+function onFighter(p: { x: number; y: number; z: number; yaw: number; pitch: number }, local: Vec3): Vec3 {
+  const fw = forward(p.yaw, p.pitch)
+  const r = { x: Math.cos((p.yaw * Math.PI) / 180), y: 0, z: -Math.sin((p.yaw * Math.PI) / 180) }
+  const up = { x: fw.y * r.z - fw.z * r.y, y: fw.z * r.x - fw.x * r.z, z: fw.x * r.y - fw.y * r.x }
+  // fw × r is up for a level fighter (checked: yaw 0 gives (0, 1, 0))
+  return add(add(add(p, scale(r, local.x)), scale(up, local.y)), scale(fw, local.z))
+}
+
+export function setupCopilot() {
+  engine.addSystem((dt) => {
+    if (!c || dt <= 0) return
+    const p = fleetPose(c.id)
+    if (!p) return
+    const i = readInput()
+    const t = clampTurret(c.yawRel + (i.mouseDx + i.keyX * 120 * dt / DEG_PER_PX) * DEG_PER_PX, c.pitch - (i.mouseDy - i.keyUp * 90 * dt / DEG_PER_PX) * DEG_PER_PX)
+    c.yawRel = t.yawRel
+    c.pitch = t.pitch
+    const aim = forward(p.yaw + c.yawRel, p.pitch + c.pitch)
+    const turret = onFighter(p, TURRET_AT)
+    const cam = add(add(turret, scale(aim, -6)), { x: 0, y: 1.6, z: 0 })
+    const look = add(turret, scale(aim, 40))
+    placeCamera(cam, look)
+    view.at = { x: p.x, y: p.y, z: p.z, yaw: p.yaw + c.yawRel }
+    view.cam = cam
+    view.look = look
+    // turn the turret model to match
+    const m = fleetModel(c.id)
+    if (m) Transform.getMutable(m.turret).rotation = Quaternion.fromEulerDegrees(-c.pitch, c.yawRel, 0)
+
+    const shot = stepFire(c.fire, i.fire, i.fireHeld, dt)
+    c.fire = shot.state
+    if (shot.shoot) fire(add(turret, scale(aim, 1.6)), aim, p, Color3.create(1, 0.8, 0.3))
+
+    const held = !!bossView()?.grabs.includes(c.id)
+    hudState.held = false
+    hudState.warn = held ? 'YOUR PILOT IS CAUGHT — SHOOT THE TENDRIL!' : ''
+  })
+}
