@@ -47,7 +47,7 @@ LINES = {
     'fr': {
         'caught': 'Capturé ! Dégagez-vous ! Dégagez-vous !', 'tendril': 'Tentacule ! Esquivez ! Esquivez !', 'hullCritical': 'Coque critique ! Coque critique !',
         'down': 'Chasseur abattu.', 'wingmate': 'Ailier capturé !', 'tooClose': 'Trop près ! Dégagez ! Dégagez !',
-        'inhale': 'Vague gravitationnelle ! Poussée vers l’extérieur !', 'boundary': 'Limite ! Faites demi-tour !', 'riftOpen': 'Faille ouverte ! Feu ! Feu !',
+        'inhale': 'Vague gravitationnelle ! Poussée vers l’extérieur !', 'boundary': 'Limite ! Faites demi-tour !', 'riftOpen': 'La faille est ouverte ! Feu ! Feu !',
         'starCritical': 'Étoile critique. Maintenez l’attaque.', 'hullDamage': 'Coque endommagée.', 'outOfRange': 'Hors de portée.',
         'relaunch': 'Relancement. Bonne chasse.', 'lastSpare': 'Dernier chasseur de réserve.', 'inRange': 'Cible à portée.',
     },
@@ -94,8 +94,25 @@ TIGHTEN = ('silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.
            'silenceremove=stop_periods=-1:stop_threshold=-45dB:stop_duration=0.25:stop_silence=0.25,')
 # quicker, so it gets its calls in (playtest: "it might need to speak faster"); pitch kept
 QUICK = 'atempo=1.25,'
-RADIO = TIGHTEN + QUICK + ('highpass=f=320,lowpass=f=3600,acompressor=threshold=-22dB:ratio=8:attack=5:release=80,'
-         'asoftclip=type=tanh,volume=1.4,aecho=0.6:0.3:18:0.18,loudnorm=I=-14:TP=-1.5')
+# a comms radio (playtest: "filter the voice a bit more so it sounds like it's coming through a radio"): a small
+# speaker's band, driven into a hard clip, a little bit-crushed, squeezed; a bed of static under it, and a squelch of
+# static as the mic keys on and off
+MONO = 'aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=mono'
+# (a beat of plain static after the squelch: straight after it, "Caught!" was heard as "Scott")
+VOICE_CHAIN = (MONO + ',' + TIGHTEN + QUICK + 'adelay=90:all=1,highpass=f=500,lowpass=f=2800,volume=5,asoftclip=type=hard:threshold=0.55,'
+         'acrusher=bits=9:mode=log:aa=1:mix=0.3,highpass=f=500,lowpass=f=2900,'
+         'acompressor=threshold=-20dB:ratio=10:attack=3:release=60')
+SQUELCH = MONO + ',bandpass=f=1900:width_type=h:w=2200'
+RADIO_GRAPH = (f'[0:a]{VOICE_CHAIN}[v];[1:a]{SQUELCH}[on];[2:a]{SQUELCH}[off];[on][v][off]concat=n=3:v=0:a=1[c];'
+               f'[3:a]{MONO},highpass=f=700,lowpass=f=4200[hiss];[c][hiss]amix=inputs=2:duration=first:weights=1 1:normalize=0,'
+               'loudnorm=I=-14:TP=-1.5[out]')
+
+
+def radio(raw, out):
+    noise = lambda secs, amp, colour: ['-f', 'lavfi', '-i', f'anoisesrc=r=44100:c={colour}:a={amp}' + (f':d={secs}' if secs else '')]
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, *noise(0.08, 0.3, 'white'), *noise(0.11, 0.25, 'white'),
+                    *noise(None, 0.018, 'pink'), '-filter_complex', RADIO_GRAPH, '-map', '[out]', '-ac', '1', '-ar', '44100',
+                    '-b:a', '64k', out], check=True)
 
 
 def api_key():
@@ -131,9 +148,10 @@ def main():
             raw = os.path.join(RAW, lang, f'{name}.mp3')
             if not os.path.exists(raw) or os.environ.get('REGEN') == '1':
                 os.makedirs(os.path.dirname(raw), exist_ok=True)
+                audio = speak(key(), text)  # fetched first: a failed request must not leave an empty file behind
                 with open(raw, 'wb') as f:
-                    f.write(speak(key(), text))
-            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, '-af', RADIO, '-ac', '1', '-ar', '44100', '-b:a', '64k', out], check=True)
+                    f.write(audio)
+            radio(raw, out)
             made += 1
             print('made', lang, name, flush=True)
     # how long each line runs (its longest language), so the game never starts one over another
