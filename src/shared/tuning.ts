@@ -23,3 +23,25 @@ export const FIRE_INTERVAL = 0.15
 // ---- the arena edge and the star's pull
 export const EDGE_SOFT = 15 // metres inside the edge where the turn-back starts
 export const PULL_MAX = 9 // m/s² at the corona
+// ---- the boss
+export const BOSS_HP_PER_FIGHTER = 200
+export const HIT_DMG = 1
+export const CLOSED_DMG = 0.05 // fraction of HIT_DMG for a shot that isn't into the open core
+export const FIRST_MS = 2500
+export const WINDUP_MS = [1400, 1100, 800]
+export const EVERY_MS = [4500, 3600, 2800]
+export const OPEN_MS = 3000
+export const ROAR_MS = 1800
+export const CATCH_R = 7
+export const HELD_MAX_MS = 7000
+export const INHALE_MS = 3500
+export const PHASE_AT = [0.66, 0.33]
+export const TENDRIL_HP = 12
+export const FLARE_SPEED = 40
+export const FLARE_SPREAD = 12 // degrees
+// attack weights per phase: tendril, flare, inhale
+export const WEIGHTS = [
+  [0.5, 0.3, 0.2],
+  [0.55, 0.3, 0.15],
+  [0.6, 0.3, 0.1]
+]

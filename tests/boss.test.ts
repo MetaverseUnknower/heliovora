@@ -1,0 +1,187 @@
+import { describe, expect, it } from 'vitest'
+import { ARENA } from '../src/shared/arena'
+import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, stepBoss, Target } from '../src/shared/boss'
+import {
+  BOSS_HP_PER_FIGHTER, CATCH_R, EVERY_MS, HELD_MAX_MS, HIT_DMG, INHALE_MS, OPEN_MS, WINDUP_MS
+} from '../src/shared/tuning'
+
+const C = ARENA.center
+const zero = { x: 0, y: 0, z: 0 }
+const T = (id: number, o: Partial<Target> = {}): Target => ({ id, pos: { x: C.x + 60, y: C.y, z: C.z + id * 10 }, vel: zero, rolling: false, alive: true, ...o })
+// rnd 0 always picks the first attack (a tendril)
+const tendrilRnd = () => 0
+const flareRnd = () => 0.6
+const inhaleRnd = () => 0.95
+
+function run(b: Boss, from: number, to: number, targets: Target[] | ((now: number) => Target[]), rnd = tendrilRnd) {
+  const events: (BossEvent & { now: number })[] = []
+  for (let now = from; now <= to; now += 100) {
+    const r = stepBoss(b, now, typeof targets === 'function' ? targets(now) : targets, rnd)
+    b = r.boss
+    for (const e of r.events) events.push({ ...e, now })
+  }
+  return { boss: b, events }
+}
+const kinds = (es: { kind: string }[]) => es.map((e) => e.kind)
+
+describe('the attack cycle', () => {
+  it('telegraphs soon after it first sees a target', () => {
+    const { events } = run(newBoss(1), 0, EVERY_MS[0], [T(0)])
+    expect(kinds(events)).toContain('telegraph')
+  })
+  it('aims a tendril where the target will be, and grabs it if it holds its course', () => {
+    const moving = T(0, { vel: { x: 0, y: 0, z: 20 } })
+    const r1 = run(newBoss(1), 0, 3000, [moving])
+    const tele = r1.events.find((e) => e.kind === 'telegraph')!
+    if (tele.kind !== 'telegraph') throw 0
+    expect(tele.attack).toBe('tendril')
+    expect(tele.aim.z).toBeCloseTo(moving.pos.z + 20 * (WINDUP_MS[0] / 1000))
+    // it stays right on the aim point: caught
+    const onAim = T(0, { pos: tele.aim })
+    const r2 = run(r1.boss, 3100, 3100 + WINDUP_MS[0], [onAim])
+    expect(kinds(r2.events)).toContain('grab')
+    expect(r2.boss.grabs.map((g) => g.fighterId)).toEqual([0])
+  })
+  it('misses a target that rolled or turned away, and opens the core either way', () => {
+    const r1 = run(newBoss(1), 0, 3000, [T(0)])
+    const tele = r1.events.find((e) => e.kind === 'telegraph')!
+    if (tele.kind !== 'telegraph') throw 0
+    const rolled = run(r1.boss, 3100, 3100 + WINDUP_MS[0], [T(0, { pos: tele.aim, rolling: true })])
+    expect(kinds(rolled.events)).not.toContain('grab')
+    expect(kinds(rolled.events)).toContain('open')
+    const away = { ...tele.aim, x: tele.aim.x + CATCH_R + 1 }
+    const turned = run(r1.boss, 3100, 3100 + WINDUP_MS[0], [T(0, { pos: away })])
+    expect(kinds(turned.events)).not.toContain('grab')
+    expect(kinds(turned.events)).toContain('open')
+  })
+  it('keeps the core open for OPEN_MS, then closes it', () => {
+    const r = run(newBoss(1), 0, 12000, [T(0, { rolling: true })])
+    const open = r.events.find((e) => e.kind === 'open')!
+    const close = r.events.find((e) => e.kind === 'close')!
+    expect(close.now - open.now).toBeGreaterThanOrEqual(OPEN_MS)
+    expect(close.now - open.now).toBeLessThanOrEqual(OPEN_MS + 100)
+  })
+  it('faces the target it attacks', () => {
+    const r = run(newBoss(2), 0, 3000, [T(0), T(1)])
+    const tele = r.events.find((e) => e.kind === 'telegraph')!
+    if (tele.kind !== 'telegraph') throw 0
+    expect(r.boss.faceId).toBe(tele.targetId)
+  })
+  it('takes full damage in the open core, 5% otherwise', () => {
+    const b = newBoss(1)
+    const closed = hitBoss(b, 'core', 0).boss
+    expect(b.hp - closed.hp).toBeCloseTo(HIT_DMG * 0.05)
+    const star = hitBoss({ ...b, open: true }, 'star', 0).boss
+    expect(b.hp - star.hp).toBeCloseTo(HIT_DMG * 0.05)
+    const open = hitBoss({ ...b, open: true }, 'core', 0).boss
+    expect(b.hp - open.hp).toBeCloseTo(HIT_DMG)
+  })
+})
+
+describe('temper', () => {
+  it('roars into phase 2 below 66%, chains attacks, and winds up faster', () => {
+    let b = newBoss(1)
+    b = { ...b, open: true }
+    let roared: BossEvent[] = []
+    while (b.hp / b.maxHp >= 0.66) {
+      const r = hitBoss(b, 'core', 0)
+      b = r.boss
+      roared = roared.concat(r.events.filter((e) => e.kind === 'roar'))
+    }
+    expect(b.phase).toBe(2)
+    expect(roared).toHaveLength(1)
+    b = { ...b, open: false, openUntil: 0, nextAt: 0 }
+    const r = run(b, 100, 6000, [T(0, { rolling: true })])
+    const teles = r.events.filter((e) => e.kind === 'telegraph')
+    const firstOpen = r.events.find((e) => e.kind === 'open')!
+    // two attacks before the first opening
+    expect(teles.filter((e) => e.now < firstOpen.now)).toHaveLength(2)
+    const t0 = teles[0]
+    if (t0.kind !== 'telegraph') throw 0
+    expect(t0.ms).toBe(WINDUP_MS[1])
+  })
+  it('in phase 3 sends two tendrils at two fighters', () => {
+    const b = { ...newBoss(2), phase: 3 as const, hp: 50, nextAt: 0 }
+    const r = run(b, 100, 500, [T(0), T(1)])
+    const teles = r.events.filter((e) => e.kind === 'telegraph')
+    expect(teles).toHaveLength(2)
+    expect(new Set(teles.map((e) => (e.kind === 'telegraph' ? e.targetId : -1))).size).toBe(2)
+  })
+})
+
+describe('grabs', () => {
+  const held = (): Boss => ({ ...newBoss(1), grabs: [{ fighterId: 0, tendrilHp: 12, since: 0 }], nextAt: 1e9 })
+  it('6 gun hits snap a tendril; alone it takes 12 struggles', () => {
+    let b = held()
+    let ev: BossEvent[] = []
+    for (let i = 0; i < 6; i++) ({ boss: b, events: ev } = hitTendril(b, 0, 'gun'))
+    expect(ev).toContainEqual({ kind: 'release', fighterId: 0, how: 'shot' })
+    b = held()
+    for (let i = 0; i < 11; i++) b = hitTendril(b, 0, 'struggle').boss
+    expect(b.grabs).toHaveLength(1)
+    const last = hitTendril(b, 0, 'struggle')
+    expect(last.events).toContainEqual({ kind: 'release', fighterId: 0, how: 'struggled' })
+  })
+  it('lets go after HELD_MAX_MS', () => {
+    const r = run(held(), 0, HELD_MAX_MS + 100, [T(0)])
+    expect(r.events).toContainEqual(expect.objectContaining({ kind: 'release', fighterId: 0, how: 'timeout' }))
+  })
+})
+
+describe('inhale and flares', () => {
+  it('inhales for INHALE_MS', () => {
+    const r = run(newBoss(1), 0, 5000, [T(0)], inhaleRnd)
+    const inh = r.events.find((e) => e.kind === 'inhale')!
+    expect(inh).toBeDefined()
+    expect(r.boss.inhaleUntil).toBe(inh.now + INHALE_MS)
+  })
+  it('flings 3–5 flares toward the fighters', () => {
+    const r = run(newBoss(1), 0, 5000, [T(0)], flareRnd)
+    const flares = r.events.filter((e) => e.kind === 'flare')
+    expect(flares.length).toBeGreaterThanOrEqual(3)
+    expect(flares.length).toBeLessThanOrEqual(5)
+    for (const f of flares) if (f.kind === 'flare') expect(f.dir.x).toBeGreaterThan(0.5) // the target is east
+  })
+})
+
+describe('targets that go away (Review Focus 3)', () => {
+  it('cancels a wind-up on a target that died or left, and still opens', () => {
+    const r1 = run(newBoss(1), 0, 3000, [T(0)])
+    expect(r1.boss.windups).toHaveLength(1)
+    const dead = run(r1.boss, 3100, 3300, [T(0, { alive: false })])
+    expect(dead.boss.windups).toHaveLength(0)
+    expect(kinds(dead.events)).toContain('open')
+    expect(kinds(dead.events)).not.toContain('grab')
+    const left = run(r1.boss, 3100, 3300, [])
+    expect(left.boss.windups).toHaveLength(0)
+    expect(kinds(left.events)).toContain('open')
+  })
+  it('releases a held fighter that is gone', () => {
+    const b: Boss = { ...newBoss(1), grabs: [{ fighterId: 0, tendrilHp: 12, since: 0 }], nextAt: 1e9 }
+    const r = run(b, 100, 200, [T(0, { alive: false })])
+    expect(r.events).toContainEqual(expect.objectContaining({ kind: 'release', fighterId: 0, how: 'gone' }))
+  })
+  it('idles with no targets', () => {
+    expect(kinds(run(newBoss(1), 0, 20000, []).events)).not.toContain('telegraph')
+  })
+})
+
+describe('death and crew', () => {
+  it('dies once, letting everything go', () => {
+    let b: Boss = { ...newBoss(1), hp: 0.5, open: true, grabs: [{ fighterId: 0, tendrilHp: 12, since: 0 }] }
+    const r = hitBoss(b, 'core', 0)
+    expect(kinds(r.events)).toContain('dead')
+    expect(r.events).toContainEqual(expect.objectContaining({ kind: 'release', fighterId: 0 }))
+    expect(r.boss.grabs).toHaveLength(0)
+    expect(r.boss.windups).toHaveLength(0)
+    b = r.boss
+    expect(kinds(hitBoss({ ...b, open: true }, 'core', 1).events)).not.toContain('dead')
+    expect(kinds(run(b, 0, 10000, [T(0)]).events)).toHaveLength(0)
+  })
+  it('scales health with the crew, keeping the fraction', () => {
+    expect(newBoss(3).maxHp).toBe(BOSS_HP_PER_FIGHTER * 3)
+    const b = addCrew({ ...newBoss(1), hp: BOSS_HP_PER_FIGHTER / 2 }, 2)
+    expect(b.maxHp).toBe(BOSS_HP_PER_FIGHTER * 2)
+    expect(b.hp).toBeCloseTo(BOSS_HP_PER_FIGHTER)
+  })
+})
