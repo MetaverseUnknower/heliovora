@@ -2,7 +2,8 @@ import { Lang } from '../shared/i18n'
 // What the HUD shows, written by the pilot, copilot, hangar and launch code each frame.
 export const hudState = {
   phone: false,
-  mode: 'none' as 'none' | 'pilot' | 'copilot' | 'hangar' | 'watch',
+  mode: 'none' as 'none' | 'pilot' | 'copilot' | 'hangar' | 'watch' | 'splash',
+  video: false, // a briefing video is playing (the music steps aside)
   hull: 100,
   burn: 0, // 0..1: how deep in the corona's glow you are (the burn sound)
   boost: 1,

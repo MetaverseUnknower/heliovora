@@ -6,6 +6,7 @@ import ReactEcs, { Label, ReactEcsRenderer, UiEntity } from '@dcl/sdk/react-ecs'
 import { hudState as h } from './hudState'
 import { t } from './lang'
 import { LANGS } from '../shared/i18n'
+import { splash, splashContinue, splashPick, splashReplay } from './splash'
 
 const CYAN = Color4.create(0.3, 1, 0.9, 1)
 const DIM = Color4.create(0, 0, 0, 0.45)
@@ -63,10 +64,68 @@ function ControlsPanel() {
 }
 
 /** The language picker on the deck: eight buttons along the bottom, yours lit (shared/i18n.ts). */
+const GOLD_HI = Color4.create(1, 0.8, 0.35, 1)
+const BTN = Color4.create(0.05, 0.1, 0.14, 0.85)
+const BTN_ON = Color4.create(0.2, 0.9, 0.85, 0.95)
+
+function Button(props: { key?: string; text: string; on?: boolean; width: number; size?: number; onClick: () => void }) {
+  return (
+    <UiEntity
+      uiTransform={{ height: (props.size ?? 16) * 2.4, width: props.width, margin: 6, justifyContent: 'center', alignItems: 'center' }}
+      uiBackground={{ color: props.on ? BTN_ON : BTN }}
+      onMouseDown={props.onClick}
+    >
+      <Label value={props.text} fontSize={props.size ?? 16} color={props.on ? Color4.create(0.02, 0.05, 0.08, 1) : Color4.create(0.85, 0.95, 1, 1)} />
+    </UiEntity>
+  )
+}
+
+/** The splash (client/splash.ts): pick a language over the orbiting view, then the briefing, then the carrier. */
+function Splash() {
+  const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
+  const cw = canvas?.width ?? 1600
+  const ch = canvas?.height ?? 900
+  const st = splash.state
+  if (st.stage === 'language')
+    return (
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 0 }, width: '100%', height: '100%', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+        <Label value="HOLLOW STAR" fontSize={h.phone ? 40 : 64} color={GOLD_HI} uiTransform={{ height: h.phone ? 56 : 84 }} />
+        <Label value={t('chooseLanguage')} fontSize={18} color={Color4.create(0.75, 0.9, 1, 1)} uiTransform={{ height: 40, margin: { bottom: 12 } }} />
+        <UiEntity uiTransform={{ width: Math.min(cw - 32, 760), flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
+          {LANGS.map((l) => (
+            <Button key={l.code} text={l.name} width={h.phone ? 130 : 220} size={h.phone ? 16 : 20} on={h.lang === l.code} onClick={() => splashPick(l.code)} />
+          ))}
+        </UiEntity>
+      </UiEntity>
+    )
+  // the briefing: the video in your language, or the controls panel until it exists
+  const w = Math.min(cw * 0.7, 1100)
+  return (
+    <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 0 }, width: '100%', height: '100%', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+      {h.video ? (
+        <UiEntity uiTransform={{ width: w, height: Math.min((w * 9) / 16, ch * 0.7) }} uiBackground={{ videoTexture: { videoPlayerEntity: splash.video } }} />
+      ) : (
+        <UiEntity uiTransform={{ flexDirection: 'column', alignItems: 'center' }}>
+          <Label value={t('briefingSoon')} fontSize={16} color={Color4.create(0.75, 0.9, 1, 1)} uiTransform={{ height: 32 }} />
+          {!h.phone ? <UiEntity uiTransform={{ width: w, height: w / 2 }} uiBackground={{ texture: { src: 'assets/images/controls.png' }, textureMode: 'stretch' }} /> : <Label value={t('phoneCard')} fontSize={15} color={Color4.create(0.9, 0.95, 1, 1)} uiTransform={{ height: 120 }} />}
+        </UiEntity>
+      )}
+      <Button text={t('toCarrier')} width={h.phone ? 220 : 320} size={20} on onClick={splashContinue} />
+    </UiEntity>
+  )
+}
+
 function LanguagePicker() {
   return (
     <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 110 : 24 }, width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
       <Label value={t('language')} fontSize={13} color={Color4.create(0.7, 0.85, 0.95, 1)} uiTransform={{ height: 28, margin: { right: 8 } }} />
+      <UiEntity
+        uiTransform={{ height: 28, width: 120, margin: { left: 3, right: 14 }, justifyContent: 'center', alignItems: 'center' }}
+        uiBackground={{ color: Color4.create(0.45, 0.25, 0.05, 0.9) }}
+        onMouseDown={splashReplay}
+      >
+        <Label value={t('briefing')} fontSize={13} color={GOLD_HI} />
+      </UiEntity>
       {LANGS.map((l) => (
         <UiEntity
           key={l.code}
@@ -140,7 +199,8 @@ function Hud() {
         <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }} uiBackground={{ color: Color4.create(1, 0.97, 0.88, white) }} />
       ) : null}
       {!h.phone && h.mode === 'hangar' && !h.seated ? <ControlsPanel /> : null}
-      {h.mode === 'hangar' ? <LanguagePicker /> : null}
+      {h.mode === 'hangar' && !h.seated ? <LanguagePicker /> : null}
+      {h.mode === 'splash' ? <Splash /> : null}
       {(h.card || h.cardKey) && now < h.cardUntil ? (
         <UiEntity
           uiTransform={{ positionType: 'absolute', position: { top: h.mode === 'watch' ? '58%' : '26%', left: '25%' }, width: '50%', height: 22 * (card.split('\n').length + 2) + 24, padding: 12 }}

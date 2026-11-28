@@ -82,12 +82,7 @@ export function setupHangar() {
 
   // everyone starts on the deck, wherever the explorer put them
   movePlayerTo({ newRelativePosition: Vector3.create(SPAWN.x, SPAWN.y, SPAWN.z), cameraTarget: Vector3.create(SPAWN.x, 2, BAY.z) }).catch(() => {})
-  getExplorerInformation({}).then((e) => {
-    if (e.platform !== 'mobile') return
-    hudState.cardKey = 'phoneCard'
-    hudState.cardUntil = Date.now() + 16000
-  }).catch(() => {})
-  hudState.mode = 'hangar'
+
 
   // walk onto a pad to claim its seat; step off it before launch to give it up (shared/pads.ts)
   let walk = newPadWalk()

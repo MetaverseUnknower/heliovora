@@ -4,20 +4,25 @@
 // COPILOT match the cards). {name} placeholders are filled by tr().
 
 export const LANGS = [
-  { code: 'en', label: 'EN' },
-  { code: 'es', label: 'ES' },
-  { code: 'pt', label: 'PT' },
-  { code: 'fr', label: 'FR' },
-  { code: 'de', label: 'DE' },
-  { code: 'ru', label: 'RU' },
-  { code: 'zh', label: '中文' },
-  { code: 'ja', label: '日本語' },
-  { code: 'ko', label: '한국어' }
+  { code: 'en', label: 'EN', name: 'English' },
+  { code: 'es', label: 'ES', name: 'Español' },
+  { code: 'pt', label: 'PT', name: 'Português' },
+  { code: 'fr', label: 'FR', name: 'Français' },
+  { code: 'de', label: 'DE', name: 'Deutsch' },
+  { code: 'ru', label: 'RU', name: 'Русский' },
+  { code: 'zh', label: '中文', name: '中文' },
+  { code: 'ja', label: '日本語', name: '日本語' },
+  { code: 'ko', label: '한국어', name: '한국어' }
 ] as const
 export type Lang = (typeof LANGS)[number]['code']
 
 const en = {
   language: 'LANGUAGE',
+  chooseLanguage: 'CHOOSE YOUR LANGUAGE',
+  toCarrier: 'TO THE CARRIER',
+  briefing: 'BRIEFING',
+  watchAgain: 'WATCH AGAIN',
+  briefingSoon: 'The briefing video is on its way. For now, here are the controls.',
   hull: 'HULL {n}',
   boost: 'BOOST',
   dodgeReady: 'DODGE READY',
@@ -62,6 +67,11 @@ export type Key = keyof typeof en
 export const STRINGS: Record<Lang, Record<Key, string>> = {
   en,
   es: {
+    chooseLanguage: 'ELIGE TU IDIOMA',
+    toCarrier: 'AL PORTANAVES',
+    briefing: 'INSTRUCCIONES',
+    watchAgain: 'VER DE NUEVO',
+    briefingSoon: 'El vídeo de instrucciones llegará pronto. Por ahora, estos son los controles.',
     language: 'IDIOMA',
     hull: 'CASCO {n}',
     boost: 'IMPULSO',
@@ -103,6 +113,11 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       'Esquiva cuando un tentáculo vaya a por ti. Dispara cuando su grieta se abra.'
   },
   pt: {
+    chooseLanguage: 'ESCOLHA SEU IDIOMA',
+    toCarrier: 'PARA O PORTA-NAVES',
+    briefing: 'INSTRUÇÕES',
+    watchAgain: 'VER DE NOVO',
+    briefingSoon: 'O vídeo de instruções chega em breve. Por enquanto, estes são os controles.',
     language: 'IDIOMA',
     hull: 'CASCO {n}',
     boost: 'TURBO',
@@ -144,6 +159,11 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       'Esquive quando um tentáculo vier até você. Atire quando a fenda abrir.'
   },
   fr: {
+    chooseLanguage: 'CHOISIS TA LANGUE',
+    toCarrier: 'VERS LE PORTE-VAISSEAUX',
+    briefing: 'BRIEFING',
+    watchAgain: 'REVOIR',
+    briefingSoon: 'La vidéo de briefing arrive bientôt. En attendant, voici les commandes.',
     language: 'LANGUE',
     hull: 'COQUE {n}',
     boost: 'BOOST',
@@ -185,6 +205,11 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       'Esquive quand un tentacule t’attrape. Tire quand sa faille s’ouvre.'
   },
   de: {
+    chooseLanguage: 'WÄHLE DEINE SPRACHE',
+    toCarrier: 'ZUM TRÄGER',
+    briefing: 'BRIEFING',
+    watchAgain: 'NOCH EINMAL',
+    briefingSoon: 'Das Briefing-Video kommt bald. Bis dahin: die Steuerung.',
     language: 'SPRACHE',
     hull: 'RUMPF {n}',
     boost: 'BOOST',
@@ -226,6 +251,11 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       'Weiche aus, wenn ein Tentakel nach dir greift. Feuere, wenn sein Riss sich öffnet.'
   },
   ru: {
+    chooseLanguage: 'ВЫБЕРИ ЯЗЫК',
+    toCarrier: 'НА АВИАНОСЕЦ',
+    briefing: 'ИНСТРУКТАЖ',
+    watchAgain: 'ПОСМОТРЕТЬ СНОВА',
+    briefingSoon: 'Видео-инструктаж скоро будет. А пока — управление.',
     language: 'ЯЗЫК',
     hull: 'КОРПУС {n}',
     boost: 'УСКОРЕНИЕ',
@@ -267,6 +297,11 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       'Уклоняйся, когда тянется щупальце. Стреляй, когда открыт разлом.'
   },
   zh: {
+    chooseLanguage: '选择你的语言',
+    toCarrier: '前往母舰',
+    briefing: '任务简报',
+    watchAgain: '再看一遍',
+    briefingSoon: '简报视频即将推出。先来看看操作方式。',
     language: '语言',
     hull: '船体 {n}',
     boost: '加速',
@@ -308,6 +343,11 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       '触手来袭时闪避。裂隙打开时开火。'
   },
   ja: {
+    chooseLanguage: '言語を選んでください',
+    toCarrier: '母艦へ',
+    briefing: 'ブリーフィング',
+    watchAgain: 'もう一度見る',
+    briefingSoon: 'ブリーフィング動画は準備中です。まずは操作方法をどうぞ。',
     language: '言語',
     hull: '船体 {n}',
     boost: 'ブースト',
@@ -349,6 +389,11 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       '触手が迫ったら回避。裂け目が開いたら撃て。'
   },
   ko: {
+    chooseLanguage: '언어를 선택하세요',
+    toCarrier: '모함으로',
+    briefing: '브리핑',
+    watchAgain: '다시 보기',
+    briefingSoon: '브리핑 영상은 곧 공개됩니다. 우선 조작법을 확인하세요.',
     language: '언어',
     hull: '선체 {n}',
     boost: '부스트',

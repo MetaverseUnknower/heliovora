@@ -132,7 +132,7 @@ export function setupAudio() {
     }
     for (const t of Object.keys(MUSIC) as Track[]) {
       const a = AudioSource.getMutable(music[t])
-      const want = t === playing ? MUSIC[t].volume : 0
+      const want = t === playing && !hudState.video ? MUSIC[t].volume : 0
       // in over ~1.5 s (the carrier music back in more gently after a defeat or a win), out over ~1.5 s
       const rate = want > (a.volume ?? 0) ? (t === 'deck' ? 0.35 : 0.7) : 0.7
       a.volume = Math.max(0, Math.min(MUSIC[t].volume, (a.volume ?? 0) + Math.sign(want - (a.volume ?? 0)) * Math.min(Math.abs(want - (a.volume ?? 0)), dt * rate)))

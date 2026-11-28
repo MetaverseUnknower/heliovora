@@ -5,6 +5,7 @@ import { buildArena } from './arena'
 import { setupAudio } from './audio'
 import { setupDark } from './dark'
 import { setupCheer } from './cheer'
+import { setupSplash } from './splash'
 import { t } from './lang'
 import { setupGuns } from './guns'
 import { setupHud } from './hud'
@@ -34,6 +35,7 @@ export function startClient() {
   setupCheer()
 
   setupHangar()
+  setupSplash()
   setupLaunch()
 
   let asked = 0
@@ -63,7 +65,7 @@ export function startClient() {
       hudState.bossAwake = !b.dormant
     }
     // the countdown is on the board over the bay; once you're aboard and parked it's in the HUD
-    if (rv?.phase === 'countdown' && hudState.mode !== 'hangar') {
+    if (rv?.phase === 'countdown' && hudState.mode !== 'hangar' && hudState.mode !== 'splash') {
       hudState.banner = t('launchIn', { n: Math.max(0, Math.ceil(COUNTDOWN_S - phaseAge())) })
       hudState.bannerUntil = now + 300
     }
