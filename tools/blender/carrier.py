@@ -23,8 +23,10 @@ HX0, HX1, HTOP = MID - 40, MID + 40, 18
 SX0, SX1, Z0, Z1, DECK1, DECK2 = MID - 220, MID + 220, 2, 54, 34, 46
 TX0, TX1, TZ0, TZ1, TTOP = MID - 60, MID - 14, 8, 32, 70
 
-HULL = mat('CarrierHull', srgb('#8f8a7e'), rough=.55, metal=.5, emit=.03, emit_color=srgb('#8f8a7e'))
-PLATE = mat('CarrierPlate', srgb('#6c6a63'), rough=.6, metal=.55, emit=.02, emit_color=srgb('#6c6a63'))
+# lit faintly from within, like the hangar's walls: in the explorer's dark sky a metallic hull has nothing to reflect
+# and showed as a black silhouette (playtest frames of the win's carrier shot); the plates a shade darker than the hull
+HULL = mat('CarrierHull', srgb('#8f8a7e'), rough=.55, metal=.15, emit=.16, emit_color=srgb('#8f8a7e'))
+PLATE = mat('CarrierPlate', srgb('#6c6a63'), rough=.6, metal=.2, emit=.11, emit_color=srgb('#6c6a63'))
 DARK = mat('CarrierDark', srgb('#2b2e33'), rough=.5, metal=.7)
 GREEN = mat('CarrierGreen', srgb('#3fae5a'), rough=.4, emit=1.4, emit_color=srgb('#3fae5a'))
 WINDOW = mat('CarrierWindow', srgb('#ffd9a0'), rough=.3, emit=4, emit_color=srgb('#ffd29a'))
