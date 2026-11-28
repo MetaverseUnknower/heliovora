@@ -64,7 +64,9 @@ export function setupCarrier() {
       billboard: true,
       shape: { $case: 'cone', cone: { angle: 8, radius: 6 } },
       loop: true,
-      simulationSpace: PBParticleSystem_SimulationSpace.PSS_WORLD
+      simulationSpace: PBParticleSystem_SimulationSpace.PSS_WORLD,
+      // a soft round glow: untextured, every particle drew as a hard square (playtest frames: blocky blue boost exhaust)
+      texture: { src: 'assets/images/fx/soft-dot.png' }
     })
     return { flame, exhaust, rate: 0 }
   })

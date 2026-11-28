@@ -17,7 +17,8 @@ import { flareAt, flares } from './starView'
 // launched from and the garden world past the edge are your landmarks
 const RANGE = 560
 /** Where I am and where I'm looking, set by the pilot or copilot code each frame. */
-export const view = { at: null as null | { x: number; y: number; z: number; yaw: number }, cam: null as null | Vec3, look: null as null | Vec3 }
+/** `planet`: the practice sky's planet while you practise (practice.ts), for the radar. */
+export const view = { at: null as null | { x: number; y: number; z: number; yaw: number }, cam: null as null | Vec3, look: null as null | Vec3, planet: null as null | Vec3 }
 
 export function setupDark() {
   onEvent((e: RunEvent) => {
@@ -43,12 +44,15 @@ export function setupDark() {
       blips.push({ ...radarBlip(me, { x: (HANGAR.x0 + HANGAR.x1) / 2, y: 6, z: BAY.z }, RANGE), kind: 'home' })
       blips.push({ ...radarBlip(me, PLANET.c, RANGE), kind: 'world' })
       blips.push({ ...radarBlip(me, ARENA.center, RANGE), kind: 'star' })
+      // practising: the planet circling the sun, to chase and slingshot round (its pull is real there)
+      if (view.planet) blips.push({ ...radarBlip(me, view.planet, RANGE), kind: 'world' })
       for (const f of fighterViews()) {
         if (!f || (seat && f.id === seat.fighterId)) continue
         const p = drawnAt(f.id)
         if (p) blips.push({ ...radarBlip(me, p, RANGE), kind: 'mate' })
       }
-      if (b && !b.dormant) {
+      // (not while practising: the real fight's tendrils and flares aren't in your sky)
+      if (b && !b.dormant && !view.planet) {
         for (const w of b.windups) blips.push({ ...radarBlip(me, w.aim, RANGE), kind: 'threat' })
         const sNow = Date.now()
         for (const f of flares) blips.push({ ...radarBlip(me, flareAt(f, sNow), RANGE), kind: 'threat' })

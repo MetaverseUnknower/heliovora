@@ -182,8 +182,9 @@ export function makeFighter(id: number): FighterModel {
     // tinted and only moderately bright: at emission 9 the explorer blew them out to solid white spikes (playtest)
     const hot = group === 'main' ? Color3.create(0.2, 0.7, 1) : Color3.create(0.55, 0.8, 1)
     Material.setPbrMaterial(flame, { albedoColor: Color4.create(hot.r, hot.g, hot.b, 1), emissiveColor: hot, emissiveIntensity: group === 'main' ? 2.4 : 1.6, castShadows: false })
-    // its exhaust particles: a cone along the emitter's forward, out of the nozzle, left behind in world space as the
-    // ship moves (so they trail); additive, cyan for the engines, pale for the small jets
+    // its exhaust particles: a short cone out of the nozzle that rides with the ship (left behind in world space, a ship
+    // at 35-110 m/s trailed them back through the chase camera, where they loomed as big grey discs: playtest frames),
+    // living only long enough to make a few metres of stream; additive, cyan for the engines, paler for the small jets
     const main = group === 'main' || group === 'retro'
     const emitter = engine.addEntity()
     Transform.create(emitter, { parent: root, position: V(at), rotation: Quaternion.fromToRotation(Vector3.Forward(), V(dir)) })
@@ -191,13 +192,13 @@ export function makeFighter(id: number): FighterModel {
       active: false,
       rate: 0,
       maxParticles: main ? 90 : 30,
-      lifetime: main ? 0.4 : 0.25,
+      lifetime: main ? 0.22 : 0.15,
       gravity: 0,
-      initialSize: main ? { start: 0.3, end: 0.55 } : { start: 0.12, end: 0.22 },
+      initialSize: main ? { start: 0.3, end: 0.5 } : { start: 0.1, end: 0.16 },
       sizeOverTime: { start: 1, end: 0.15 },
       initialColor: main
         ? { start: Color4.create(0.5, 0.95, 1, 0.9), end: Color4.create(0.3, 0.75, 1, 0.9) }
-        : { start: Color4.create(0.85, 0.95, 1, 0.8), end: Color4.create(0.7, 0.85, 1, 0.8) },
+        : { start: Color4.create(0.6, 0.95, 1, 0.8), end: Color4.create(0.45, 0.85, 1, 0.8) },
       colorOverTime: main
         ? { start: Color4.create(0.6, 0.95, 1, 1), end: Color4.create(0.1, 0.3, 1, 0) }
         : { start: Color4.create(0.9, 0.95, 1, 0.9), end: Color4.create(0.6, 0.8, 1, 0) },
@@ -206,7 +207,9 @@ export function makeFighter(id: number): FighterModel {
       billboard: true,
       shape: { $case: 'cone', cone: { angle: main ? 6 : 14, radius: main ? width * 0.5 : 0.08 } },
       loop: true,
-      simulationSpace: PBParticleSystem_SimulationSpace.PSS_WORLD
+      simulationSpace: PBParticleSystem_SimulationSpace.PSS_LOCAL,
+      // a soft round glow: untextured, every particle drew as a hard square (playtest frames: blocky blue boost exhaust)
+      texture: { src: 'assets/images/fx/soft-dot.png' }
     })
     return { group, flame, len, width, on: 0, emitter, rate: 0 }
   })

@@ -77,9 +77,11 @@ function showPlanet(t: number | null) {
   const tr = Transform.getMutable(planet)
   if (t === null) {
     tr.scale = Vector3.Zero()
+    view.planet = null
     return
   }
   const b = practicePlanet(t)
+  view.planet = b.c
   const k = b.r / PLANET_MODEL_R
   tr.position = Vector3.create(b.c.x, b.c.y, b.c.z)
   tr.scale = Vector3.create(k, k, k)
