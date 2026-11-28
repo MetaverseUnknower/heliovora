@@ -60,6 +60,31 @@ export function setupHangar() {
     pad(i, 'pilot', s.x - 3.2, s.z - 9)
     pad(i, 'copilot', s.x + 3.2, s.z - 9)
   })
+  // navigation beacons on the carrier's outside, so it reads as a ship from out in the dark: red to port (west), green
+  // to starboard (east), blinking slowly; a white strobe on the bridge, a double flash every two seconds
+  const beacon = (x: number, y: number, z: number, c: Color3, size: number) => {
+    const e = engine.addEntity()
+    Transform.create(e, { position: Vector3.create(x, y, z), scale: Vector3.create(size, size, size) })
+    MeshRenderer.setSphere(e)
+    Material.setPbrMaterial(e, { albedoColor: Color4.create(c.r, c.g, c.b, 1), emissiveColor: c, emissiveIntensity: 12 })
+    return { e, size }
+  }
+  const port = beacon(HANGAR.x0 - 6, HANGAR.top + 4.6, HANGAR.z1 + 4, Color3.create(1, 0.15, 0.1), 1.2)
+  const starboard = beacon(HANGAR.x1 + 6, HANGAR.top + 4.6, HANGAR.z1 + 4, Color3.create(0.15, 1, 0.3), 1.2)
+  const strobe = beacon((HANGAR.x0 + HANGAR.x1) / 2, HANGAR.top + 11, HANGAR.z0 + 9, Color3.create(1, 1, 1), 1.5)
+  engine.addSystem(() => {
+    const t = Date.now() / 1000
+    const on = (b: { e: Entity; size: number }, lit: boolean) => {
+      const want = lit ? b.size : 0
+      const tr = Transform.getMutable(b.e)
+      if (tr.scale.x !== want) tr.scale = Vector3.create(want, want, want)
+    }
+    on(port, t % 1.6 < 0.9)
+    on(starboard, t % 1.6 < 0.9)
+    const ph = t % 2
+    on(strobe, ph < 0.08 || (ph > 0.22 && ph < 0.3))
+  })
+
   // the board over the bay, facing the deck
   const board = engine.addEntity()
   Transform.create(board, { position: Vector3.create((BAY.x0 + BAY.x1) / 2, BAY.top - 1.6, BAY.z - 1.2) })

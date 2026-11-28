@@ -25,6 +25,7 @@ LAMP = mat('Lamp', srgb('#fff2d8'), rough=.3, emit=6, emit_color=srgb('#fff2d8')
 # barely there (its glow isn't dimmed by its transparency, and at .25 it painted space teal); matte, no sheen: a glossy pane mirrored the explorer's stock sky (moon and clouds) across the bay
 FIELD = mat('Field', srgb('#5ff0ff'), rough=1.0, emit=.05, emit_color=srgb('#5ff0ff'), blend=True, alpha=.08)
 next(n for n in FIELD.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Specular'].default_value = 0.0
+WINDOW = mat('Window', srgb('#ffd9a0'), rough=.3, emit=4, emit_color=srgb('#ffd29a'))
 LANE = mat('Lane', srgb('#5ff0ff'), rough=.3, emit=3, emit_color=srgb('#5ff0ff'))
 parts, colliders = [], []
 
@@ -74,6 +75,23 @@ box('bridge', MID - 10, MID + 10, Z0 + 2, Z0 + 16, TOP + 4, TOP + 10, HULL)
 box('bridgeGlass', MID - 9, MID + 9, Z0 + 15.95, Z0 + 16.05, TOP + 6, TOP + 9, LANE)
 for x in (X0 - 6.05, X1 + 6.05):
     box('flank', x - 0.05, x + 0.05, Z0, Z1 + 3, TOP - 1, TOP, GREEN)
+# lit from inside: rows of warm windows down both flanks, across the front above the bay and round the bridge, and
+# glowing edges on the front face, so from out in the dark the carrier reads as a ship (and as home)
+for x, d in ((X0 - 6.06, -1), (X1 + 6.06, 1)):
+    for y in (4.5, 8.5, 12.5):
+        for z in range(int(Z0) + 1, int(Z1) + 2, 4):
+            box('window', x - 0.03, x + 0.03, z, z + 2.2, y, y + 0.8, WINDOW)
+for y in (TOP + 1.4, TOP + 2.8):
+    for x in range(int(X0) - 4, int(X1) + 4, 5):
+        box('window', x, x + 2.6, Z1 + 4.03, Z1 + 4.09, y, y + 0.7, WINDOW)
+for x in range(MID - 8, MID + 8, 3):
+    box('window', x, x + 1.8, Z0 + 1.94, Z0 + 2.0, TOP + 6.5, TOP + 8.5, WINDOW)  # the bridge's back
+for z in range(int(Z0) + 4, int(Z0) + 14, 3):
+    for x in (MID - 10.06, MID + 10.06):
+        box('window', x - 0.03, x + 0.03, z, z + 1.8, TOP + 6.5, TOP + 8.5, WINDOW)  # the bridge's sides
+box('frontEdgeTop', X0 - 6, X1 + 6, Z1 + 4, Z1 + 4.12, TOP + 3.8, TOP + 4.1, GREEN)
+for x in (X0 - 6, X1 + 5.7):
+    box('frontEdgeSide', x, x + 0.3, Z1 + 4, Z1 + 4.12, 0, TOP + 4.1, GREEN)
 # ceiling lamps in rows, and a glowing launch lane per bay spot
 for i in range(4):
     x = MID - 24 + i * 16
@@ -111,7 +129,7 @@ if PREVIEW:
     cam = bpy.data.objects.new('c', cd)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    for tag, loc, at in (('inside', (MID, 8, 1.7), (MID, 48, 4)), ('outside', (MID + 60, 120, 40), (MID, 30, 8))):
+    for tag, loc, at in (('inside', (MID, 8, 1.7), (MID, 48, 4)), ('outside', (MID + 60, 120, 40), (MID, 30, 8)), ('from_arena', (MID - 70, 160, 45), (MID, 30, 9))):
         cam.location = loc
         cam.rotation_euler = (V(at) - V(loc)).to_track_quat('-Z', 'Y').to_euler()
         scene.render.filepath = os.path.join(DOCS, f'hangar_{tag}.png')
