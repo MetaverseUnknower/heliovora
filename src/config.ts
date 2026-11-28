@@ -7,3 +7,5 @@ export const LOCAL_RUN = false
 export const DEBUG = false
 /** Debug: the pilot flies itself (circles the star, fires when facing it) so the fight can be watched. False to ship. */
 export const DEBUG_BOT = false
+/** Debug: when the star wakes, knock it down to this fraction of its health (1 = off), to watch the late fight. */
+export const DEBUG_BOSS_HP = 1

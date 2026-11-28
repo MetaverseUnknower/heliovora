@@ -25,8 +25,8 @@ export type Flight = {
   uTurnT: number // seconds of U-turn left
   uTurnFrom: { yaw: number; pitch: number }
 }
-/** pull and drag are drift velocities in m/s; steer scales the stick (1 free, 0.2 held). */
-export type FlightEnv = { pull: Vec3; steer: number; drag: Vec3 }
+/** pull and drag are drift velocities in m/s; steer scales the stick (1 free, 0.2 held); speedCap (held) slows it. */
+export type FlightEnv = { pull: Vec3; steer: number; drag: Vec3; speedCap?: number }
 
 const RAD = Math.PI / 180
 const wrap = (deg: number) => ((deg % 360) + 360) % 360
@@ -132,8 +132,9 @@ export function stepFlight(f: Flight, i: FlightInput, env: FlightEnv, dt: number
   }
 
   const t = stepTank(f.tank, i.boost, dt)
-  const want = t.boosting ? BOOST : i.brake ? BRAKE : CRUISE
-  const speed = f.speed + (want - f.speed) * k(SPEED_EASE)
+  const want = Math.min(t.boosting ? BOOST : i.brake ? BRAKE : CRUISE, env.speedCap ?? Infinity)
+  // a held fighter is stopped hard; otherwise speed eases
+  const speed = f.speed + (want - f.speed) * k(env.speedCap !== undefined && f.speed > want ? SPEED_EASE * 3 : SPEED_EASE)
 
   let v = scale(forward(yaw, pitch), speed)
   if (rollT > 1e-6) {

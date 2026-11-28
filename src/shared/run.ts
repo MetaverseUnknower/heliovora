@@ -310,6 +310,15 @@ export function createRun(deps: RunDeps) {
       emit([{ kind: 'grab', fighterId: id }])
     },
     debugRolls: () => dodges,
+    /** Knock the star down to `frac` of its health through real core hits, so its roars and shafts happen too. */
+    debugHp(frac: number) {
+      let guard = 0
+      while (boss.hp / boss.maxHp > frac && !boss.dead && guard++ < 100000) {
+        const r = hitBoss({ ...boss, open: true }, 'core', deps.now())
+        boss = { ...r.boss, open: boss.open }
+        emit(r.events.filter((e) => e.kind !== 'dead'))
+      }
+    },
     debugOpen() {
       boss = { ...boss, open: true, openUntil: deps.now() + 3000, windups: [] }
     },

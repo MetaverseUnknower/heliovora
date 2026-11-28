@@ -2,7 +2,8 @@
 import { engine } from '@dcl/sdk/ecs'
 import { onLeaveScene } from '@dcl/sdk/players'
 import { room } from '../messages'
-import { DEBUG } from '../config'
+import { DEBUG, DEBUG_BOSS_HP } from '../config'
+import { ARENA } from '../shared/arena'
 import { createPublisher } from '../publish'
 import { createRun, HitTarget, RunEvent, Seat } from '../shared/run'
 import { encodeEvent, normalizeAddress } from '../shared/wire'
@@ -17,6 +18,7 @@ export function startServer() {
     send: (to, ev: RunEvent) => {
       if (ev.kind !== 'flare') log(`→ ${to === 'all' ? 'all' : to.join(',')} ${ev.kind}`)
       void room.send('ev', { json: encodeEvent(ev) }, to === 'all' ? undefined : { to })
+      if (ev.kind === 'wake' && DEBUG_BOSS_HP < 1) setTimeout(() => run.debugHp(DEBUG_BOSS_HP), 0)
     },
     log
   })
@@ -38,7 +40,11 @@ export function startServer() {
   })
   room.onMessage('hurt', (d, ctx) => {
     if (!ctx) return
-    if (DEBUG) log(`hurt ${d.cause} ${d.amount.toFixed(1)}`)
+    if (DEBUG) {
+      const f = run.fighterViews().find((x) => x.pilot === who(ctx.from))
+      const p = f?.pose
+      log(`hurt ${d.cause} ${d.amount.toFixed(1)} at ${p ? Math.hypot(p.x - 256, p.y - ARENA.center.y, p.z - 256).toFixed(0) : '?'}`)
+    }
     run.hurt(who(ctx.from), d.amount, d.cause === 'corona' ? 'corona' : 'flare')
   })
   onLeaveScene((userId) => run.leave(normalizeAddress(userId)))

@@ -162,3 +162,10 @@ describe('the star itself', () => {
     expect(len(pullAt(at, true))).toBeLessThan(BOOST)
   })
 })
+
+describe('held by a tendril', () => {
+  it('slows to a crawl: the tendril holds it almost still', () => {
+    const f = fly(start(), 3, {}, { ...calm, steer: 0.2, speedCap: 6 })
+    expect(f.speed).toBeLessThanOrEqual(6.5)
+  })
+})

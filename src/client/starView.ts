@@ -134,8 +134,9 @@ export function setupStarView() {
     while (shaftEs.length < shafts.length) {
       const e = engine.addEntity()
       Transform.create(e, { position: V(C) })
-      MeshRenderer.setCylinder(e, 1, 0.3)
-      Material.setPbrMaterial(e, { albedoColor: Color4.create(1, 0.85, 0.5, 0.35), emissiveColor: Color3.create(1, 0.8, 0.45), emissiveIntensity: 3, transparencyMode: 2, castShadows: false })
+      MeshRenderer.setCylinder(e, 1, 0.15)
+      // light, not a slab: unlit warm gold, see-through (lit materials showed as grey slabs in the dark)
+      Material.setBasicMaterial(e, { diffuseColor: Color4.create(1, 0.8, 0.42, 0.22), castShadows: false })
       shaftEs.push(e)
     }
     shaftEs.forEach((e, i) => {
@@ -149,7 +150,7 @@ export function setupStarView() {
       const L = ARENA.radius * 1.15
       t.position = V(add(C, scale(d, L / 2)))
       t.rotation = Quaternion.fromToRotation(up, V(d))
-      const w = 2 * L * Math.tan((SHAFT_HALF_DEG * Math.PI) / 180)
+      const w = 0.9 * L * Math.tan((SHAFT_HALF_DEG * Math.PI) / 180)
       t.scale = Vector3.create(w, L, w)
     })
 

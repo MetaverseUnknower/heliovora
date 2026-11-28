@@ -314,3 +314,15 @@ describe('the sleeping star', () => {
     expect(f(0).hull).toBe(HULL)
   })
 })
+
+describe('debugHp', () => {
+  it('knocks the star down through real hits, roaring and opening shafts on the way', () => {
+    solo()
+    run.debugHp(0.3)
+    const b = run.bossView()
+    expect(b.hp / b.maxHp).toBeLessThanOrEqual(0.3)
+    expect(b.phase).toBe(3)
+    expect(b.shafts).toHaveLength(2)
+    expect(kinds().filter((k) => k === 'roar').length).toBeGreaterThanOrEqual(2)
+  })
+})

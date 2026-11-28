@@ -124,7 +124,7 @@ export function setupPilot() {
     const draggable = dist(p.flight.pos, C) > ARENA.coronaR + 10
     const drag = held && draggable ? scale(norm(sub(C, p.flight.pos)), 8) : { x: 0, y: 0, z: 0 }
     const before = p.flight
-    p.flight = stepFlight(before, { turnX, turnY, boost: i.boost, brake: i.brake && !uTurn, roll, uTurn }, { pull, steer: held ? 0.2 : 1, drag }, dt)
+    p.flight = stepFlight(before, { turnX, turnY, boost: i.boost, brake: i.brake && !uTurn, roll, uTurn }, { pull, steer: held ? 0.2 : 1, drag, speedCap: held ? 6 : undefined }, dt)
     const f = p.flight
     if (rolling(f) && !rolling(before)) {
       send({ kind: 'rolled' })
