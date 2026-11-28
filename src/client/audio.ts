@@ -1,12 +1,14 @@
 // Sound. Beds are global sources (non-global ones fall off from 1 m in the explorer): a cold wind in the dark while
-// the star sleeps, its violet drone once awake, a warm chord when it burns gold again, and your engine while you fly.
+// the star sleeps, its violet drone once awake, and your engine while you fly; and the music (shared/music.ts).
 // Every attack, hit and warning has a sound; the ones aimed at you are louder.
 import { AudioSource, engine, Entity, Transform } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
 import { SPAWN } from '../shared/formation'
 import { RunEvent } from '../shared/run'
 import { hudState } from './hudState'
-import { bossView, mySeat } from './me'
+import { bossView, fighterViews, mySeat, phaseAge, runView } from './me'
+import { MUSIC, musicFor, Track } from '../shared/music'
+import { COUNTDOWN_S } from '../shared/tuning'
 import { onEvent } from './net'
 
 const S = (n: string) => (n.includes('/') ? n : `assets/sounds/${n}.mp3`)
@@ -32,15 +34,22 @@ export function sfx(name: string, volume = 0.8) {
   const e = voices[next++ % voices.length]
   AudioSource.createOrReplace(e, { audioClipUrl: S(name), playing: true, loop: false, volume, currentTime: 0, global: true })
 }
-export const SFX = { laser: A('laser.mp3'), down: A('pod_eject.mp3'), lost: A('fanfare_pod_destroyed.mp3') }
+export const SFX = { laser: A('laser.mp3'), down: A('pod_eject.mp3') }
 
 export function setupAudio() {
   const wind = bed(S('void'))
   const drone = bed(S('star_bed'))
-  const gold = bed(S('star_gold'))
   const engineBed = bed(A('engine_loop.wav'))
-  // on the carrier's deck: "The Unknown Awaits" (added by Unknower), fading out as you launch
-  const deckMusic = bed(A('The_Unknown_Awaits.mp3'))
+  // the music (shared/music.ts): one source per track; the one that should play fades in, the rest fade out and stop
+  const music = {} as Record<Track, Entity>
+  for (const t of Object.keys(MUSIC) as Track[]) {
+    const e = engine.addEntity()
+    Transform.create(e, { position: Vector3.create(SPAWN.x, 2, 20) })
+    AudioSource.create(e, { audioClipUrl: A(MUSIC[t].file), loop: MUSIC[t].loop, playing: false, volume: 0, global: true })
+    music[t] = e
+  }
+  let playing: Track | null = null
+  let ended: { kind: 'won' | 'lost'; at: number } | null = null
   const burn = bed(S('fx_burn'))
   const alarm = bed(S('fx_lowhp'))
   let lastHull = 100
@@ -85,10 +94,10 @@ export function setupAudio() {
         break
       case 'won':
         won = true
-        sfx('won', 1)
+        ended = { kind: 'won', at: Date.now() } // the Victory music takes it from here
         break
       case 'lost':
-        sfx(SFX.lost, 0.9)
+        ended = { kind: 'lost', at: Date.now() } // the defeat sting takes it from here
         break
       case 'reset':
         won = false
@@ -106,10 +115,32 @@ export function setupAudio() {
       a.volume = (a.volume ?? 0) + (want - (a.volume ?? 0)) * k
     }
     const onDeck = hudState.mode === 'hangar' || hudState.mode === 'none'
-    fade(deckMusic, onDeck ? 0.5 : 0)
+    const rv = runView()
+    const seat = mySeat()
+    const mine = seat ? fighterViews()[seat.fighterId] : undefined
+    const track = musicFor({
+      phase: rv?.phase ?? null,
+      countdownLeftS: rv?.phase === 'countdown' ? COUNTDOWN_S - phaseAge() : Infinity,
+      inFight: !onDeck || mine?.state === 'down',
+      ended: ended ? { kind: ended.kind, ago: (Date.now() - ended.at) / 1000 } : null
+    })
+    if (track !== playing) {
+      // a one-shot (launch, victory, defeat) starts from its top; the loops start if they aren't already going
+      const a = AudioSource.getMutable(music[track])
+      if (!MUSIC[track].loop || !a.playing) AudioSource.createOrReplace(music[track], { audioClipUrl: A(MUSIC[track].file), loop: MUSIC[track].loop, playing: true, volume: 0, currentTime: 0, global: true })
+      playing = track
+    }
+    for (const t of Object.keys(MUSIC) as Track[]) {
+      const a = AudioSource.getMutable(music[t])
+      const want = t === playing ? MUSIC[t].volume : 0
+      // in over ~1.5 s (the carrier music back in more gently after a defeat or a win), out over ~1.5 s
+      const rate = want > (a.volume ?? 0) ? (t === 'deck' ? 0.35 : 0.7) : 0.7
+      a.volume = Math.max(0, Math.min(MUSIC[t].volume, (a.volume ?? 0) + Math.sign(want - (a.volume ?? 0)) * Math.min(Math.abs(want - (a.volume ?? 0)), dt * rate)))
+      if (t !== playing && a.playing && (a.volume ?? 0) <= 0.001) a.playing = false
+    }
     fade(wind, awake || won || onDeck ? 0 : 0.55)
-    fade(drone, awake ? 0.45 + 0.3 * (1 - b!.hp / b!.maxHp) : 0)
-    fade(gold, won ? 0.6 : 0)
+    // the star's drone sits under the battle music
+    fade(drone, awake ? 0.25 + 0.2 * (1 - b!.hp / b!.maxHp) : 0)
     fade(engineBed, hudState.mode === 'pilot' || hudState.mode === 'copilot' ? 0.25 : 0)
     const flying = hudState.mode === 'pilot' || hudState.mode === 'copilot'
     // too close to the star: the hull sizzles; critical systems: the alarm while the hull is under 30%

@@ -13,7 +13,6 @@ make() { # name seconds expression [filter]
 # beds: the void (a cold low wind while it sleeps), the star awake (a violet drone that loops), and the star reborn
 make void 12 '0.25*(random(0)*2-1)*(0.6+0.4*sin(2*PI*t/6))' 'lowpass=f=260,highpass=f=40'
 make star_bed 12 '0.32*sin(2*PI*41.25*t)+0.2*sin(2*PI*55*t+sin(2*PI*0.25*t))+0.1*sin(2*PI*82.5*t)*sin(2*PI*0.5*t)+0.06*(random(0)*2-1)' 'lowpass=f=700'
-make star_gold 12 '0.16*sin(2*PI*220*t)+0.13*sin(2*PI*277.18*t)+0.12*sin(2*PI*329.63*t)+0.08*sin(2*PI*440*t)*(0.6+0.4*sin(2*PI*0.5*t))' 'lowpass=f=3000'
 # waking and temper
 make wake 2.5 '0.7*sin(2*PI*(30+40*t)*t)*min(1,t*3)*exp(-0.6*t)+0.25*(random(0)*2-1)*exp(-2*t)' 'lowpass=f=900'
 make roar 2 '0.6*sin(2*PI*(55+25*sin(2*PI*3*t))*t)*min(1,t*5)*exp(-0.8*t)+0.35*(random(0)*2-1)*exp(-1.5*t)' 'lowpass=f=1100'
@@ -30,7 +29,6 @@ make core_hit 0.25 '0.8*sin(2*PI*(700-500*t)*t)*exp(-14*t)+0.3*(random(0)*2-1)*e
 make bounce 0.2 '0.35*sin(2*PI*1500*t)*exp(-25*t)+0.2*sin(2*PI*2300*t)*exp(-30*t)'
 make warn 0.6 '0.3*sin(2*PI*880*t)*lt(t,0.15)+0.3*sin(2*PI*880*t)*gt(t,0.3)*lt(t,0.45)'
 make launch 3 '0.4*(random(0)*2-1)*min(1,t)*exp(-0.6*t)+0.3*sin(2*PI*(80+120*t)*t)*min(1,t*2)*exp(-0.5*t)' 'lowpass=f=1800'
-make won 4 '0.25*sin(2*PI*261.63*t)*min(1,t*4)+0.22*sin(2*PI*329.63*t)*min(1,max(0,t-0.4)*4)+0.2*sin(2*PI*392*t)*min(1,max(0,t-0.8)*4)+0.18*sin(2*PI*523.25*t)*min(1,max(0,t-1.2)*4)' 'afade=t=out:st=3:d=1'
 # the fighter (playtest: "sound effects for the fighter")
 # boost: an afterburner lighting: a low thump, then a roaring rising rumble
 make fx_boost 1.4 '0.55*sin(2*PI*(45+60*t)*t)*min(1,t*12)*exp(-0.9*t)+0.45*(random(0)*2-1)*min(1,t*6)*exp(-1.1*t)' 'lowpass=f=1400,highpass=f=35'
