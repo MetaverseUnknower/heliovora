@@ -21,15 +21,18 @@ function Bar(props: { label: string; value: number; color: Color4; width: number
 }
 
 function Radar() {
-  const R = 90
+  const R = h.phone ? 90 : 135
   return (
     <UiEntity uiTransform={{ positionType: 'absolute', position: h.phone ? { right: 16, top: 84 } : { right: 24, bottom: 24 }, width: R * 2, height: R * 2 }} uiBackground={{ color: Color4.create(0, 0.08, 0.08, 0.55) }}>
       <UiEntity uiTransform={{ positionType: 'absolute', position: { left: R - 1, top: 0 }, width: 2, height: R * 2 }} uiBackground={{ color: Color4.create(0.3, 1, 0.9, 0.15) }} />
       <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: R - 1 }, width: R * 2, height: 2 }} uiBackground={{ color: Color4.create(0.3, 1, 0.9, 0.15) }} />
       <UiEntity uiTransform={{ positionType: 'absolute', position: { left: R - 4, top: R - 6 }, width: 8, height: 12 }} uiBackground={{ color: CYAN }} />
       {h.radar.map((b, i) => {
-        const s = b.kind === 'star' ? 18 : b.kind === 'mate' ? 8 : 6
-        const c = b.kind === 'star' ? (h.bossAwake ? VIOLET : Color4.create(0.5, 0.45, 0.55, 1)) : b.kind === 'mate' ? CYAN : Color4.create(1, 0.4, 0.8, 1)
+        const s = b.kind === 'star' ? 18 : b.kind === 'world' ? 14 : b.kind === 'home' ? 10 : b.kind === 'mate' ? 8 : 6
+        const c = b.kind === 'star' ? (h.bossAwake ? VIOLET : Color4.create(0.5, 0.45, 0.55, 1))
+          : b.kind === 'world' ? (h.worldSaved ? Color4.create(0.4, 1, 0.55, 1) : Color4.create(0.45, 0.5, 0.75, 1))
+          : b.kind === 'home' ? Color4.create(1, 0.78, 0.35, 1)
+          : b.kind === 'mate' ? CYAN : Color4.create(1, 0.4, 0.8, 1)
         return (
           <UiEntity
             key={`b${i}`}

@@ -9,6 +9,7 @@ export const hudState = {
   bossHp: 1,
   bossPhase: 1,
   bossAwake: false,
+  worldSaved: false,
   warn: '',
   held: false,
   card: '' as string, // a centred card: objective, result
@@ -20,5 +21,5 @@ export const hudState = {
   blindMs: 1,
   hitFlashUntil: 0,
   // the radar: blips relative to my heading, -1..1 across the dish
-  radar: [] as { x: number; y: number; kind: 'star' | 'mate' | 'threat'; above: number }[]
+  radar: [] as { x: number; y: number; kind: 'star' | 'mate' | 'threat' | 'home' | 'world'; above: number }[]
 }

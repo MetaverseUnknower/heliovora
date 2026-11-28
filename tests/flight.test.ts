@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ARENA, PLANET } from '../src/shared/arena'
 import { boundary, Flight, FlightEnv, FlightInput, forward, newFlight, pullAt, rolling, stepFlight } from '../src/shared/flight'
 import { BOOST, CRUISE, DASH_SPEED, ROLL_TIME, TURN_RATE, UTURN_TIME } from '../src/shared/tuning'
-import { dist, len, sub } from '../src/shared/vec'
+import { add, dist, len, norm, scale, sub } from '../src/shared/vec'
 
 const DT = 1 / 60
 const none: FlightInput = { turnX: 0, turnY: 0, boost: false, brake: false, roll: null, uTurn: false }
@@ -171,17 +171,14 @@ describe('held by a tendril', () => {
 })
 
 describe('the garden world', () => {
-  it('is inside the dome and the arena, clear of the star, and solid', () => {
-    const dome = (p: { x: number; y: number; z: number }) =>
-      ((p.x - ARENA.sceneMax / 2) / (ARENA.sceneMax / 2 - 1)) ** 2 + (p.y / (ARENA.ceilY + 8)) ** 2 + ((p.z - ARENA.sceneMax / 2) / (ARENA.sceneMax / 2 - 1)) ** 2
-    // its farthest point from the scene's middle is still inside the dome
-    const far = { x: PLANET.c.x + PLANET.r * 0.71, y: PLANET.c.y + PLANET.r * 0.5, z: PLANET.c.z + PLANET.r * 0.71 }
-    expect(dome(far)).toBeLessThan(1)
-    expect(dist(PLANET.c, C) - PLANET.r).toBeGreaterThan(ARENA.coronaR + 30)
-    let f = newFlight({ x: PLANET.c.x - PLANET.r - 15, y: PLANET.c.y, z: PLANET.c.z }, 90)
-    for (let t = 0; t < 3; t += DT) {
+  it('is out of reach: flying straight at it, you stop at the arena edge, well short of it', () => {
+    const toward = norm(sub(PLANET.c, C))
+    const yaw = (Math.atan2(toward.x, toward.z) * 180) / Math.PI
+    let f = newFlight(add(C, scale(toward, ARENA.radius - 40)), yaw)
+    for (let t = 0; t < 10; t += DT) {
       f = stepFlight(f, none, calm, DT)
-      expect(dist(f.pos, PLANET.c)).toBeGreaterThanOrEqual(PLANET.r * 1.05 - 0.01)
+      expect(dist(f.pos, PLANET.c)).toBeGreaterThan(PLANET.r + 10)
+      expect(dist(f.pos, C)).toBeLessThanOrEqual(ARENA.radius + 6 + 0.01)
     }
   })
 })

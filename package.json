@@ -10,7 +10,8 @@
     "test": "vitest run",
     "sounds": "bash tools/make-sounds.sh",
     "server-logs": "sdk-commands scene-insights tail",
-    "models": "bash tools/blender/build_all.sh"
+    "models": "bash tools/blender/build_all.sh",
+    "sky": "python3 tools/make-sky.py"
   },
   "engines": {
     "node": ">=22"

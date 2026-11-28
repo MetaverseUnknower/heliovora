@@ -7,6 +7,7 @@ import { newTaps, onTaps, Taps } from '../shared/doubleTap'
 import { newFire, stepFire, FireState } from '../shared/fire'
 import { boundary, Flight, forward, newFlight, pullAt, rolling, stepFlight, turnTo } from '../shared/flight'
 import { DEBUG_BOT } from '../config'
+import { stickPitch } from '../shared/controls'
 import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
 import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
 import { fire } from './guns'
@@ -88,7 +89,7 @@ function botInput(f: Flight) {
   return {
     mouseDx: 0, mouseDy: 0,
     keyX: Math.max(-1, Math.min(1, turnTo(f.yaw, wantYaw) / 25)),
-    keyUp: Math.max(-1, Math.min(1, (wantPitch - f.pitch) / 15)),
+    keyUp: -Math.max(-1, Math.min(1, (wantPitch - f.pitch) / 15)), // inverted stick: negative climbs
     boost: false, brake: false, fire: false, fireHeld: facing, roll: false, leftDown: false, rightDown: false, brakeDown: false, leave: false
   }
 }
@@ -104,7 +105,7 @@ export function setupPilot() {
     // the stick: mouse moves are degrees, turned into a fraction of the full turn rate for this frame
     const m = (DEG_PER_PX / (TURN_RATE * dt))
     const turnX = Math.max(-1, Math.min(1, i.mouseDx * m + i.keyX))
-    const turnY = Math.max(-1, Math.min(1, -i.mouseDy * m + i.keyUp))
+    const turnY = stickPitch(i.mouseDy, i.keyUp, m) // inverted: pull back to climb
     const tap = onTaps(p.taps, now / 1000, i.leftDown, i.rightDown)
     p.taps = tap.state
     let roll = tap.roll ?? (i.roll ? 'right' : null)

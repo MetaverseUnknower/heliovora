@@ -26,7 +26,7 @@ launch into the dark to burn it out.
 
 | | Desktop | Phone |
 |---|---|---|
-| Steer | mouse, or W A S D | joystick |
+| Steer | mouse, or W A S D (inverted, like a yoke: S or pull the mouse back to climb) | joystick |
 | Fire | F, click or Space | tap the right side, or F |
 | Boost | E | E |
 | Brake / U-turn | Shift / double-tap Shift | — |

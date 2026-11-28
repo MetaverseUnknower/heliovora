@@ -25,9 +25,11 @@ export function arenaFor(side: number): Arena {
 
 export const ARENA = arenaFor(PARCELS_SIDE)
 
-/** The garden world the star lights: inside the black dome (whose round edge doesn't reach the scene's corners),
- *  north-east of the star, and solid. */
+/** The garden world the star lights: out in the scene's north-east corner, beyond the arena's edge where no one can
+ *  fly, a landmark to steer by (and, saved, what you were fighting for). */
+const PLANET_R = Math.min(60, Math.round(ARENA.radius * 0.155))
+const PLANET_K = ARENA.sceneMax / 2 - PLANET_R - 22
 export const PLANET = {
-  c: { x: ARENA.center.x + Math.min(ARENA.radius * 0.42, 102), y: ARENA.center.y - 10, z: ARENA.center.z + Math.min(ARENA.radius * 0.42, 102) },
-  r: Math.min(38, Math.round(ARENA.radius * 0.155))
+  c: { x: ARENA.center.x + PLANET_K, y: ARENA.center.y + 20, z: ARENA.center.z + PLANET_K },
+  r: PLANET_R
 }

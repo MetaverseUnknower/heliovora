@@ -33,12 +33,15 @@ describe('arenaFor', () => {
 })
 
 describe('the garden world', () => {
-  it('keeps its size, and sits inside the dome, under the ceiling and clear of the star', async () => {
+  it('hangs beyond the arena, where no one can fly, but inside the scene and under its height limit', async () => {
     const { PLANET, ARENA } = await import('../src/shared/arena')
-    expect(PLANET.r).toBe(38)
-    const d = Math.hypot(PLANET.c.x - ARENA.center.x, PLANET.c.z - ARENA.center.z)
-    expect(d + PLANET.r).toBeLessThan(ARENA.sceneMax / 2)
-    expect(PLANET.c.y + PLANET.r).toBeLessThan(ARENA.ceilY)
-    expect(d).toBeGreaterThan(ARENA.coronaR + PLANET.r + 40)
+    const d = Math.hypot(PLANET.c.x - ARENA.center.x, PLANET.c.y - ARENA.center.y, PLANET.c.z - ARENA.center.z)
+    expect(d - PLANET.r).toBeGreaterThan(ARENA.radius + 6 + 10) // the flight boundary is radius + 6
+    for (const v of [PLANET.c.x, PLANET.c.z]) {
+      expect(v - PLANET.r).toBeGreaterThan(0)
+      expect(v + PLANET.r).toBeLessThan(ARENA.sceneMax)
+    }
+    expect(PLANET.c.y + PLANET.r).toBeLessThan(ARENA.ceilY + 10)
+    expect(PLANET.c.y - PLANET.r).toBeGreaterThan(0)
   })
 })

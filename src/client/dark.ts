@@ -1,7 +1,8 @@
 // Flying in the dark: the radar dish, the glare of looking into the star's cracks, and the white-out when a shaft of
 // its light sweeps over you (the server has already seen it, and the star is coming for you).
 import { engine } from '@dcl/sdk/ecs'
-import { ARENA } from '../shared/arena'
+import { ARENA, PLANET } from '../shared/arena'
+import { BAY, HANGAR } from '../shared/formation'
 import { radarBlip } from '../shared/radar'
 import { RunEvent } from '../shared/run'
 import { dot, norm, sub, Vec3 } from '../shared/vec'
@@ -11,7 +12,9 @@ import { onEvent } from './net'
 import { drawnAt } from './positions'
 import { flareAt, flares } from './starView'
 
-const RANGE = 260
+// the whole arena fits on the dish from anywhere in it (radius 500): the star, your wingmates, the carrier you
+// launched from and the garden world past the edge are your landmarks
+const RANGE = 560
 /** Where I am and where I'm looking, set by the pilot or copilot code each frame. */
 export const view = { at: null as null | { x: number; y: number; z: number; yaw: number }, cam: null as null | Vec3, look: null as null | Vec3 }
 
@@ -37,6 +40,8 @@ export function setupDark() {
     // the radar
     const blips: typeof hudState.radar = []
     if (me) {
+      blips.push({ ...radarBlip(me, { x: (HANGAR.x0 + HANGAR.x1) / 2, y: 6, z: BAY.z }, RANGE), kind: 'home' })
+      blips.push({ ...radarBlip(me, PLANET.c, RANGE), kind: 'world' })
       blips.push({ ...radarBlip(me, ARENA.center, RANGE), kind: 'star' })
       for (const f of fighterViews()) {
         if (!f || (seat && f.id === seat.fighterId)) continue
