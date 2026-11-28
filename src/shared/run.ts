@@ -7,7 +7,7 @@ import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, stepBoss, Targe
 import { Pose } from './smooth'
 import {
   CORONA_DPS, COUNTDOWN_S, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
-  RELAUNCH_S, RESERVE_BASE, ROLL_DODGE_MS
+  RELAUNCH_S, RESERVE_BASE, ROLL_COOLDOWN, ROLL_DODGE_MS
 } from './tuning'
 import { dist, scale, sub, Vec3 } from './vec'
 
@@ -49,12 +49,12 @@ export type RunEvent =
 export type HitTarget = 'core' | 'star' | { tendril: number }
 export type RunDeps = { now(): number; rnd(): number; send(to: string[] | 'all', ev: RunEvent): void; log(m: string): void }
 
-type Fighter = FighterView & { vel: Vec3; rollingUntil: number; coronaAt: number }
+type Fighter = FighterView & { vel: Vec3; rollingUntil: number; coronaAt: number; rolledAt: number; struggleAt: number }
 
 export function createRun(deps: RunDeps) {
   const fresh = (id: number): Fighter => ({
     id, pilot: '', copilot: '', hull: HULL, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
-    vel: { x: 0, y: 0, z: 0 }, rollingUntil: 0, coronaAt: 0
+    vel: { x: 0, y: 0, z: 0 }, rollingUntil: 0, coronaAt: 0, rolledAt: -1e12, struggleAt: -1e12
   })
   let fighters: Fighter[] = []
   let boss: Boss = newBoss(1)
@@ -62,6 +62,7 @@ export function createRun(deps: RunDeps) {
   let lastTick = deps.now()
   const hits = new Map<string, number[]>()
   const joined = new Set<string>()
+  let dodges = 0
 
   function reset(announce: boolean) {
     fighters = Array.from({ length: FIGHTERS }, (_, i) => fresh(i))
@@ -189,18 +190,29 @@ export function createRun(deps: RunDeps) {
     rolled(a: string) {
       const f = fighters.find((x) => x.pilot === a)
       if (!f || !inPlay(f)) return
-      f.rollingUntil = deps.now() + ROLL_DODGE_MS
+      const now = deps.now()
       if (f.held) {
+        // struggles: at most ten a second
+        if (now - f.struggleAt < 100) return
+        f.struggleAt = now
         const r = hitTendril(boss, f.id, 'struggle')
         boss = r.boss
         emit(r.events)
+        return
       }
+      // a dodge: only as often as a real roll can happen
+      if (now - f.rolledAt < ROLL_COOLDOWN * 900) return
+      f.rolledAt = now
+      dodges++
+      f.rollingUntil = now + ROLL_DODGE_MS
     },
 
     hit(a: string, target: HitTarget, from: Vec3) {
       const f = seatOf(a)
       if (!f || !inPlay(f) || view.phase !== 'fighting') return
-      if (dist(from, ARENA.center) > HIT_RANGE) return
+      // range is judged from where the server last saw this fighter, not where the shot says it came from
+      const at = f.pose ? { x: f.pose.x, y: f.pose.y, z: f.pose.z } : from
+      if (dist(at, ARENA.center) > HIT_RANGE) return
       const now = deps.now()
       const mine = (hits.get(a) ?? []).filter((t) => now - t < 1000)
       if (mine.length >= MAX_HITS_PER_S) return
@@ -295,6 +307,7 @@ export function createRun(deps: RunDeps) {
       boss = { ...boss, grabs: [...boss.grabs.filter((g) => g.fighterId !== id), { fighterId: id, tendrilHp: 12, since: deps.now() }] }
       emit([{ kind: 'grab', fighterId: id }])
     },
+    debugRolls: () => dodges,
     debugOpen() {
       boss = { ...boss, open: true, openUntil: deps.now() + 3000, windups: [] }
     },

@@ -197,7 +197,6 @@ describe('hits', () => {
     run.debugOpen()
     const hp = run.bossView().hp
     run.hit('z', 'core', C)
-    run.hit('a', 'core', { x: C.x + 500, y: C.y, z: C.z })
     expect(run.bossView().hp).toBe(hp)
     for (let i = 0; i < 20; i++) run.hit('a', 'core', { x: C.x + 60, y: C.y, z: C.z })
     expect(hp - run.bossView().hp).toBeCloseTo(MAX_HITS_PER_S)
@@ -210,7 +209,10 @@ describe('hits', () => {
     advance(0.1)
     expect(f(0).held).toBe(false)
     run.debugGrab(0)
-    for (let i = 0; i < 12; i++) run.rolled('a')
+    for (let i = 0; i < 12; i++) {
+      now += 100
+      run.rolled('a')
+    }
     advance(0.1)
     expect(f(0).held).toBe(false)
   })
@@ -282,5 +284,23 @@ describe('the latecomer’s short launch', () => {
     solo()
     run.board('b', 1, 'pilot')
     expect(f(1).launchAt).toBe(now)
+  })
+})
+
+describe('message trust', () => {
+  it('judges hit range from where the server last saw the fighter, not where the shot claims to be from', () => {
+    solo()
+    run.pose('a', pose(2, { x: C.x + 300 })) // really far out
+    run.debugOpen()
+    const hp = run.bossView().hp
+    run.hit('a', 'core', { x: C.x + 10, y: C.y, z: C.z }) // claims to be close
+    expect(run.bossView().hp).toBe(hp)
+  })
+  it('a tendril dodge needs a roll the fighter could really have made', () => {
+    solo()
+    const n = 50
+    for (let i = 0; i < n; i++) run.rolled('a')
+    // only the first counts as a dodge while not held; the rest are inside the roll's cooldown
+    expect(run.debugRolls()).toBe(1)
   })
 })

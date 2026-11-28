@@ -135,3 +135,14 @@ describe('turning home at the edge', () => {
     expect(dist(f.pos, C)).toBeLessThan(ARENA.radius - 15)
   })
 })
+
+describe('the carrier', () => {
+  it('a fighter diving at the hangar is kept above its roof', () => {
+    // over the hangar (formation.ts: x 222..290, z 4..48, roof at 14 + hull 4), nose down
+    let f = { ...newFlight({ x: 256, y: 40, z: 30 }, 0), pitch: -60 }
+    for (let t = 0; t < 4; t += DT) {
+      f = stepFlight(f, { ...none, turnY: -1 }, calm, DT)
+      if (f.pos.z < 52) expect(f.pos.y).toBeGreaterThanOrEqual(21.9)
+    }
+  })
+})

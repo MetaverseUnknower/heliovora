@@ -3,6 +3,7 @@
 // rolls it sideways out of trouble, and double-tap brake flips it round in a half loop. The star's pull and a
 // tendril's tow drift it; near the arena's edge it is turned back toward the fight, and it can never leave the scene.
 import { ARENA } from './arena'
+import { HANGAR } from './formation'
 import { BoostTank, newTank, stepTank } from './boost'
 import {
   BANK_DEG, BOOST, BRAKE, CRUISE, DASH_SPEED, EDGE_SOFT, MAX_PITCH, PULL_MAX, ROLL_COOLDOWN, ROLL_TIME, SPEED_EASE,
@@ -79,7 +80,10 @@ function contain(p: Vec3): Vec3 {
   const d = len(off)
   const max = ARENA.radius + 6
   const q = d > max ? add(ARENA.center, scale(off, max / d)) : p
-  return { x: q.x, y: clamp(q.y, ARENA.floorY - 3, ARENA.ceilY + 3), z: q.z }
+  // the carrier: nobody flies through its hangar or over the deck crew's heads
+  const overCarrier = q.x > HANGAR.x0 - 6 && q.x < HANGAR.x1 + 6 && q.z < HANGAR.z1 + 4
+  const floor = overCarrier ? HANGAR.top + 8 : ARENA.floorY - 3
+  return { x: q.x, y: clamp(q.y, floor, ARENA.ceilY + 3), z: q.z }
 }
 
 const smooth = (u: number) => u * u * (3 - 2 * u)
