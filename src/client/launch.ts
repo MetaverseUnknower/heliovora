@@ -9,6 +9,7 @@ import { BAY, formationSlot, HANGAR, HANGAR_SPOTS, launchPath, LEAD, onDeck, SPA
 import { forward } from '../shared/flight'
 import { RunEvent } from '../shared/run'
 import { LAUNCH_S } from '../shared/tuning'
+import { RETURN_S } from '../shared/carrier'
 import { add, scale, Vec3 } from '../shared/vec'
 import { copilotState, startCopilot, stopCopilot } from './copilot'
 import { PLANET_AT } from './arena'
@@ -110,6 +111,12 @@ export function setupLaunch() {
       hudState.mode = 'watch'
       // from the south, drifting slowly: the reborn star on the left, the garden world blooming beyond it on the right
       const s = (Date.now() - wonAt) / 1000
+      // then the Seedbearer jumps back in to take the squadron home: from out in the arena, looking back at its flank
+      if (s >= RETURN_S - 0.7) {
+        const k = s - (RETURN_S - 0.7)
+        placeCamera({ x: MID + 150 - k * 3, y: 48 + k * 0.6, z: BAY.z + 190 }, { x: MID - 30, y: 26, z: 30 })
+        return
+      }
       const C = ARENA.center
       const cam = { x: C.x - 75 + s * 2, y: C.y + 20 + s * 0.6, z: C.z - ARENA.starR * 4.2 }
       const look = { x: C.x + (PLANET_AT.x - C.x) * 0.45, y: C.y + (PLANET_AT.y - C.y) * 0.45, z: C.z + (PLANET_AT.z - C.z) * 0.45 }

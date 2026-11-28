@@ -8,11 +8,11 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA } from '../shared/arena'
-import { Carrier, carrierPose, carrierStep, CarrierMode, newCarrier } from '../shared/carrier'
+import { Carrier, carrierPose, carrierStep, CarrierMode, carrierWanted, newCarrier } from '../shared/carrier'
 import { sfx } from './audio'
 import { hudState } from './hudState'
 import { t } from './lang'
-import { fighterViews, mySeat, runView } from './me'
+import { fighterViews, mySeat, phaseAge, runView } from './me'
 
 const MID = ARENA.sceneMax / 2
 /** What it squashes toward as it jumps: the middle of its hull. */
@@ -81,10 +81,11 @@ export function setupCarrier() {
     const now = Date.now()
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
-    // it's needed unless you're out flying in the fight (watching the launch, shot down, on the deck: it's there)
+    // it's needed unless you're out flying (shared/carrier.ts carrierWanted)
     const seat = mySeat()
     const mine = seat ? fighterViews()[seat.fighterId] : undefined
-    const wantHome = !(mine?.state === 'flying' && runView()?.phase === 'fighting')
+    const phase = runView()?.phase ?? 'waiting'
+    const wantHome = carrierWanted(mine?.state, phase, phase === 'won' ? phaseAge() : 0)
     const was = state.mode
     state = carrierStep(state, wantHome, dt)
     if (state.mode !== was) {

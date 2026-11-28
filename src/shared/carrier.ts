@@ -57,6 +57,19 @@ const PULL = 20
 
 export const newCarrier = (): Carrier => ({ mode: 'home', t: 0, away: 0 })
 
+/** Seconds after the star is saved that the carrier jumps back in for the squadron (the win's last shot, launch.ts). */
+export const RETURN_S = 9
+
+/** Whether your view needs the carrier home. `seat` is your fighter's state (undefined: you're on the deck, where it
+ *  never moves); `sinceWon` counts from the star's fall. Out flying in the fight, no; shot down, yes (it holds for
+ *  your relaunch); the star saved, once it's had its moment (spec: "the squadron returns to the carrier"). */
+export function carrierWanted(seat: string | undefined, phase: string, sinceWon: number): boolean {
+  if (seat !== 'flying') return true
+  if (phase === 'fighting') return false
+  if (phase === 'won') return sinceWon >= RETURN_S
+  return true
+}
+
 /** One step: `wantHome` while anyone's view needs it (on the deck, shot down, the fight over). */
 export function carrierStep(s: Carrier, wantHome: boolean, dt: number): Carrier {
   const t = s.t + dt

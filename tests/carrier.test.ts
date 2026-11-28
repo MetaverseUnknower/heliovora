@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { carrierPose, carrierStep, HOLD_S, insideHull, LEAVE_S, newCarrier, pushOutOfHull } from '../src/shared/carrier'
+import { carrierPose, carrierStep, carrierWanted, HOLD_S, insideHull, LEAVE_S, newCarrier, pushOutOfHull, RETURN_S } from '../src/shared/carrier'
 import { BAY, HANGAR_SPOTS } from '../src/shared/formation'
 
 const run = (s = newCarrier(), wantHome: boolean, secs: number, dt = 0.05) => {
@@ -84,5 +84,22 @@ describe('the carrier leaving', () => {
     expect(s.mode).toBe('leaving')
     s = run(s, true, 3)
     expect(s.mode).toBe('home')
+  })
+})
+
+describe('who needs the carrier', () => {
+  it('nobody out flying in the fight', () => {
+    expect(carrierWanted('flying', 'fighting', 0)).toBe(false)
+    expect(carrierWanted('down', 'fighting', 0)).toBe(true) // shot down: it comes back for you
+    expect(carrierWanted(undefined, 'fighting', 0)).toBe(true) // on the deck: it never leaves
+  })
+  it('once the star is saved, it comes back for the squadron after the star has had its moment', () => {
+    expect(carrierWanted('flying', 'won', 2)).toBe(false)
+    expect(carrierWanted('flying', 'won', RETURN_S)).toBe(true)
+    expect(RETURN_S).toBeLessThan(13) // with time to watch it arrive before the run ends (END_S 15)
+  })
+  it('stays put for anyone on the deck, whatever the run is doing', () => {
+    for (const ph of ['waiting', 'countdown', 'launching', 'fighting', 'won', 'lost'] as const)
+      expect(carrierWanted(undefined, ph, 1)).toBe(true)
   })
 })
