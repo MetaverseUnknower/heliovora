@@ -17,7 +17,7 @@ const nameOf = (a: string) => (a ? getPlayer({ userId: a })?.name || a.slice(0, 
 export const ARRIVAL_CARD =
   'THE HOLLOW\n\nSomething has eaten the light of a garden world’s star. It sleeps in the dark ahead.\nWake it. Burn it out.\n\n' +
   'Click a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
-  'Steer: mouse or WASD   Fire: F or click   Boost: E   Brake: Shift\nRoll: double-tap A / D   U-turn: 2'
+  'Steer: mouse or WASD   Fire: F or click   Boost: E   Brake: Shift\nRoll: double-tap A / D   U-turn: double-tap Shift or 2'
 
 export const ARRIVAL_CARD_PHONE =
   'THE HOLLOW\n\nSomething has eaten the light of a garden world\u2019s star. It sleeps in the dark ahead.\nWake it. Burn it out.\n\n' +

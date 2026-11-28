@@ -1,5 +1,5 @@
 // One frame of input (adapted from Pod Squadron): mouse movement, A/D turn, W/S climb and dive, E boost, F brake,
-// fire (F, click or Space), Shift brake, roll (double-tap A or D, or 1), U-turn (2, or double-tap Shift; playtest: the Shift double-tap didn't work, so 2 is a key of its own).
+// fire (F, click or Space), Shift brake, roll (double-tap A or D, or 1), U-turn (double-tap Shift, or 2). Shift arrives as IA_MODIFIER; IA_WALK is Ctrl.
 import { engine, inputSystem, InputAction, PointerEventType, PrimaryPointerInfo, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { onRightHalf } from '../shared/touch'
 
@@ -52,13 +52,14 @@ export function readInput(phone = false): FrameInput {
     keyX: (held(InputAction.IA_RIGHT) ? 1 : 0) - (held(InputAction.IA_LEFT) ? 1 : 0),
     keyUp: (held(InputAction.IA_FORWARD) ? 1 : 0) - (held(InputAction.IA_BACKWARD) ? 1 : 0),
     boost: held(InputAction.IA_PRIMARY),
-    brake: held(InputAction.IA_WALK),
+    // Shift is IA_MODIFIER in the desktop explorer (IA_WALK is Ctrl: playtest, "braking does not seem to work")
+    brake: held(InputAction.IA_MODIFIER),
     fire: !!click || down(InputAction.IA_JUMP) || down(InputAction.IA_SECONDARY),
     fireHeld: held(InputAction.IA_POINTER) || held(InputAction.IA_JUMP) || held(InputAction.IA_SECONDARY),
     roll: down(InputAction.IA_ACTION_3),
     leftDown: down(InputAction.IA_LEFT),
     rightDown: down(InputAction.IA_RIGHT),
-    brakeDown: down(InputAction.IA_WALK),
+    brakeDown: down(InputAction.IA_MODIFIER),
     uTurn: down(InputAction.IA_ACTION_4),
     leave: down(InputAction.IA_ACTION_6)
   }
