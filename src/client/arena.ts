@@ -1,6 +1,6 @@
 // The space around the fight: nothing at all (an unlit black dome over the explorer's sky, unlit black over its
 // ground), the garden world the star lights, dim until the star is saved, and a few drifting rocks for speed.
-import { EnvironmentFog, Skybox, Sun, TouchScreenControls, engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, Transform, Tween, EasingFunction } from '@dcl/sdk/ecs'
+import { EnvironmentFog, InputAction, Skybox, Sun, TouchScreenControls, engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, Transform, Tween, EasingFunction } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA, PLANET } from '../shared/arena'
 import { hudState } from './hudState'
@@ -22,8 +22,23 @@ export function buildArena() {
   })
   EnvironmentFog.createOrReplace(engine.RootEntity, { density: 0, color: dim(0, 0, 0) })
   Sun.createOrReplace(engine.RootEntity, { visible: false, intensity: 0.15 })
-  // phones: hide the explorer's own reticle (ours is in the HUD); on desktop it hides itself under a scene camera
-  TouchScreenControls.createOrReplace(engine.RootEntity, { touchInputs: [], hideJoystick: false, hideCrosshair: true })
+  // phones: while flying, the on-screen buttons are the fighter's: the big button fires (F), plus boost (E), dodge
+  // (jump) and flip (2); the rest are hidden, and so is the explorer's reticle (ours is in the HUD). On the deck the
+  // normal buttons come back. Desktop ignores this component.
+  let flightPad: boolean | null = null
+  engine.addSystem(() => {
+    const flying = hudState.mode === 'pilot' || hudState.mode === 'copilot'
+    if (flying === flightPad) return
+    flightPad = flying
+    TouchScreenControls.createOrReplace(engine.RootEntity, flying
+      ? {
+          mainAction: InputAction.IA_SECONDARY,
+          touchInputs: [InputAction.IA_ACTION_3, InputAction.IA_ACTION_5, InputAction.IA_ACTION_6, InputAction.IA_POINTER].map((a) => ({ inputAction: a, hide: true })),
+          hideJoystick: false,
+          hideCrosshair: true
+        }
+      : { touchInputs: [], hideJoystick: false, hideCrosshair: false })
+  })
 
   // no floor: space goes on below you too (playtest: "there still seems to be a ground"). scene.json sets
   // landscapeTerrain false so the explorer draws no terrain under the scene either.

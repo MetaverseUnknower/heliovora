@@ -36,10 +36,13 @@ launch into the dark to burn it out.
 | Up / down thrust | Space / Shift | — |
 | Roll | 3 / 4 (Q isn't passed to scenes) | — |
 | Boost | E | E |
-| Fire | F or click | tap the right side, or F |
+| Fire | F or click | the big button (or tap the right side) |
 | Dodge | 1, or double-tap A / D | jump |
-| Flip (U-turn, keeps your momentum) | 2 | — |
+| Flip (U-turn, keeps your momentum) | 2 | 2 |
 | Struggle when caught | mash A / D | mash jump |
+
+**Best on desktop.** Phones fly a simpler ship (no strafe, roll or up/down thrust; the engines run at cruise), with
+the on-screen buttons switched to the fighter's while you fly and a gentle aim assist onto the open rift.
 
 Flight is six degrees of freedom with momentum: pointing isn't moving, you coast, and the engines only push you up
 to cruise (a boost nearly triples it). Thrusters on the ship fire whichever way you push. The star's gravity pulls harder the closer you get: dive past it and it flings you out

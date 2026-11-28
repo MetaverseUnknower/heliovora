@@ -9,6 +9,7 @@ import { boundary, Flight, newFlight, rolling, stepFlight } from '../shared/flig
 import { DEBUG_BOT } from '../config'
 import { stickPitch } from '../shared/controls'
 import { pilotCue } from '../shared/cues'
+import { aimAssist } from '../shared/assist'
 import { rangeReadout } from '../shared/range'
 import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, HIT_RANGE, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
 import { add, cross, dist, dot, norm, scale, sub, Vec3 } from '../shared/vec'
@@ -23,8 +24,8 @@ import { send } from './net'
 import { setDrawn } from './positions'
 import { FighterModel, makeFighter, parkAvatar, placeCamera, placeFighter, setJets, TINTS, useCamera } from './rig'
 import { jetLevels, packJets } from '../shared/jets'
-import { flareAt, flares, starFx } from './starView'
-import { engine } from '@dcl/sdk/ecs'
+import { flareAt, flares, starFx, starParts } from './starView'
+import { engine, Transform } from '@dcl/sdk/ecs'
 import { view } from './dark'
 
 const DEG_PER_PX = 0.35 // playtest: "make the mouse a lot more sensitive" (was 0.12)
@@ -109,8 +110,13 @@ export function setupPilot() {
     // the mouse points the ship: its moves are degrees, turned into a fraction of the full turn rate for this frame
     // (pitch inverted, as asked: pull the mouse back to climb); A / D roll it, W / S and Space / Shift thrust
     const m = (DEG_PER_PX / (TURN_RATE * dt))
-    const yaw = Math.max(-1, Math.min(1, i.mouseDx * m + i.keyYaw))
-    const pitch = stickPitch(i.mouseDy, -i.keyPitch, m)
+    // phones: a gentle pull onto the open rift when it's nearly under the crosshair and in range (shared/assist.ts)
+    const rim = Transform.getOrNull(starParts.rim)
+    const assist = hudState.phone && b?.open && rim && dist(p.flight.pos, C) <= HIT_RANGE
+      ? aimAssist(p.flight.fwd, p.flight.up, norm(sub(rim.position, p.flight.pos)))
+      : { yaw: 0, pitch: 0 }
+    const yaw = Math.max(-1, Math.min(1, i.mouseDx * m + i.keyYaw + assist.yaw))
+    const pitch = Math.max(-1, Math.min(1, stickPitch(i.mouseDy, -i.keyPitch, m) + assist.pitch))
     const tap = onTaps(p.taps, now / 1000, i.leftDown, i.rightDown)
     p.taps = tap.state
     let dodge = tap.roll ?? (i.dodge ? 'right' : null)

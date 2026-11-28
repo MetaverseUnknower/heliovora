@@ -51,7 +51,7 @@ export function readInput(phone = false): FrameInput {
       dodge: down(InputAction.IA_JUMP),
       leftDown: false,
       rightDown: false,
-      uTurn: false,
+      uTurn: down(InputAction.IA_ACTION_4),
       leave: false
     }
   return {
