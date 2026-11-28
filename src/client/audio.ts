@@ -54,6 +54,11 @@ export function setupAudio() {
   // thrusters: the main engines' rumble and the manoeuvring jets' hiss, following what's firing; a puff as one kicks in
   const thrustBed = bed(S('fx_thrust'))
   const rcsBed = bed(S('fx_rcs'))
+  // attitude jets: the same hiss, higher and lighter, while the mouse turns the ship
+  const turnBed = bed(S('fx_rcs'))
+  AudioSource.getMutable(turnBed).pitch = 1.7
+  let turnPuffAt = 0
+  let wasTurning = false
   let wasFiring = new Set<string>()
   const alarm = bed(S('fx_lowhp'))
   let lastHull = 100
@@ -151,6 +156,14 @@ export function setupAudio() {
     }
     quick(thrustBed, 0.45 * main)
     quick(rcsBed, 0.35 * rcs)
+    const turn = hudState.turning
+    quick(turnBed, 0.18 * Math.min(1, turn * 1.5))
+    const turning = turn > 0.15
+    if (turning && !wasTurning && Date.now() - turnPuffAt > 250) {
+      turnPuffAt = Date.now()
+      sfx('fx_puff', 0.22)
+    }
+    wasTurning = turning
     const firing = new Set(j ? Object.entries(j).filter(([, v]) => v > 0).map(([k]) => k) : [])
     for (const g of firing) if (!wasFiring.has(g) && g !== 'main') sfx('fx_puff', 0.5)
     wasFiring = firing

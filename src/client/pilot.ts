@@ -72,6 +72,7 @@ export function stopPilot() {
   hudState.warn = ''
   hudState.burn = 0
   hudState.jets = null
+  hudState.turning = 0
   hudState.held = false
   hudState.glare = 0
   view.at = view.cam = view.look = null
@@ -133,6 +134,7 @@ export function setupPilot() {
     const nearCorona = dist(p.flight.pos, C) <= ARENA.coronaR + 30 // playtest: at +10 a release dropped you into the burn
     const gravity = held && nearCorona ? 0 : b?.inhale ? 3 : 1
     const drag = held && !nearCorona ? scale(norm(sub(C, p.flight.pos)), 8) : { x: 0, y: 0, z: 0 }
+    hudState.turning = Math.min(1, Math.abs(yaw) + Math.abs(pitch))
     const before = p.flight
     p.flight = stepFlight(
       before,

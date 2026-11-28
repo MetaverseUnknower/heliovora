@@ -75,6 +75,7 @@ export function stopPractice() {
   p = null
   practice.lit = []
   hudState.jets = null
+  hudState.turning = 0
   practice.doing = ''
 }
 
@@ -89,6 +90,7 @@ export function setupPractice() {
     const tap = onTaps(p.taps, now / 1000, i.leftDown, i.rightDown)
     p.taps = tap.state
     const dodge = tap.roll ?? (i.dodge ? 'right' : null)
+    hudState.turning = Math.min(1, Math.abs(yaw) + Math.abs(pitch))
     const before = p.flight
     let f = stepFlight(before, { yaw, pitch, roll: i.roll, thrust: i.thrust, lift: i.lift, strafe: i.strafe, boost: i.boost, dodge, uTurn: i.uTurn }, { gravity: 0, steer: 1, drag: { x: 0, y: 0, z: 0 } }, dt)
     const wrapped = wrapPractice(f.pos)

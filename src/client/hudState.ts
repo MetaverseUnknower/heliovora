@@ -7,6 +7,7 @@ export const hudState = {
   video: false, // a briefing video is playing (the music steps aside)
   hull: 100,
   burn: 0,
+  turning: 0, // 0..1: how hard the ship is being turned (yaw / pitch): the attitude jets' sound
   jets: null as JetLevels | null, // the thrusters firing on my ship (their sounds); null when not flying // 0..1: how deep in the corona's glow you are (the burn sound)
   boost: 1,
   rollReady: 1,
