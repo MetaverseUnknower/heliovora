@@ -36,8 +36,8 @@ function pad(fighter: number, seat: Seat, x: number, z: number) {
   GltfContainer.create(glow, { src: `assets/models/pad_${fighter}_on.glb` })
   // its name and state beside it, turned to whoever's looking
   const label = engine.addEntity()
-  Transform.create(label, { parent: carrierRoot(), position: Vector3.create(x + (seat === 'pilot' ? -2.1 : 2.1), 1.7, z) })
-  TextShape.create(label, { text: '', fontSize: 3, textColor: Color4.create(tint.r, tint.g, tint.b, 1), outlineWidth: 0.12, outlineColor: Color3.create(0, 0, 0) })
+  Transform.create(label, { parent: carrierRoot(), position: Vector3.create(x + (seat === 'pilot' ? -1.9 : 1.9), 1.5, z) })
+  TextShape.create(label, { text: '', fontSize: 2.3, textColor: Color4.create(tint.r, tint.g, tint.b, 1), outlineWidth: 0.12, outlineColor: Color3.create(0, 0, 0) })
   Billboard.create(label, { billboardMode: BillboardMode.BM_Y })
   pads.push({ e, glow, label, fighter, seat })
 }

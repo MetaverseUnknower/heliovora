@@ -1,23 +1,108 @@
 # The boarding pads (playtest: "could we make the pilot/copilot pads look more like this?", two mockups: a low dark
-# metal disc with a segmented glowing ring in the fighter's colour, engraved inner circles, little cyan lights round
-# its rim and faint hologram lines either side; stood on, the ring blazes, the inner circles light up and a
-# see-through holographic band rises round you, facing the fighter). Per fighter i (fighter.py TINTS):
-#   pad_i.glb     the pad, READY (with a collider: you step up onto it)
-#   pad_i_on.glb  what lights up when you stand on it (hangar.ts shows it)
+# metal disc with a segmented glowing ring in the fighter's colour, engraved inner circles and little cyan lights round
+# its rim; stood on, the ring blazes, the inner circles light up and a see-through hologram band rises round you,
+# facing the fighter). Playtest of the first, geometric, try: "they look janky" (flat arcs blown out to white in the
+# explorer, stray hologram sticks, a black puck). So the artwork is painted: a slim plate under a decal whose
+# transparent parts are black (the explorer doesn't dim glow by transparency, so black is what keeps them dark), soft
+# glow halos and smooth circles baked in. Per fighter i (fighter.py TINTS):
+#   pad_i.glb     the plate and its READY decal (with a collider: you step up onto it)
+#   pad_i_on.glb  stood on: the blazing decal and the hologram band (hangar.ts shows it)
 # Authored at the origin like hangar.py (Blender X = scene x, Blender Y = scene z, placed turned 180°): +Y faces the
 # fighter. Run: npm run models -- pads.py   (PREVIEW=1 also renders docs/previews/pad_*.png)
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bmesh, bpy
+import numpy as np
 from mathutils import Vector as V
-from waitlib import clear, export, mat, srgb
+from waitlib import clear, export, hexs, image, mat, srgb
 
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs', 'previews')
 PREVIEW = os.environ.get('PREVIEW') == '1'
 TINTS = ['#2fe6d0', '#ff9a33', '#7fe04d', '#ff5ab4', '#ffd93f']  # fighter.py TINTS
-R, H = 1.45, 0.12  # the disc: radius (pads.ts PAD_R 1.3 is where it counts as standing on it), height
+R, H = 1.45, 0.06  # the plate: radius (pads.ts PAD_R 1.3 counts as standing on it), height
 scene = bpy.context.scene
 clear()
+N = 768
+yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+U = (xx + 0.5) / N * 2 - 1
+W = (yy + 0.5) / N * 2 - 1
+RR = np.hypot(U, W)
+ANG = (np.degrees(np.arctan2(W, U)) + 360) % 360
+
+
+def band(r, w, soft=0.004):
+    """1 on the circle of radius r (half-width w), anti-aliased."""
+    return np.clip((w - np.abs(RR - r)) / soft + 0.5, 0, 1)
+
+
+def glow(r, sigma):
+    return np.exp(-((RR - r) / sigma) ** 2)
+
+
+def segs(gap=5.0, n=4):
+    """1 inside the ring's arcs, 0 in the gaps (soft-edged)."""
+    a = ANG % (360 / n)
+    d = np.minimum(a, 360 / n - a)
+    return np.clip((d - gap) / 1.2 + 0.5, 0, 1)
+
+
+def decal(tint, on):
+    t = np.array(hexs(tint), np.float32)
+    cyan = np.array(hexs('#8ff4ff'), np.float32)
+    rgb = np.zeros((N, N, 3), np.float32)
+    alpha = np.zeros((N, N), np.float32)
+
+    def add(mask, col, a):
+        nonlocal rgb, alpha
+        rgb = rgb * (1 - mask[..., None]) + col * mask[..., None]
+        alpha = np.maximum(alpha, mask * a)
+
+    # engraved circles: dark lines (black, partly opaque: they darken the plate and give off nothing)
+    for r in (0.44, 0.66, 0.95):
+        g = band(r, 0.006)
+        alpha = np.maximum(alpha, g * 0.55)
+        rgb *= 1 - g[..., None]
+    ring = band(0.855, 0.05 if on else 0.042) * segs(4.5)
+    halo = (glow(0.855, 0.09 if on else 0.06) * segs(3.0)) * (0.55 if on else 0.32)
+    hot = t * (0.65 + 0.35 * on) + (1 - t) * (0.35 if on else 0.0)  # stood on, the ring runs hotter, toward white
+    add(np.clip(halo, 0, 1), t * 0.8, 1)
+    add(ring, hot, 1)
+    if on:
+        for r in (0.44, 0.66):
+            m = band(r, 0.009)
+            add(m, t, 1)
+            add(glow(r, 0.03) * 0.35, t * 0.7, 1)
+        dash = band(0.55, 0.025) * (((ANG + 4) % 30) < 10)
+        add(dash.astype(np.float32), t * 0.9, 1)
+    # cyan lights set in the rim
+    for k in range(8):
+        a = math.radians(22.5 + k * 45)
+        cx, cy = 0.975 * math.cos(a), 0.975 * math.sin(a)
+        d = np.hypot((U - cx) * 1.0, (W - cy) * 1.0)
+        dot = np.clip((0.018 - d) / 0.004 + 0.5, 0, 1)
+        add(dot, cyan, 1)
+    alpha *= RR < 1
+    return rgb, alpha
+
+
+def holo(tint):
+    """The band's texture: a soft gradient, bright edges top and bottom, three panels across the middle."""
+    h, w = 128, 1024
+    t = np.array(hexs(tint), np.float32)
+    y = (np.arange(h, dtype=np.float32) + 0.5) / h
+    x = (np.arange(w, dtype=np.float32) + 0.5) / w
+    Y, X = np.meshgrid(y, x, indexing='ij')
+    a = 0.07 + 0.08 * np.exp(-((Y - 0.5) / 0.35) ** 2)
+    a = np.maximum(a, np.exp(-((Y - 0.04) / 0.025) ** 2) * 0.8)
+    a = np.maximum(a, np.exp(-((Y - 0.96) / 0.025) ** 2) * 0.8)
+    for cx in (0.36, 0.5, 0.64):
+        inside = (np.abs(X - cx) < 0.05) & (np.abs(Y - 0.5) < 0.28)
+        frame = inside & ((np.abs(X - cx) > 0.045) | (np.abs(Y - 0.5) > 0.25))
+        a = np.where(inside, np.maximum(a, 0.22), a)
+        a = np.where(frame, 0.75, a)
+    fade = np.clip(np.minimum(X, 1 - X) / 0.08, 0, 1)  # its ends fade out
+    a *= fade
+    return t[None, None] * np.ones((h, w, 1), np.float32) * a[..., None], a  # premultiplied: faint parts give off little
 
 
 def obj(name, bm, m, two_sided=False):
@@ -32,117 +117,66 @@ def obj(name, bm, m, two_sided=False):
     return o
 
 
-def arc(name, r0, r1, a0, a1, z0, z1, m, seg=24):
-    """A solid ring sector: radii r0..r1, angles a0..a1 (degrees, 90 = +Y = toward the fighter), heights z0..z1."""
+def cyl(name, r0, r1, z0, z1, m, seg=64):
     bm = bmesh.new()
-    n = max(2, int(seg * abs(a1 - a0) / 90) + 1)
-    rings = []
-    for k in range(n + 1):
-        a = math.radians(a0 + (a1 - a0) * k / n)
-        c, s = math.cos(a), math.sin(a)
-        rings.append([bm.verts.new((r * c, r * s, z)) for r, z in ((r0, z0), (r1, z0), (r1, z1), (r0, z1))])
-    for k in range(n):
-        A, B = rings[k], rings[k + 1]
-        for i in range(4):
-            j = (i + 1) % 4
-            bm.faces.new((A[i], A[j], B[j], B[i]))
-    if abs(a1 - a0) < 359.9:
-        bm.faces.new(rings[0][::-1])
-        bm.faces.new(rings[-1])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return obj(name, bm, m)
-
-
-def wall(name, r, a0, a1, z0, z1, m, seg=40):
-    """A thin open band of radius r: the hologram."""
-    bm = bmesh.new()
-    n = max(2, int(seg * abs(a1 - a0) / 180))
-    col = []
-    for k in range(n + 1):
-        a = math.radians(a0 + (a1 - a0) * k / n)
-        col.append((bm.verts.new((r * math.cos(a), r * math.sin(a), z0)), bm.verts.new((r * math.cos(a), r * math.sin(a), z1))))
-    for k in range(n):
-        bm.faces.new((col[k][0], col[k + 1][0], col[k + 1][1], col[k][1]))
-    return obj(name, bm, m, two_sided=True)
-
-
-def cyl(name, r, z0, z1, m, seg=48):
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=z1 - z0)
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r0, radius2=r1, depth=z1 - z0)
     for v in bm.verts:
         v.co.z += (z0 + z1) / 2
     return obj(name, bm, m)
 
 
-def box(name, x0, x1, y0, y1, z0, z1, m, rot=0.0):
+def quad(name, r, z, m):
     bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1)
-    c, s = math.cos(rot), math.sin(rot)
-    for v in bm.verts:
-        x, y, z = (x0 + x1) / 2 + v.co.x * (x1 - x0), (y0 + y1) / 2 + v.co.y * (y1 - y0), (z0 + z1) / 2 + v.co.z * (z1 - z0)
-        v.co = V((x * c - y * s, x * s + y * c, z))
+    uv = bm.loops.layers.uv.new()
+    vs = [bm.verts.new((x * r, y * r, z)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    f = bm.faces.new(vs)
+    for loop in f.loops:
+        loop[uv].uv = ((loop.vert.co.x / r + 1) / 2, (loop.vert.co.y / r + 1) / 2)
     return obj(name, bm, m)
 
 
-METAL = mat('PadMetal', srgb('#2c3138'), rough=.45, metal=.75)
-EDGE = mat('PadEdge', srgb('#1b1f24'), rough=.5, metal=.8)
-GROOVE = mat('PadGroove', srgb('#15181c'), rough=.7, metal=.5)
-CYAN = mat('PadRimLight', srgb('#8ff4ff'), rough=.3, emit=5, emit_color=srgb('#8ff4ff'))
-SEGS = [(a + 6, a + 84) for a in (0, 90, 180, 270)]  # four arcs, gaps between them
+def wall(name, r, a0, a1, z0, z1, m, seg=48):
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new()
+    col = []
+    for k in range(seg + 1):
+        a = math.radians(a0 + (a1 - a0) * k / seg)
+        col.append((bm.verts.new((r * math.cos(a), r * math.sin(a), z0)), bm.verts.new((r * math.cos(a), r * math.sin(a), z1)), k / seg))
+    for k in range(seg):
+        f = bm.faces.new((col[k][0], col[k + 1][0], col[k + 1][1], col[k][1]))
+        for loop, (u, v) in zip(f.loops, ((col[k][2], 0), (col[k + 1][2], 0), (col[k + 1][2], 1), (col[k][2], 1))):
+            loop[uv].uv = (1 - u, v)
+    return obj(name, bm, m, two_sided=True)
 
 
-def holo_lines(prefix, tint_m, a_center, height):
-    """Faint hologram lines standing at the pad's side."""
-    out = []
-    for k, (da, h) in enumerate(((-4, 1.0), (0, 1.35), (4, 0.8))):
-        a = math.radians(a_center + da)
-        x, y = 1.5 * math.cos(a), 1.5 * math.sin(a)
-        out.append(box(f'{prefix}Line', x - 0.012, x + 0.012, y - 0.012, y + 0.012, H, H + h * height, tint_m))
-    return out
+PLATE = mat('PadPlate', srgb('#3a4048'), rough=.35, metal=.8)
+SKIRT = mat('PadSkirt', srgb('#1e2227'), rough=.5, metal=.8)
 
 
 def build(i, tint):
-    c = srgb(tint)
-    ready = mat(f'PadRing{i}', c, rough=.3, emit=2.2, emit_color=c)
-    faint = mat(f'PadHolo{i}', c, rough=1, emit=.8, emit_color=c, blend=True, alpha=.35)
+    rgb, a = decal(tint, False)
+    ready = mat(f'PadDecal{i}', (1, 1, 1), image(f'pad_decal_{i}', rgb, a), rough=.4, emit=1.6, emit_img=True, blend=True)
     parts = [
-        cyl('padBase', R, 0, H - 0.03, EDGE),
-        cyl('padTop', R - 0.07, H - 0.03, H, METAL),  # a bevelled step to the top
-        arc('padGroove', 0.64, 0.68, 0, 360, H, H + 0.003, GROOVE),
-        arc('padGroove', 0.95, 0.98, 0, 360, H, H + 0.003, GROOVE),
-        arc('padGrooveOuter', 1.36, 1.38, 0, 360, H, H + 0.003, GROOVE),
+        cyl('padSkirt', R, R - 0.05, 0, H - 0.015, SKIRT),  # a bevelled edge up to the top
+        cyl('padTop', R - 0.05, R - 0.06, H - 0.015, H, PLATE),
+        quad('padDecal', R - 0.055, H + 0.002, ready),
     ]
-    parts += [arc('padRing', 1.18, 1.32, a0, a1, H, H + 0.006, ready) for a0, a1 in SEGS]
-    for k in range(8):  # little cyan lights in the rim
-        a = math.radians(22.5 + k * 45)
-        parts.append(box('padRimLight', R - 0.004, R + 0.012, -0.09, 0.09, 0.035, 0.065, CYAN, rot=a))
-    parts += holo_lines('padIdle', faint, 0, 0.7) + holo_lines('padIdle', faint, 180, 0.7)
-    col = cyl('pad_collider', R, 0, H, EDGE)
+    col = cyl('pad_collider', R, R, 0, H, SKIRT, seg=16)
     export(f'pad_{i}.glb', parts + [col])
     for o in parts + [col]:
         bpy.data.objects.remove(o)
 
-    bright = mat(f'PadBlaze{i}', c, rough=.3, emit=7, emit_color=c)
-    lit = mat(f'PadLit{i}', c, rough=.3, emit=3.5, emit_color=c)
-    band = mat(f'PadBand{i}', c, rough=1, emit=.5, emit_color=c, blend=True, alpha=.13)
-    edge = mat(f'PadBandEdge{i}', c, rough=1, emit=2.5, emit_color=c, blend=True, alpha=.7)
-    panel = mat(f'PadPanel{i}', c, rough=1, emit=1.2, emit_color=c, blend=True, alpha=.28)
-    on = [arc('onRing', 1.15, 1.35, a0, a1, H + 0.006, H + 0.016, bright) for a0, a1 in SEGS]
-    on += [arc('onCircle', 0.64, 0.68, 0, 360, H + 0.004, H + 0.008, lit), arc('onCircle', 0.95, 0.98, 0, 360, H + 0.004, H + 0.008, lit)]
-    on += [arc('onDash', 0.78, 0.86, a, a + 12, H + 0.004, H + 0.008, lit) for a in range(0, 360, 30)]
-    # the hologram band round you, open at the back, facing the fighter; its edges brighter, three panels on it
-    a0, a1, z0, z1 = -5, 185, 0.95, 1.4
-    on += [wall('onBand', 1.6, a0, a1, z0, z1, band), wall('onBandEdge', 1.6, a0, a1, z0, z0 + 0.018, edge), wall('onBandEdge', 1.6, a0, a1, z1 - 0.018, z1, edge)]
-    for ac in (55, 90, 125):
-        on.append(wall('onPanel', 1.585, ac - 11, ac + 11, z0 + 0.07, z1 - 0.07, panel))
-    on += holo_lines('onLine', edge, 0, 1.0) + holo_lines('onLine', edge, 180, 1.0)
+    rgb, a = decal(tint, True)
+    lit = mat(f'PadDecalOn{i}', (1, 1, 1), image(f'pad_decal_on_{i}', rgb, a), rough=.4, emit=2.2, emit_img=True, blend=True)
+    hrgb, ha = holo(tint)
+    band_m = mat(f'PadBand{i}', (1, 1, 1), image(f'pad_band_{i}', hrgb, ha), rough=1, emit=1.6, emit_img=True, blend=True)
+    on = [quad('onDecal', R - 0.055, H + 0.004, lit), wall('onBand', 1.55, -10, 190, 0.95, 1.4, band_m)]
     export(f'pad_{i}_on.glb', on)
     return on
 
 
 if PREVIEW:
     build(2, TINTS[2])
-    # put the READY pad back for the picture
     bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'models', 'pad_2.glb'))
     for o in bpy.context.selected_objects:
         if o.parent is None:
@@ -173,6 +207,5 @@ if PREVIEW:
     bpy.ops.render.render(write_still=True)
 else:
     for i, t in enumerate(TINTS):
-        on = build(i, t)
-        for o in on:
+        for o in build(i, t):
             bpy.data.objects.remove(o)
