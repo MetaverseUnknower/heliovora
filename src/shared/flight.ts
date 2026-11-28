@@ -50,7 +50,9 @@ export type Flight = {
 /** gravity: the star's pull ×1, ×3 while it inhales, 0 when it shouldn't pull; steer scales the turn rates (0.2 while
  *  held); drag is a tow velocity (a tendril's); speedCap (held) slows it hard. */
 /** `carrierGone`: the carrier has jumped away (shared/carrier.ts), so its hull isn't there to hit. */
-export type FlightEnv = { gravity: number; steer: number; drag: Vec3; speedCap?: number; carrierGone?: boolean }
+/** A body besides the star (practice's planet): it pulls (gm, capped like the star) and it's solid (radius r). */
+export type Body = { c: Vec3; r: number; gm: number }
+export type FlightEnv = { gravity: number; steer: number; drag: Vec3; speedCap?: number; carrierGone?: boolean; bodies?: Body[] }
 
 const RAD = Math.PI / 180
 const wrap = (deg: number) => ((deg % 360) + 360) % 360
@@ -196,6 +198,11 @@ export function stepFlight(f: Flight, i: FlightInput, env: FlightEnv, dt: number
   a = add(a, scale(up, clamp(i.lift, -1, 1) * LIFT_THRUST))
   a = add(a, scale(cross(up, fwd), clamp(i.strafe, -1, 1) * STRAFE_THRUST))
   a = add(a, gravityAt(f.pos, env.gravity))
+  for (const b of env.bodies ?? []) {
+    const to = sub(b.c, f.pos)
+    const d = Math.max(1, len(to))
+    a = add(a, scale(to, Math.min(GRAV_CAP, b.gm / (d * d)) / d))
+  }
   a = add(a, boundary(f.pos).push)
   vel = scale(add(vel, scale(a, dt)), Math.exp(-DRAG * dt))
   const cap = Math.min(VMAX, env.speedCap ?? Infinity)
@@ -204,7 +211,12 @@ export function stepFlight(f: Flight, i: FlightInput, env: FlightEnv, dt: number
 
   if (rollT > 1e-6) rollT = Math.max(0, rollT - dt)
   const raw = add(f.pos, scale(add(vel, env.drag), dt))
-  const pos = contain(raw, env.carrierGone)
+  let pos = contain(raw, env.carrierGone)
+  for (const b of env.bodies ?? []) {
+    const off = sub(pos, b.c)
+    const d = len(off)
+    if (d < b.r * 1.05) pos = add(b.c, scale(d > 1e-6 ? scale(off, 1 / d) : { x: 0, y: 1, z: 0 }, b.r * 1.05))
+  }
   // hitting something solid (the star, the wall, the roof) takes away the speed into it
   const n = sub(pos, raw)
   if (len(n) > 1e-9) {

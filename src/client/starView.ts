@@ -3,6 +3,7 @@
 // flares, the great inhale, the roar, and the moment the crust falls away and the star burns gold again.
 import { engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
+import { hudState } from './hudState'
 import { ARENA } from '../shared/arena'
 import { RunEvent } from '../shared/run'
 import { shaftDir } from '../shared/boss'
@@ -115,28 +116,31 @@ export function setupStarView() {
       bloom()
       deadAt = -1e12 // bloom once
     }
-    const asleep = !dead && (!b || b.dormant)
+    // practice (the splash): a plain sun, burning gold, to fly round (playtest; shared/practiceSky.ts)
+    const sun = hudState.mode === 'splash' && !dead
+    const shine = dead || sun
+    const asleep = !shine && (!b || b.dormant)
     const ss = asleep ? R * 1.03 : 0 // dome.glb is a radius-1 ball
     Transform.getMutable(sleeper).scale = Vector3.create(ss, ss, ss)
-    const shellS = asleep ? 0 : R * breathe * (1 - gone)
+    const shellS = asleep || sun ? 0 : R * breathe * (1 - gone)
     const sh = Transform.getMutable(starParts.shell)
     sh.scale = Vector3.create(shellS, shellS, shellS)
     sh.rotation = Quaternion.fromEulerDegrees(0, (now / 1000) * 4, 0)
-    const starS = asleep ? 0 : R * (1 + 0.1 * gone)
+    const starS = asleep ? 0 : R * (1 + 0.1 * (sun ? 1 : gone))
     Transform.getMutable(starParts.star).scale = Vector3.create(starS, starS, starS)
     const light = LightSource.getMutable(glow)
-    light.color = dead ? Color3.create(1, 0.78, 0.4) : Color3.create(0.75, 0.35, 1)
+    light.color = shine ? Color3.create(1, 0.78, 0.4) : Color3.create(0.75, 0.35, 1)
     // asleep it gives no light at all; awake, more starlight escapes its cracks the weaker it gets
     const weak = b ? 1 - b.hp / b.maxHp : 0
-    light.active = dead || (!!b && !b.dormant)
-    light.intensity = dead ? 900000 : 150000 + 700000 * weak
+    light.active = shine || (!!b && !b.dormant)
+    light.intensity = shine ? 900000 : 150000 + 700000 * weak
     const crust = !b || b.dormant ? 'star_shell_dormant' : b.phase >= 3 ? 'star_shell_p3' : b.phase === 2 ? 'star_shell_p2' : 'star_shell'
     if (crust !== shownCrust) {
       shownCrust = crust
       GltfContainer.createOrReplace(starParts.shell, { src: `assets/models/${crust}.glb` })
     }
     // shafts of starlight sweeping out of the cracks
-    const shafts = dead || !b ? [] : b.shafts
+    const shafts = shine || !b ? [] : b.shafts
     while (shaftEs.length < shafts.length) {
       const e = engine.addEntity()
       Transform.create(e, { position: V(C) })
@@ -170,7 +174,7 @@ export function setupStarView() {
     eyeOpen += ((b?.open ? 1 : 0) - eyeOpen) * Math.min(1, dt * 8)
     const at = Vector3.add(V(C), Vector3.scale(faceDir, R * 1.02 * breathe))
     const rot = Quaternion.lookRotation(faceDir)
-    const vis = dead || !b || b.dormant ? 0 : 1
+    const vis = shine || !b || b.dormant ? 0 : 1
     const rs = R * 0.55 * vis
     Object.assign(Transform.getMutable(starParts.rim), { position: at, rotation: rot, scale: Vector3.create(rs, rs * (0.5 + 0.5 * eyeOpen), rs) })
     Object.assign(Transform.getMutable(starParts.eye), {
@@ -182,13 +186,13 @@ export function setupStarView() {
     // the corona: a faint haze, swelling while it inhales
     const inhaling = now < inhaleUntil || !!b?.inhale
     const cs = ARENA.coronaR * 2 * (inhaling ? 1.3 + 0.08 * Math.sin(now / 90) : 1)
-    const hidden = !dead && (!b || b.dormant)
+    const hidden = !shine && (!b || b.dormant)
     Transform.getMutable(corona).scale = hidden ? Vector3.Zero() : Vector3.create(cs, cs, cs)
     // asleep, it gives nothing away: no haze at all
-    const ca = dead ? 0.12 : !b || b.dormant ? 0 : inhaling ? 0.3 : 0.1
+    const ca = shine ? 0.12 : !b || b.dormant ? 0 : inhaling ? 0.3 : 0.1
     Material.setPbrMaterial(corona, {
-      albedoColor: dead ? Color4.create(1, 0.75, 0.3, ca) : Color4.create(0.7, 0.25, 1, ca),
-      emissiveColor: dead ? Color3.create(1, 0.7, 0.3) : Color3.create(0.6, 0.2, 1),
+      albedoColor: shine ? Color4.create(1, 0.75, 0.3, ca) : Color4.create(0.7, 0.25, 1, ca),
+      emissiveColor: shine ? Color3.create(1, 0.7, 0.3) : Color3.create(0.6, 0.2, 1),
       emissiveIntensity: inhaling ? 2 : 0.8,
       transparencyMode: 2,
       castShadows: false

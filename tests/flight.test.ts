@@ -234,3 +234,19 @@ describe('held by a tendril', () => {
     expect(f.speed).toBeLessThanOrEqual(6.01)
   })
 })
+
+describe('extra bodies (practice: "a regular sun and planet they can fly around with the gravity")', () => {
+  const planet = { c: { x: C.x + 200, y: C.y, z: C.z }, r: 22, gm: 60000 }
+  it('a body pulls you toward it, as well as the star', () => {
+    const f0 = newFlight({ x: planet.c.x, y: planet.c.y, z: planet.c.z - 60 }, 90, 0)
+    const f = fly(f0, 1, {}, { ...space, bodies: [planet] })
+    expect(f.pos.z).toBeGreaterThan(f0.pos.z + 1)
+  })
+  it('a body is solid: flown straight at it, you never get inside', () => {
+    let deepest = Infinity
+    fly(newFlight({ x: planet.c.x, y: planet.c.y, z: planet.c.z - 120 }, 0, 60), 6, { thrust: 1 }, { ...space, bodies: [planet] }, (f) => {
+      deepest = Math.min(deepest, dist(f.pos, planet.c))
+    })
+    expect(deepest).toBeGreaterThanOrEqual(planet.r)
+  })
+})

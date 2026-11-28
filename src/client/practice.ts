@@ -3,7 +3,7 @@
 // thrusters and sounds, but no gravity, nothing to hit, and nothing sent to the server. It also tells the HUD which
 // keys to light (shared/keyboard.ts) and what you're doing.
 import { Color3 } from '@dcl/sdk/math'
-import { engine, Entity, inputSystem, InputAction, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
+import { engine, Entity, GltfContainer, inputSystem, InputAction, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
 import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA } from '../shared/arena'
 import { chaseCam, Cam } from '../shared/camera'
@@ -14,6 +14,7 @@ import { stickPitch } from '../shared/controls'
 import { Key } from '../shared/i18n'
 import { jetLevels } from '../shared/jets'
 import { Action, litActions } from '../shared/keyboard'
+import { practicePlanet, PRACTICE_ORBIT_S } from '../shared/practiceSky'
 import { RING, throughRing, wrapPractice } from '../shared/splash'
 import { TURN_RATE } from '../shared/tuning'
 import { add, scale } from '../shared/vec'
@@ -63,14 +64,38 @@ function showRing(on: boolean) {
   })
 }
 
+// the practice sky's planet (shared/practiceSky.ts): it circles the sun, and pulls
+let planet: Entity | null = null
+let skyT0 = 0
+const PLANET_MODEL_R = 90 // planet_terrestrial.glb's radius
+function showPlanet(t: number | null) {
+  if (!planet) {
+    planet = engine.addEntity()
+    Transform.create(planet, { scale: Vector3.Zero() })
+    GltfContainer.create(planet, { src: 'assets/models/planet_terrestrial.glb' })
+  }
+  const tr = Transform.getMutable(planet)
+  if (t === null) {
+    tr.scale = Vector3.Zero()
+    return
+  }
+  const b = practicePlanet(t)
+  const k = b.r / PLANET_MODEL_R
+  tr.position = Vector3.create(b.c.x, b.c.y, b.c.z)
+  tr.scale = Vector3.create(k, k, k)
+  tr.rotation = Quaternion.fromEulerDegrees(0, t * 6, 0)
+}
+
 export function startPractice() {
   if (!model) model = makeFighter(0)
+  skyT0 = Date.now() / 1000 - PRACTICE_ORBIT_S / 12 // the planet starts out ahead and to the right, in view
   // out in the open south of the star, facing it
   p = { flight: newFlight({ x: C.x, y: C.y, z: C.z - 260 }, 0, 15), cam: null, fire: newFire(), taps: newTaps(), model, boosting: false, held: {}, doingAt: 0 }
 }
 export function stopPractice() {
   if (p) placeFighter(p.model, null)
   showRing(false)
+  showPlanet(null)
   view.at = view.cam = view.look = null
   p = null
   practice.lit = []
@@ -92,7 +117,15 @@ export function setupPractice() {
     const dodge = tap.roll ?? (i.dodge ? 'right' : null)
     hudState.turning = Math.min(1, Math.abs(yaw) + Math.abs(pitch))
     const before = p.flight
-    let f = stepFlight(before, { yaw, pitch, roll: i.roll, thrust: i.thrust, lift: i.lift, strafe: i.strafe, boost: i.boost, dodge, uTurn: i.uTurn }, { gravity: 0, steer: 1, drag: { x: 0, y: 0, z: 0 } }, dt)
+    // the sun's pull and the planet's: practice your slingshots
+    const skyT = now / 1000 - skyT0
+    showPlanet(skyT)
+    let f = stepFlight(
+      before,
+      { yaw, pitch, roll: i.roll, thrust: i.thrust, lift: i.lift, strafe: i.strafe, boost: i.boost, dodge, uTurn: i.uTurn },
+      { gravity: 1, steer: 1, drag: { x: 0, y: 0, z: 0 }, bodies: [practicePlanet(skyT)] },
+      dt
+    )
     const wrapped = wrapPractice(f.pos)
     const jumped = wrapped !== f.pos
     if (jumped) {
