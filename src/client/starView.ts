@@ -73,6 +73,11 @@ export function setupStarView() {
   }
   let faceDir = Vector3.Forward()
   let shownCrust = 'star_shell'
+  // asleep it is a hole in the stars: an unlit black ball (a lit crust caught the explorer's sky and read as a moon)
+  const sleeper = engine.addEntity()
+  Transform.create(sleeper, { position: V(C), scale: Vector3.Zero() })
+  MeshRenderer.setSphere(sleeper)
+  Material.setBasicMaterial(sleeper, { diffuseColor: Color4.create(0, 0, 0, 1), castShadows: false })
   const shaftEs: Entity[] = []
   let eyeOpen = 0
   let roar = 0
@@ -112,11 +117,14 @@ export function setupStarView() {
       bloom()
       deadAt = -1e12 // bloom once
     }
-    const shellS = R * breathe * (1 - gone)
+    const asleep = !dead && (!b || b.dormant)
+    const ss = asleep ? R * 2.06 : 0
+    Transform.getMutable(sleeper).scale = Vector3.create(ss, ss, ss)
+    const shellS = asleep ? 0 : R * breathe * (1 - gone)
     const sh = Transform.getMutable(starParts.shell)
     sh.scale = Vector3.create(shellS, shellS, shellS)
     sh.rotation = Quaternion.fromEulerDegrees(0, (now / 1000) * 4, 0)
-    const starS = R * (1 + 0.1 * gone)
+    const starS = asleep ? 0 : R * (1 + 0.1 * gone)
     Transform.getMutable(starParts.star).scale = Vector3.create(starS, starS, starS)
     const light = LightSource.getMutable(glow)
     light.color = dead ? Color3.create(1, 0.78, 0.4) : Color3.create(0.75, 0.35, 1)

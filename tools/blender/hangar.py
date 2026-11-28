@@ -22,7 +22,9 @@ WALL = mat('Wall', srgb('#d9d2c0'), rough=.5, metal=.2, emit=.12, emit_color=srg
 HULL = mat('Hull', srgb('#b9b3a4'), rough=.45, metal=.35, emit=.05, emit_color=srgb('#b9b3a4'))
 GREEN = mat('Green', srgb('#3fae5a'), rough=.4, emit=1.2, emit_color=srgb('#3fae5a'))
 LAMP = mat('Lamp', srgb('#fff2d8'), rough=.3, emit=6, emit_color=srgb('#fff2d8'))
-FIELD = mat('Field', srgb('#5ff0ff'), rough=.2, emit=.25, emit_color=srgb('#5ff0ff'), blend=True, alpha=.08)
+# barely there (its glow isn't dimmed by its transparency, and at .25 it painted space teal); matte, no sheen: a glossy pane mirrored the explorer's stock sky (moon and clouds) across the bay
+FIELD = mat('Field', srgb('#5ff0ff'), rough=1.0, emit=.05, emit_color=srgb('#5ff0ff'), blend=True, alpha=.08)
+next(n for n in FIELD.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Specular'].default_value = 0.0
 LANE = mat('Lane', srgb('#5ff0ff'), rough=.3, emit=3, emit_color=srgb('#5ff0ff'))
 parts, colliders = [], []
 
