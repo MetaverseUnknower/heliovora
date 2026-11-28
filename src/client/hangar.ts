@@ -1,0 +1,93 @@
+// The carrier's hangar deck: where you arrive, read what's going on, and board. Each fighter has a PILOT and a
+// COPILOT pad; click one to board (click your own again to leave). A board over the bay counts down the launch.
+import { engine, Entity, GltfContainer, InputAction, LightSource, Material, MeshCollider, MeshRenderer, pointerEventsSystem, TextShape, Transform } from '@dcl/sdk/ecs'
+import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
+import { getPlayer } from '@dcl/sdk/players'
+import { BAY, HANGAR, HANGAR_SPOTS } from '../shared/formation'
+import { Seat } from '../shared/run'
+import { hudState } from './hudState'
+import { fighterViews, myAddress, mySeat, runView, serverNow } from './me'
+import { send } from './net'
+import { FighterModel, makeFighter, placeFighter, TINTS } from './rig'
+
+const nameOf = (a: string) => (a ? getPlayer({ userId: a })?.name || a.slice(0, 6) : '')
+export const ARRIVAL_CARD =
+  'THE HOLLOW\n\nSomething has eaten the light of a garden world’s star. It sleeps in the dark ahead.\nWake it. Burn it out.\n\n' +
+  'Click a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
+  'Steer: mouse or WASD   Fire: F or click   Boost: E   Brake: Shift\nRoll: double-tap A / D   U-turn: double-tap Shift'
+
+type Pad = { e: Entity; label: Entity; fighter: number; seat: Seat }
+const parked: FighterModel[] = []
+const pads: Pad[] = []
+
+function pad(fighter: number, seat: Seat, x: number, z: number) {
+  const e = engine.addEntity()
+  const tint = TINTS[fighter]
+  Transform.create(e, { position: Vector3.create(x, 0.06, z), scale: Vector3.create(2.4, 0.1, 2.4) })
+  MeshRenderer.setCylinder(e)
+  MeshCollider.setCylinder(e)
+  Material.setPbrMaterial(e, { albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint, emissiveIntensity: 1.5 })
+  const label = engine.addEntity()
+  Transform.create(label, { position: Vector3.create(x, 2.2, z), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  TextShape.create(label, { text: '', fontSize: 4, textColor: Color4.create(tint.r, tint.g, tint.b, 1) })
+  pointerEventsSystem.onPointerDown({ entity: e, opts: { button: InputAction.IA_POINTER, hoverText: seat === 'pilot' ? 'Board as pilot' : 'Board as copilot', maxDistance: 12 } }, () => {
+    const s = mySeat()
+    if (s && s.fighterId === fighter && s.seat === seat) send({ kind: 'leave' })
+    else send({ kind: 'board', fighter, seat })
+  })
+  pads.push({ e, label, fighter, seat })
+}
+
+export function setupHangar() {
+  const h = engine.addEntity()
+  Transform.create(h, { rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  GltfContainer.create(h, { src: 'assets/models/hangar.glb' })
+  for (const z of [18, 36]) {
+    const l = engine.addEntity()
+    Transform.create(l, { position: Vector3.create((HANGAR.x0 + HANGAR.x1) / 2, HANGAR.top - 2, z) })
+    LightSource.create(l, { type: LightSource.Type.Point({}), color: Color3.create(1, 0.93, 0.82), intensity: 120000, range: 45 })
+  }
+  HANGAR_SPOTS.forEach((s, i) => {
+    parked[i] = makeFighter(TINTS[i])
+    pad(i, 'pilot', s.x - 3.2, s.z - 9)
+    pad(i, 'copilot', s.x + 3.2, s.z - 9)
+  })
+  // the board over the bay, facing the deck
+  const board = engine.addEntity()
+  Transform.create(board, { position: Vector3.create((BAY.x0 + BAY.x1) / 2, BAY.top - 1.6, BAY.z - 1.2), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  TextShape.create(board, { text: '', fontSize: 9, textColor: Color4.create(1, 0.78, 0.35, 1) })
+
+  hudState.card = ARRIVAL_CARD
+  hudState.cardUntil = Date.now() + 16000
+  hudState.mode = 'hangar'
+
+  engine.addSystem(() => {
+    const rv = runView()
+    const fv = fighterViews()
+    const me = myAddress()
+    fv.forEach((f) => {
+      if (!f) return
+      const inHangar = f.state === 'hangar'
+      const s = HANGAR_SPOTS[f.id]
+      placeFighter(parked[f.id], inHangar ? { ...s, yaw: 0, pitch: 0, bank: 0 } : null, false)
+    })
+    for (const p of pads) {
+      const f = fv[p.fighter]
+      if (!f) continue
+      const who = p.seat === 'pilot' ? f.pilot : f.copilot
+      const open = !who && (p.seat === 'pilot' ? f.state === 'hangar' : !!f.pilot)
+      const text = `${p.seat === 'pilot' ? 'PILOT' : 'COPILOT'}\n${who === me ? 'YOU' : who ? nameOf(who) : open ? 'free' : '—'}`
+      if (TextShape.get(p.label).text !== text) TextShape.getMutable(p.label).text = text
+      const t = Transform.getMutable(p.e)
+      const k = open || who === me ? 1 : 0.6
+      t.scale = Vector3.create(2.4 * k, 0.1, 2.4 * k)
+    }
+    let text = 'BOARD A FIGHTER'
+    if (rv?.phase === 'countdown') text = `LAUNCH IN ${Math.max(0, Math.ceil((rv.countdownEnds - serverNow()) / 1000))}`
+    else if (rv?.phase === 'launching') text = 'LAUNCHING'
+    else if (rv?.phase === 'fighting') text = 'SQUADRON OUT — BOARD A FREE FIGHTER TO JOIN'
+    else if (rv?.phase === 'won') text = 'THE STAR BURNS AGAIN'
+    else if (rv?.phase === 'lost') text = 'THE STAR IS LOST'
+    if (TextShape.get(board).text !== text) TextShape.getMutable(board).text = text
+  })
+}

@@ -1,0 +1,113 @@
+// The launch cutscene and the run's ends. When the squadron launches, every launching fighter flies its curve out of
+// the bay into formation, and anyone aboard watches it through a short sequence of shots: the deck, the fighters
+// dropping out of the bay, then the V with the dark star ahead. Then control hands over in formation. Shot down, you
+// relaunch from the bay mouth. Won or lost, a card says so; then everyone is back on the deck.
+import { engine } from '@dcl/sdk/ecs'
+import { ARENA } from '../shared/arena'
+import { BAY, formationSlot, HANGAR, HANGAR_SPOTS, launchPath, LEAD, SPAWN } from '../shared/formation'
+import { forward } from '../shared/flight'
+import { RunEvent } from '../shared/run'
+import { LAUNCH_S } from '../shared/tuning'
+import { add, scale, Vec3 } from '../shared/vec'
+import { copilotState, startCopilot, stopCopilot } from './copilot'
+import { hudState } from './hudState'
+import { fighterViews, mySeat, runView, serverNow } from './me'
+import { onEvent } from './net'
+import { pilotState, startPilot, stopPilot } from './pilot'
+import { setDrawn } from './positions'
+import { FighterModel, makeFighter, parkAvatar, placeCamera, placeFighter, TINTS, unparkAvatar, useCamera } from './rig'
+
+const MID = (HANGAR.x0 + HANGAR.x1) / 2
+const models: FighterModel[] = []
+let watching = false
+let parkedAt = 0
+
+const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`
+
+export function setupLaunch() {
+  onEvent((e: RunEvent) => {
+    if (e.kind === 'won') {
+      const rv = runView()
+      hudState.card = `THE STAR BURNS AGAIN\n\nThe hollow is burned out, and the garden world has its light back.\n\nTime ${rv ? fmt(serverNow() - rv.startedAt) : ''}`
+      hudState.cardUntil = Date.now() + 11000
+    } else if (e.kind === 'lost') {
+      hudState.card = 'THE STAR IS LOST\n\nThe carrier has no fighters left to send.\nThe crew will be back on deck in a moment. Try again.'
+      hudState.cardUntil = Date.now() + 11000
+    } else if (e.kind === 'reset') {
+      stopPilot()
+      stopCopilot()
+      useCamera(false)
+      if (parkedAt) unparkAvatar(SPAWN, { x: SPAWN.x, y: 2, z: BAY.z })
+      parkedAt = 0
+      watching = false
+      hudState.mode = 'hangar'
+    }
+  })
+
+  engine.addSystem(() => {
+    const rv = runView()
+    const fv = fighterViews()
+    const seat = mySeat()
+    const t = rv ? (serverNow() - rv.phaseAt) / 1000 : 0
+
+    // every launching fighter flies its curve
+    fv.forEach((f) => {
+      if (!f) return
+      if (!models[f.id]) models[f.id] = makeFighter(TINTS[f.id])
+      const launching = rv?.phase === 'launching' && f.state === 'launching'
+      if (launching) {
+        const p = launchPath(f.id, t)
+        placeFighter(models[f.id], { ...p, bank: 0 })
+        setDrawn(f.id, p)
+      } else placeFighter(models[f.id], null)
+    })
+
+    // aboard a launching fighter: park, and watch the cutscene
+    const mine = seat ? fv[seat.fighterId] : undefined
+    if (rv?.phase === 'launching' && mine?.state === 'launching') {
+      if (!watching) {
+        watching = true
+        parkAvatar()
+        parkedAt = Date.now()
+        useCamera(true)
+        hudState.mode = 'watch'
+        hudState.card = ''
+      }
+      const u = t / LAUNCH_S
+      const p = launchPath(seat!.fighterId, t)
+      if (u < 0.3) placeCamera({ x: MID, y: 9, z: HANGAR.z0 + 3 }, { x: MID, y: 3, z: BAY.z })
+      else if (u < 0.62) placeCamera({ x: MID + 46, y: 22, z: BAY.z + 34 }, p)
+      else {
+        const fw = forward(p.yaw, 0)
+        placeCamera(add(add(p, scale(fw, -22)), { x: 0, y: 7, z: 0 }), ARENA.center)
+      }
+      return
+    }
+
+    // into the fight: in formation straight after the launch, from the bay mouth after a relaunch or a late launch
+    const flying = mine?.state === 'flying'
+    if (flying && seat?.seat === 'pilot' && !pilotState()) {
+      const fresh = watching && rv?.phase === 'fighting'
+      const at: { pos: Vec3; yaw: number } = fresh
+        ? { pos: formationSlot(seat.fighterId, LEAD, 0), yaw: 0 }
+        : { pos: { x: HANGAR_SPOTS[seat.fighterId].x, y: 12, z: BAY.z + 14 }, yaw: 0 }
+      startPilot(seat.fighterId, at)
+      parkedAt = parkedAt || Date.now()
+      watching = false
+    }
+    if (flying && seat?.seat === 'copilot' && !copilotState()) {
+      startCopilot(seat.fighterId)
+      parkedAt = parkedAt || Date.now()
+      watching = false
+    }
+    if (!flying && pilotState()) stopPilot()
+    if (!flying && copilotState()) stopCopilot()
+    // left your seat mid-fight, or never had one: back on the deck
+    if (!seat && parkedAt && rv && rv.phase !== 'won' && rv.phase !== 'lost') {
+      useCamera(false)
+      unparkAvatar(SPAWN, { x: SPAWN.x, y: 2, z: BAY.z })
+      parkedAt = 0
+      hudState.mode = 'hangar'
+    }
+  })
+}

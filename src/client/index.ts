@@ -7,8 +7,10 @@ import { setupHud } from './hud'
 import { hudState } from './hudState'
 import { bossView, fighterViews, mySeat, runView } from './me'
 import { send, setupNet } from './net'
-import { pilotState, setupPilot, startPilot, stopPilot } from './pilot'
-import { copilotState, setupCopilot, startCopilot, stopCopilot } from './copilot'
+import { setupPilot } from './pilot'
+import { setupCopilot } from './copilot'
+import { setupHangar } from './hangar'
+import { setupLaunch } from './launch'
 import { setupFleet } from './fleet'
 import { setupStarView } from './starView'
 
@@ -23,25 +25,21 @@ export function startClient() {
   setupHud()
   setupDark()
 
-  // who flies: until the hangar exists (Task 10), the DEBUG build boards pilot 0 by itself
+  setupHangar()
+  setupLaunch()
+
   let asked = 0
   engine.addSystem(() => {
     const rv = runView()
     const seat = mySeat()
     const now = Date.now()
-    // a second debug client rides along as copilot 0
+    // DEBUG: the first client boards pilot 0 by itself, a second rides along as its copilot
     if (DEBUG && rv && !seat && (rv.phase === 'waiting' || rv.phase === 'countdown' || rv.phase === 'fighting') && now - asked > 3000) {
       asked = now
       const pilot0 = fighterViews()[0]?.pilot
       send({ kind: 'board', fighter: 0, seat: pilot0 ? 'copilot' : 'pilot' })
     }
     const me = seat ? fighterViews()[seat.fighterId] : undefined
-    const flying = seat?.seat === 'pilot' && me?.state === 'flying'
-    if (flying && !pilotState()) startPilot(seat!.fighterId)
-    if (!flying && pilotState()) stopPilot()
-    const riding = seat?.seat === 'copilot' && me?.state === 'flying'
-    if (riding && !copilotState()) startCopilot(seat!.fighterId)
-    if (!riding && copilotState()) stopCopilot()
     if (me) hudState.hull = me.hull
     if (me?.state === 'down') {
       hudState.banner = 'SHOT DOWN — RELAUNCHING FROM THE CARRIER'

@@ -70,7 +70,7 @@ export function placeCamera(pos: Vec3, at: Vec3) {
 /** Yaw 0 faces +z; pitch up is positive; bank positive dips the right wing. */
 export const fighterRotation = (yaw: number, pitch: number, bank: number) => Quaternion.fromEulerDegrees(-pitch, yaw, -bank)
 
-export type FighterModel = { root: Entity; headlight: Entity; turret: Entity }
+export type FighterModel = { root: Entity; headlight: Entity; turret: Entity; glow: Entity }
 /** The fighter is ~8.3 m long, nose +z (tools/blender/fighter.py); its turret sits behind the canopy. */
 export const TURRET_AT = { x: 0, y: 0.45, z: -1.2 }
 export function makeFighter(tint: Color3): FighterModel {
@@ -84,11 +84,11 @@ export function makeFighter(tint: Color3): FighterModel {
   GltfContainer.create(turret, { src: 'assets/models/fighter_turret.glb' })
   const headlight = engine.addEntity()
   Transform.create(headlight, { parent: root, position: Vector3.create(0, 0, 4.5) })
-  LightSource.create(headlight, { type: LightSource.Type.Spot({ innerAngle: 18, outerAngle: 34 }), color: Color3.create(0.85, 0.95, 1), intensity: 900000, range: 140 })
+  LightSource.create(headlight, { type: LightSource.Type.Spot({ innerAngle: 18, outerAngle: 34 }), color: Color3.create(0.85, 0.95, 1), intensity: 900000, range: 140, active: false })
   // a faint glow so you can always see your own ship against the black
   const glow = engine.addEntity()
   Transform.create(glow, { parent: root, position: Vector3.create(0, 3, -3) })
-  LightSource.create(glow, { type: LightSource.Type.Point({}), color: Color3.create(0.7, 0.85, 1), intensity: 6000, range: 12 })
+  LightSource.create(glow, { type: LightSource.Type.Point({}), color: Color3.create(0.7, 0.85, 1), intensity: 6000, range: 12, active: false })
   // wingtip running lights in the fighter's own colour, so wingmates are seen in the dark
   for (const x of [-4.05, 4.05]) {
     const e = engine.addEntity()
@@ -96,18 +96,20 @@ export function makeFighter(tint: Color3): FighterModel {
     MeshRenderer.setSphere(e)
     Material.setPbrMaterial(e, { albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint, emissiveIntensity: 8 })
   }
-  return { root, headlight, turret }
+  return { root, headlight, turret, glow }
 }
-export function placeFighter(m: FighterModel, p: { x: number; y: number; z: number; yaw: number; pitch: number; bank: number } | null) {
+export function placeFighter(m: FighterModel, p: { x: number; y: number; z: number; yaw: number; pitch: number; bank: number } | null, lights = true) {
   const t = Transform.getMutable(m.root)
   if (!p) {
     t.scale = Vector3.Zero()
     LightSource.getMutable(m.headlight).active = false
+    LightSource.getMutable(m.glow).active = false
     return
   }
   t.position = Vector3.create(p.x, p.y, p.z)
   t.rotation = fighterRotation(p.yaw, p.pitch, p.bank)
   t.scale = Vector3.One()
-  LightSource.getMutable(m.headlight).active = true
+  LightSource.getMutable(m.headlight).active = lights
+  LightSource.getMutable(m.glow).active = lights
 }
 export const TINTS = [Color3.create(0.2, 1, 0.9), Color3.create(1, 0.6, 0.2), Color3.create(0.5, 1, 0.3), Color3.create(1, 0.35, 0.7)]

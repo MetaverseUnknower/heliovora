@@ -1,0 +1,118 @@
+# The carrier's hangar deck, authored in scene coordinates (Blender X = scene x, Blender Y = scene z, Z up) and placed
+# at the origin turned 180° (that cancels the explorer's mirrored glTF import). Matches src/shared/formation.ts:
+# inside x 222..290, z 4..48, floor 0, ceiling 14; the bay (x 226..286, up to 12 m) opens north toward the star.
+# A faint force field fills the bay (with a collider) so nobody walks out into the dark.
+# Run: npm run models -- hangar.py   (PREVIEW=1 also renders docs/previews/hangar_*.png)
+import math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bmesh, bpy
+from mathutils import Vector as V
+from waitlib import clear, export, mat, srgb
+
+DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs', 'previews')
+PREVIEW = os.environ.get('PREVIEW') == '1'
+clear()
+scene = bpy.context.scene
+MID = 256
+X0, X1, Z0, Z1, TOP = MID - 34, MID + 34, 4, 48, 14
+BX0, BX1, BTOP = MID - 30, MID + 30, 12
+
+DECK = mat('Deck', srgb('#3a4048'), rough=.55, metal=.6, emit=.08, emit_color=srgb('#3a4048'))
+WALL = mat('Wall', srgb('#d9d2c0'), rough=.5, metal=.2, emit=.12, emit_color=srgb('#d9d2c0'))
+HULL = mat('Hull', srgb('#b9b3a4'), rough=.45, metal=.35, emit=.05, emit_color=srgb('#b9b3a4'))
+GREEN = mat('Green', srgb('#3fae5a'), rough=.4, emit=1.2, emit_color=srgb('#3fae5a'))
+LAMP = mat('Lamp', srgb('#fff2d8'), rough=.3, emit=6, emit_color=srgb('#fff2d8'))
+FIELD = mat('Field', srgb('#5ff0ff'), rough=.2, emit=.25, emit_color=srgb('#5ff0ff'), blend=True, alpha=.08)
+LANE = mat('Lane', srgb('#5ff0ff'), rough=.3, emit=3, emit_color=srgb('#5ff0ff'))
+parts, colliders = [], []
+
+
+def box(name, x0, x1, z0, z1, y0, y1, m, collide=False, keep=True):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    for v in bm.verts:
+        v.co = V(((x0 + x1) / 2 + v.co.x * (x1 - x0), (z0 + z1) / 2 + v.co.y * (z1 - z0), (y0 + y1) / 2 + v.co.z * (y1 - y0)))
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    scene.collection.objects.link(o)
+    me.materials.append(m)
+    if keep:
+        parts.append(o)
+    if collide:
+        c = o.copy()
+        c.data = o.data.copy()
+        c.name = name + '_collider'
+        scene.collection.objects.link(c)
+        colliders.append(c)
+    return o
+
+
+# the deck, walls and ceiling (inside faces matter; boxes are 0.6 m thick)
+box('deck', X0 - 6, X1 + 6, Z0 - 2, Z1 + 4, -0.6, 0, DECK, True)
+box('back', X0 - 6, X1 + 6, Z0 - 0.6, Z0, 0, TOP + 2, WALL, True)
+box('left', X0 - 0.6, X0, Z0, Z1, 0, TOP, WALL, True)
+box('right', X1, X1 + 0.6, Z0, Z1, 0, TOP, WALL, True)
+box('ceiling', X0 - 6, X1 + 6, Z0 - 2, Z1 + 4, TOP, TOP + 0.6, WALL)
+# the bay's frame: pillars either side and a lintel above, green-lit
+box('lintel', X0, X1, Z1 - 0.8, Z1, BTOP, TOP, HULL, True)
+box('pillarL', X0, BX0, Z1 - 0.8, Z1, 0, TOP, HULL, True)
+box('pillarR', BX1, X1, Z1 - 0.8, Z1, 0, TOP, HULL, True)
+box('bayStripe', BX0, BX1, Z1 - 0.05, Z1 + 0.05, BTOP - 0.25, BTOP, GREEN)
+for x in (BX0, BX1):
+    box('bayEdge', x - 0.2, x + 0.2, Z1 - 0.05, Z1 + 0.05, 0, BTOP, GREEN)
+# the force field across the bay: a faint glow and a collider
+box('field', BX0, BX1, Z1 - 0.45, Z1 - 0.35, 0, BTOP, FIELD, True)
+# the outside: the carrier's hull wrapping the deck, a raised bridge on top, green stripes down its flanks
+box('hullL', X0 - 6, X0 - 0.6, Z0 - 2, Z1 + 4, 0, TOP + 4, HULL)
+box('hullR', X1 + 0.6, X1 + 6, Z0 - 2, Z1 + 4, 0, TOP + 4, HULL)
+box('hullTop', X0 - 6, X1 + 6, Z0 - 2, Z1 + 4, TOP + 0.6, TOP + 4, HULL)
+box('bridge', MID - 10, MID + 10, Z0 + 2, Z0 + 16, TOP + 4, TOP + 10, HULL)
+box('bridgeGlass', MID - 9, MID + 9, Z0 + 15.95, Z0 + 16.05, TOP + 6, TOP + 9, LANE)
+for x in (X0 - 6.05, X1 + 6.05):
+    box('flank', x - 0.05, x + 0.05, Z0, Z1 + 3, TOP - 1, TOP, GREEN)
+# ceiling lamps in rows, and a glowing launch lane per bay spot
+for i in range(4):
+    x = MID - 24 + i * 16
+    box('lamp', x - 4, x + 4, 20, 36, TOP - 0.1, TOP, LAMP)
+    box('lane', x - 0.15, x + 0.15, 22, Z1 - 1, 0.01, 0.03, LANE)
+    for k in range(3):
+        box('chevron', x - 2.5, x + 2.5, 40 + k * 2, 40.3 + k * 2, 0.01, 0.03, LANE)
+
+# ---- checks: the inside is clear between the walls and the bay is as wide as formation.ts says
+print('CHECK inside', X0, X1, Z0, Z1, 'bay', BX0, BX1, BTOP)
+assert X1 - X0 == 68 and BX1 - BX0 == 60
+
+if PREVIEW:
+    os.makedirs(DOCS, exist_ok=True)
+    try:
+        scene.render.engine = 'BLENDER_EEVEE'
+    except TypeError:
+        pass
+    scene.eevee.use_bloom = True
+    scene.render.resolution_x, scene.render.resolution_y = 900, 520
+    world = bpy.data.worlds.new('w')
+    scene.world = world
+    world.use_nodes = True
+    next(n for n in world.node_tree.nodes if n.type == 'BACKGROUND').inputs['Color'].default_value = (0.0, 0.0, 0.0, 1)
+    for c in colliders:
+        c.hide_render = True
+    for i in range(3):
+        ld = bpy.data.lights.new('l', 'POINT')
+        ld.energy = 60000
+        lo = bpy.data.objects.new('l', ld)
+        lo.location = (MID - 20 + i * 20, 28, 12)
+        scene.collection.objects.link(lo)
+    cd = bpy.data.cameras.new('c')
+    cd.lens = 22
+    cam = bpy.data.objects.new('c', cd)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    for tag, loc, at in (('inside', (MID, 8, 1.7), (MID, 48, 4)), ('outside', (MID + 60, 120, 40), (MID, 30, 8))):
+        cam.location = loc
+        cam.rotation_euler = (V(at) - V(loc)).to_track_quat('-Z', 'Y').to_euler()
+        scene.render.filepath = os.path.join(DOCS, f'hangar_{tag}.png')
+        bpy.ops.render.render(write_still=True)
+
+export('hangar.glb', parts + colliders)
