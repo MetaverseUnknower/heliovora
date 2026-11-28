@@ -47,12 +47,13 @@ def arc(cx, cy, r, a0, a1):
 
 # each glyph: (stroked paths, filled paths), drawn in y-down SVG space
 GLYPHS = {
-    'pilot': ([  # a seat, three-quarter view
-        'M40 58 L38 36 Q37.5 30 43 29.5 L56 28.5 Q61.5 28.5 61 34 L60 54',
-        'M44.5 34 L55 33.5 L54.6 41 L45 41.5 Z',
-        'M30 61 L60 54 L72 60 L42 68 Z',
-        'M30 61 L30 67 L42 74.5 L72 66 L72 60', 'M42 68 L42 74.5',
-        'M46 74 L46 80 M64 69 L64 75 M38 79 L70 72',
+    'pilot': ([  # a pilot's seat in profile (the playtest called the three-quarter one "janky and bad")
+        'M36 20 Q36 16 40.5 16 L46 16 Q50.5 16 50 20.5 L49.5 24 Q49 27 45.5 27 L40 27 Q36.5 27 36.3 23.5 Z',  # headrest
+        'M37 31 Q37 29 39.5 29 L47.5 29 Q50.5 29 50.5 32 L52 58 Q52 61 49 61 L42 61 Q39 61 38.8 58 Z',  # backrest
+        'M40.5 36 L48 36 M41 45 L48.8 45',  # its padding
+        'M52 61 L71 61 Q76 61 76 65.5 Q76 70 71 70 L44 70 Q39.3 70 39.2 65.5 L39 61.5',  # the cushion, from under the backrest
+        'M52 50 L66 50 Q69 50 69 53 L69 61',  # the armrest
+        'M58 70 L58 79 M45 80 L71 80',  # the post and its base
     ], []),
     'copilot': ([  # a twin-barrelled turret on its plinth
         'M18 43 L44 43 M18 53 L44 53', 'M44 38 L62 38 L68 44 L68 58 L44 58 Z',
