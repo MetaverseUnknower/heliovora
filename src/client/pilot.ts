@@ -8,9 +8,10 @@ import { newFire, stepFire, FireState } from '../shared/fire'
 import { boundary, Flight, forward, newFlight, pullAt, rolling, stepFlight, turnTo } from '../shared/flight'
 import { DEBUG_BOT } from '../config'
 import { stickPitch } from '../shared/controls'
-import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
+import { pilotCue } from '../shared/cues'
+import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, HIT_RANGE, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
 import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
-import { fire } from './guns'
+import { aimAt, fire } from './guns'
 import { closestApproach } from '../shared/sweep'
 import { nextSeq } from '../shared/seq'
 import { sfx, SFX } from './audio'
@@ -177,7 +178,17 @@ export function setupPilot() {
     hudState.boost = f.tank.locked ? Math.min(f.tank.level / BOOST_UNLOCK, 1) * 0.25 : f.tank.level
     hudState.rollReady = 1 - f.rollCooldown / ROLL_COOLDOWN
     hudState.held = held
-    hudState.warn = boundary(f.pos).warn ? 'RETURN TO THE FIGHT' : dist(f.pos, C) < ARENA.coronaR * 1.4 ? 'TOO CLOSE TO THE STAR' : ''
+    const cue = pilotCue({
+      held, phone: hudState.phone,
+      tendrilOnMe: !!b?.windups.some((w) => w.attack === 'tendril' && w.targetId === p!.id),
+      tooClose: dist(f.pos, C) < ARENA.coronaR * 1.4,
+      outOfBounds: boundary(f.pos).warn,
+      riftOpen: !!b?.open,
+      inRange: dist(f.pos, C) <= HIT_RANGE
+    })
+    hudState.warn = cue.text
+    hudState.warnTone = cue.tone
+    if (p.cam) hudState.aim = aimAt(add(f.pos, scale(forward(f.yaw, f.pitch), 5)), p.cam.pos, p.cam.look, f.pos)
     const rv = runView()
     if (rv) hudState.reserve = rv.reserve
   })

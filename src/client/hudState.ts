@@ -11,6 +11,9 @@ export const hudState = {
   bossAwake: false,
   worldSaved: false,
   warn: '',
+  warnTone: 'warn' as 'none' | 'danger' | 'warn' | 'go',
+  // what's under the crosshair: a shot would land in the open rift, on the star, or nothing in reach
+  aim: 'none' as 'rift' | 'star' | 'none',
   held: false,
   card: '' as string, // a centred card: objective, result
   cardUntil: 0,

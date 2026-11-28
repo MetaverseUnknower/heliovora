@@ -72,6 +72,15 @@ export function fire(origin: Vec3, cam: Vec3, look: Vec3, from: Vec3, color: Col
   }
 }
 
+/** What a shot from `origin` would hit right now (for the crosshair's colour): 'rift' only when it's open and the
+ *  shooter is in range for the hit to count. */
+export function aimAt(origin: Vec3, cam: Vec3, look: Vec3, from: Vec3): 'rift' | 'star' | 'none' {
+  if (dist(from, ARENA.center) > HIT_RANGE) return 'none'
+  const hit = crosshairShot(cam, look, origin, targets(), RANGE).hit
+  if (hit === 'core') return bossView()?.open ? 'rift' : 'star'
+  return hit === 'star' ? 'star' : 'none'
+}
+
 export function setupGuns() {
   engine.addSystem((dt) => {
     for (let i = bolts.length - 1; i >= 0; i--) {

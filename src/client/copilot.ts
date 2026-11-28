@@ -9,7 +9,7 @@ import { ARENA } from '../shared/arena'
 import { add, scale, Vec3 } from '../shared/vec'
 import { view } from './dark'
 import { fleetModel, fleetPose } from './fleet'
-import { fire } from './guns'
+import { aimAt, fire } from './guns'
 import { hudState } from './hudState'
 import { readInput } from './input'
 import { bossView } from './me'
@@ -72,6 +72,8 @@ export function setupCopilot() {
 
     const held = !!bossView()?.grabs.includes(c.id)
     hudState.held = false
-    hudState.warn = held ? 'YOUR PILOT IS CAUGHT — SHOOT THE TENDRIL!' : ''
+    hudState.warn = held ? 'YOUR PILOT IS CAUGHT — SHOOT THE TENDRIL!' : bossView()?.open ? 'RIFT OPEN — FIRE!' : ''
+    hudState.warnTone = held ? 'danger' : 'go'
+    hudState.aim = aimAt(add(turret, scale(aim, 1.6)), cam, look, p)
   })
 }

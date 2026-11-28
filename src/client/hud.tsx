@@ -50,6 +50,8 @@ function Hud() {
   const flying = h.mode === 'pilot' || h.mode === 'copilot'
   const blind = now < h.blindUntil ? (h.blindUntil - now) / h.blindMs : 0
   const white = Math.min(1, Math.max(h.glare, blind))
+  // the crosshair: gold on the open rift (fire!), violet on the star's crust, cyan with nothing in reach
+  const reticle = now < h.hitFlashUntil || h.aim === 'rift' ? GOLD : h.aim === 'star' ? VIOLET : CYAN
   return (
     <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }}>
       {flying ? (
@@ -71,13 +73,13 @@ function Hud() {
       {flying ? <Radar /> : null}
       {flying ? (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '47%', left: '50%' }, width: 22, height: 22, margin: { left: -11, top: -11 } }}>
-          <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 10, top: 0 }, width: 2, height: 22 }} uiBackground={{ color: now < h.hitFlashUntil ? GOLD : CYAN }} />
-          <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 10 }, width: 22, height: 2 }} uiBackground={{ color: now < h.hitFlashUntil ? GOLD : CYAN }} />
+          <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 10, top: 0 }, width: 2, height: 22 }} uiBackground={{ color: reticle }} />
+          <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 10 }, width: 22, height: 2 }} uiBackground={{ color: reticle }} />
         </UiEntity>
       ) : null}
       {h.warn || h.held ? (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '60%' }, width: '100%', justifyContent: 'center' }}>
-          <Label value={h.held ? (h.phone ? 'CAUGHT! MASH JUMP TO BREAK FREE' : 'CAUGHT! MASH A / D TO BREAK FREE') : h.warn} fontSize={22} color={h.held ? Color4.create(1, 0.4, 0.9, 1) : Color4.create(1, 0.7, 0.3, 1)} />
+          <Label value={h.warn || (h.phone ? 'CAUGHT! MASH JUMP TO BREAK FREE' : 'CAUGHT! MASH A / D TO BREAK FREE')} fontSize={h.warnTone === 'go' ? 24 : 22} color={h.held || h.warnTone === 'danger' ? Color4.create(1, 0.4, 0.9, 1) : h.warnTone === 'go' ? GOLD : Color4.create(1, 0.7, 0.3, 1)} />
         </UiEntity>
       ) : null}
       {now < h.bannerUntil ? (
