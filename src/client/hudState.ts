@@ -3,6 +3,7 @@ export const hudState = {
   phone: false,
   mode: 'none' as 'none' | 'pilot' | 'copilot' | 'hangar' | 'watch',
   hull: 100,
+  burn: 0, // 0..1: how deep in the corona's glow you are (the burn sound)
   boost: 1,
   rollReady: 1,
   reserve: 0,

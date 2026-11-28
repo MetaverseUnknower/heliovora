@@ -57,18 +57,19 @@ export function fire(origin: Vec3, cam: Vec3, look: Vec3, from: Vec3, color: Col
     if (b?.open) {
       spark(at, Color3.create(1, 0.9, 0.6), 2.2)
       hudState.hitFlashUntil = Date.now() + 120
-      sfx('core_hit', 0.7)
+      sfx('fx_crit', 0.75) // critical: into the open rift
     } else {
       spark(at, Color3.create(0.6, 0.3, 0.9), 0.8)
-      sfx('bounce', 0.4)
+      sfx('fx_hit', 0.45)
     }
   } else if (hit === 'star') {
     send({ kind: 'hit', target: 'star', from })
     spark(at, Color3.create(0.5, 0.25, 0.7), 0.7)
-    sfx('bounce', 0.4)
+    sfx('fx_hit', 0.45)
   } else {
     send({ kind: 'hit', target: { tendril: Number(hit.slice(1)) }, from })
     spark(at, Color3.create(1, 0.6, 1), 1.4)
+    sfx('fx_hit', 0.6)
   }
 }
 

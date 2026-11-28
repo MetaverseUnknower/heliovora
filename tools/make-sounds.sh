@@ -31,3 +31,20 @@ make bounce 0.2 '0.35*sin(2*PI*1500*t)*exp(-25*t)+0.2*sin(2*PI*2300*t)*exp(-30*t
 make warn 0.6 '0.3*sin(2*PI*880*t)*lt(t,0.15)+0.3*sin(2*PI*880*t)*gt(t,0.3)*lt(t,0.45)'
 make launch 3 '0.4*(random(0)*2-1)*min(1,t)*exp(-0.6*t)+0.3*sin(2*PI*(80+120*t)*t)*min(1,t*2)*exp(-0.5*t)' 'lowpass=f=1800'
 make won 4 '0.25*sin(2*PI*261.63*t)*min(1,t*4)+0.22*sin(2*PI*329.63*t)*min(1,max(0,t-0.4)*4)+0.2*sin(2*PI*392*t)*min(1,max(0,t-0.8)*4)+0.18*sin(2*PI*523.25*t)*min(1,max(0,t-1.2)*4)' 'afade=t=out:st=3:d=1'
+# the fighter (playtest: "sound effects for the fighter")
+# boost: an afterburner lighting: a low thump, then a roaring rising rumble
+make fx_boost 1.4 '0.55*sin(2*PI*(45+60*t)*t)*min(1,t*12)*exp(-0.9*t)+0.45*(random(0)*2-1)*min(1,t*6)*exp(-1.1*t)' 'lowpass=f=1400,highpass=f=35'
+# roll: lateral thrusters: two quick hissing puffs and a swish
+make fx_roll 0.55 '0.6*(random(0)*2-1)*(exp(-25*t)+exp(-25*max(0,t-0.18))*gt(t,0.18))+0.25*(random(0)*2-1)*sin(PI*t/0.55)' 'bandpass=f=2200:width_type=h:w=1800,volume=2'
+# U-turn: reverse thrust and a servo whine bending up and back
+make fx_uturn 1.3 '0.4*(random(0)*2-1)*min(1,t*8)*exp(-1.6*t)+0.3*sin(2*PI*(300+500*sin(PI*t/1.3))*t)*sin(PI*t/1.3)' 'lowpass=f=3000,highpass=f=60'
+# hit: a shot striking the crust: a short hard knock
+make fx_hit 0.18 '0.7*sin(2*PI*(420-300*t)*t)*exp(-28*t)+0.4*(random(0)*2-1)*exp(-45*t)' 'lowpass=f=4000'
+# critical hit: into the open rift: a crunch and a bright two-note chime
+make fx_crit 0.5 '0.45*sin(2*PI*(260-200*t)*t)*exp(-16*t)+0.3*(random(0)*2-1)*exp(-30*t)+0.25*sin(2*PI*1318*t)*exp(-7*t)+0.25*sin(2*PI*1975*t)*exp(-9*t)*gt(t,0.05)'
+# hurt: something hit you: a dull clang through the hull
+make fx_hurt 0.45 '0.6*sin(2*PI*140*t)*exp(-9*t)+0.35*sin(2*PI*377*t)*exp(-12*t)+0.4*(random(0)*2-1)*exp(-20*t)' 'lowpass=f=2000'
+# too close to the star: a loop of crackling, sizzling burn
+make fx_burn 3 '0.5*(random(0)*2-1)*(0.5+0.5*gt(random(1),0.93))*(0.7+0.3*sin(2*PI*7*t))' 'highpass=f=900,lowpass=f=6000'
+# low hull: critical systems: a loop of a two-tone alarm beep
+make fx_lowhp 1 '0.32*sin(2*PI*988*t)*lt(t,0.12)+0.32*sin(2*PI*740*t)*gt(t,0.18)*lt(t,0.3)'

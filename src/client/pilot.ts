@@ -14,7 +14,7 @@ import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
 import { aimAt, fire } from './guns'
 import { closestApproach } from '../shared/sweep'
 import { nextSeq } from '../shared/seq'
-import { sfx, SFX } from './audio'
+import { sfx } from './audio'
 import { hudState } from './hudState'
 import { readInput } from './input'
 import { bossView, runView } from './me'
@@ -35,6 +35,7 @@ type Pilot = {
   fire: FireState
   taps: Taps
   brakeTap: number
+  boosting: boolean
   seq: number
   sentAt: number
   coronaAt: number
@@ -54,7 +55,7 @@ export function startPilot(id: number, at = startSpot(id)) {
   parkAvatar()
   useCamera(true)
   p = {
-    id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), brakeTap: -1, seq: nextSeq(true),
+    id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), brakeTap: -1, boosting: false, seq: nextSeq(true),
     sentAt: 0, coronaAt: 0, model: models[id]
   }
   hudState.mode = 'pilot'
@@ -65,6 +66,7 @@ export function stopPilot() {
   placeFighter(p.model, null)
   setDrawn(p.id, null)
   hudState.warn = ''
+  hudState.burn = 0
   hudState.held = false
   hudState.glare = 0
   view.at = view.cam = view.look = null
@@ -130,10 +132,16 @@ export function setupPilot() {
     const f = p.flight
     if (rolling(f) && !rolling(before)) {
       send({ kind: 'rolled' })
-      sfx(SFX.roll, 0.6)
+      sfx('fx_roll', 0.7)
     }
-    if (i.boost && !before.tank.locked && f.speed > before.speed + 0.5 && before.speed < 27) sfx(SFX.boost, 0.5)
-    if (uTurn) sfx(SFX.brake, 0.5)
+    // the afterburner lights when a boost starts (not on every frame of it)
+    const boosting = i.boost && !before.tank.locked && before.tank.level > 0
+    if (boosting && !p.boosting) sfx('fx_boost', 0.7)
+    p.boosting = boosting
+    if (uTurn) sfx('fx_uturn', 0.7)
+    // the corona's burn: from the edge of TOO CLOSE (0) to the corona itself (1)
+    const dC = dist(f.pos, C)
+    hudState.burn = Math.max(0, Math.min(1, (ARENA.coronaR * 1.4 - dC) / (ARENA.coronaR * 0.4)))
 
     // draw it; let the star know where it is; the chase camera follows, shaken by the star's roar
     const spin = rolling(f) ? (1 - f.rollT / 0.6) * 360 * f.rollDir : 0
