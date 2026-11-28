@@ -140,14 +140,21 @@ export function setupHangar() {
     })
     for (const p of pads) {
       const f = fv[p.fighter]
-      // a copilot's pad isn't there at all until its fighter has a pilot (playtest)
+      // a copilot's pad sits there unlit until its fighter has a pilot (playtest): grey, its icon faded, and just floor
       const shown = p.seat === 'pilot' || !!f?.pilot
       if (shown !== p.shown) {
         p.shown = shown
-        const sc = shown ? Vector3.One() : Vector3.Zero()
-        Transform.getMutable(p.e).scale = sc
-        Transform.getMutable(p.tag).scale = sc
-        if (!shown) Transform.getMutable(p.glow).scale = Vector3.Zero()
+        GltfContainer.createOrReplace(p.e, { src: `assets/models/pad_${p.fighter}${shown ? '' : '_off'}.glb` })
+        if (!shown) {
+          Transform.getMutable(p.glow).scale = Vector3.Zero()
+          TextShape.getMutable(p.label).text = ''
+          p.iconOn = null
+          const tex = Material.Texture.Common({ src: `assets/images/icons/${p.seat}-white.png` })
+          Material.setPbrMaterial(p.icon, {
+            texture: tex, albedoColor: Color4.create(0.35, 0.38, 0.42, 0.6), emissiveColor: Color3.Black(), emissiveIntensity: 0,
+            transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND, castShadows: false
+          })
+        }
       }
       if (!f || !shown) continue
       const who = p.seat === 'pilot' ? f.pilot : f.copilot

@@ -160,18 +160,26 @@ PLATE = mat('PadPlate', srgb('#3a4048'), rough=.35, metal=.8)
 SKIRT = mat('PadSkirt', srgb('#1e2227'), rough=.5, metal=.8)
 
 
-def build(i, tint):
-    rgb, a = decal(tint, False)
-    ready = mat(f'PadDecal{i}', (1, 1, 1), image(f'pad_decal_{i}', rgb, a), rough=.4, emit=1.6, emit_img=True, blend=True)
+def plate(fname, decal_m):
     parts = [
         cyl('padSkirt', R, R - 0.05, 0, H - 0.015, SKIRT),  # a bevelled edge up to the top
         cyl('padTop', R - 0.05, R - 0.06, H - 0.015, H, PLATE),
-        quad('padDecal', R - 0.055, H + 0.002, ready),
+        quad('padDecal', R - 0.055, H + 0.002, decal_m),
     ]
     col = cyl('pad_collider', R, R, 0, H, SKIRT, seg=16)
-    export(f'pad_{i}.glb', parts + [col])
+    export(fname, parts + [col])
     for o in parts + [col]:
         bpy.data.objects.remove(o)
+
+
+def build(i, tint):
+    rgb, a = decal(tint, False)
+    plate(f'pad_{i}.glb', mat(f'PadDecal{i}', (1, 1, 1), image(f'pad_decal_{i}', rgb, a), rough=.4, emit=1.6, emit_img=True, blend=True))
+    # unlit: a copilot's pad before its fighter has a pilot (playtest: "keep the copilot pad there just not lit up or
+    # active"): grey arcs, barely glowing, the rim lights dim
+    rgb, a = decal('#59606a', False)
+    rgb *= 0.55
+    plate(f'pad_{i}_off.glb', mat(f'PadDecalOff{i}', (1, 1, 1), image(f'pad_decal_off_{i}', rgb, a), rough=.4, emit=0.35, emit_img=True, blend=True))
 
     rgb, a = decal(tint, True)
     lit = mat(f'PadDecalOn{i}', (1, 1, 1), image(f'pad_decal_on_{i}', rgb, a), rough=.4, emit=2.2, emit_img=True, blend=True)
