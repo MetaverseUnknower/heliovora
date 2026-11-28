@@ -21,7 +21,7 @@ import { bossView, runView } from './me'
 import { send } from './net'
 import { setDrawn } from './positions'
 import { FighterModel, makeFighter, parkAvatar, placeCamera, placeFighter, setJets, TINTS, useCamera } from './rig'
-import { jetLevels } from '../shared/jets'
+import { jetLevels, packJets } from '../shared/jets'
 import { flareAt, flares, starFx } from './starView'
 import { engine } from '@dcl/sdk/ecs'
 import { view } from './dark'
@@ -36,6 +36,7 @@ type Pilot = {
   fire: FireState
   taps: Taps
   boosting: boolean
+  jets: number
   seq: number
   sentAt: number
   coronaAt: number
@@ -55,7 +56,7 @@ export function startPilot(id: number, at = startSpot(id)) {
   parkAvatar()
   useCamera(true)
   p = {
-    id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), boosting: false, seq: nextSeq(true),
+    id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), boosting: false, jets: 0, seq: nextSeq(true),
     sentAt: 0, coronaAt: 0, model: models[id]
   }
   hudState.mode = 'pilot'
@@ -149,7 +150,9 @@ export function setupPilot() {
     const pose = { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank + spin }
     placeFighter(p.model, pose)
     // the thrusters fire the way you're pushing (the boost only while it really burns)
-    setJets(p.model, jetLevels({ thrust: held ? 0 : i.thrust, strafe: held ? 0 : i.strafe, lift: held ? 0 : i.lift, roll: held ? 0 : i.roll, boost: boosting }), dt)
+    const jets = jetLevels({ thrust: held ? 0 : i.thrust, strafe: held ? 0 : i.strafe, lift: held ? 0 : i.lift, roll: held ? 0 : i.roll, boost: boosting })
+    setJets(p.model, jets, dt)
+    p.jets = packJets(jets)
     setDrawn(p.id, f.pos)
     // the camera follows the ship's own frame (not the dodge's spin)
     p.cam = chaseCam(p.cam, { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank, seq: 0, t: 0 }, f.speed, dt)
@@ -163,7 +166,7 @@ export function setupPilot() {
     if (now - p.sentAt >= 100) {
       p.sentAt = now
       p.seq = nextSeq()
-      send({ kind: 'pose', pose: { ...pose, seq: p.seq, t: now } })
+      send({ kind: 'pose', pose: { ...pose, seq: p.seq, t: now, jets: p.jets } })
     }
 
     // what hurts it: the corona, and flares that reach it while it isn't rolling

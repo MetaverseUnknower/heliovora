@@ -7,7 +7,7 @@ export const Messages = {
   leave: Schemas.Map({ v: Schemas.Number }),
   pose: Schemas.Map({
     x: Schemas.Number, y: Schemas.Number, z: Schemas.Number, yaw: Schemas.Number, pitch: Schemas.Number,
-    bank: Schemas.Number, seq: Schemas.Number, t: Schemas.Number
+    bank: Schemas.Number, seq: Schemas.Number, t: Schemas.Number, jets: Schemas.Number
   }),
   rolled: Schemas.Map({ v: Schemas.Number }),
   hit: Schemas.Map({ target: Schemas.String, tendril: Schemas.Number, fx: Schemas.Number, fy: Schemas.Number, fz: Schemas.Number }),

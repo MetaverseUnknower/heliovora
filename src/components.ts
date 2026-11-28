@@ -32,7 +32,8 @@ export const FighterState = engine.defineComponent('hollowstar::FighterState', {
   pitch: Schemas.Number,
   bank: Schemas.Number,
   seq: Schemas.Number,
-  t: Schemas.Number
+  t: Schemas.Number,
+  jets: Schemas.Number // which thrusters are firing (jets.ts)
 })
 
 /** The star: shape BossView. */

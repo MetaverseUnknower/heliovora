@@ -16,3 +16,25 @@ export function jetLevels(i: { thrust: number; strafe: number; lift: number; rol
     rollLeft: pos(-i.roll)
   }
 }
+
+// ---- on the wire: one bit per jet group, one for the boost, so wingmates see each other's thrusters
+const GROUPS: (keyof JetLevels)[] = ['main', 'retro', 'port', 'starboard', 'belly', 'roof', 'rollRight', 'rollLeft']
+const BOOST_BIT = 256
+
+export function packJets(l: JetLevels): number {
+  let bits = 0
+  GROUPS.forEach((g, k) => {
+    const v = g === 'main' ? l.main - (l.main >= 1.6 ? 1.6 : 0) : l[g]
+    if (v > 0.5) bits |= 1 << k
+  })
+  if (l.main >= 1.6) bits |= BOOST_BIT
+  return bits
+}
+
+export function unpackJets(bits: number): JetLevels {
+  const ok = Number.isInteger(bits) && bits >= 0 && bits < 512
+  const on = (k: number) => (ok && bits & (1 << k) ? 1 : 0)
+  const l = Object.fromEntries(GROUPS.map((g, k) => [g, on(k)])) as JetLevels
+  if (ok && bits & BOOST_BIT) l.main += 1.6
+  return l
+}

@@ -208,7 +208,9 @@ export function createRun(deps: RunDeps) {
         f.vel = scale(sub(p, prev), 1000 / (p.t - prev.t))
       else if (prev && p.seq <= prev.seq) return
       else f.vel = { x: 0, y: 0, z: 0 }
-      f.pose = p
+      // which thrusters it's firing goes on to wingmates as sent, if it's sane (jets.ts: 9 bits)
+      const jets = Number.isInteger(p.jets) && p.jets! >= 0 && p.jets! < 512 ? p.jets : 0
+      f.pose = { ...p, jets }
       f.heardAt = deps.now()
     },
 

@@ -35,7 +35,7 @@ export function setupNet() {
     sendIntent = (i) => {
       if (i.kind === 'board') void room.send('board', { fighter: i.fighter, seat: i.seat })
       else if (i.kind === 'leave') void room.send('leave', { v: 1 })
-      else if (i.kind === 'pose') void room.send('pose', i.pose)
+      else if (i.kind === 'pose') void room.send('pose', { ...i.pose, jets: i.pose.jets ?? 0 })
       else if (i.kind === 'rolled') void room.send('rolled', { v: 1 })
       else if (i.kind === 'hit') {
         const t = i.target

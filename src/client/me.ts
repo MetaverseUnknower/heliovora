@@ -32,7 +32,7 @@ export function fighterViews(): FighterView[] {
   for (const [, f] of engine.getEntitiesWith(FighterState))
     out[f.id] = {
       id: f.id, pilot: f.pilot, copilot: f.copilot, hull: f.hull, state: f.state as FighterStateName, downAt: f.downAt, launchAt: f.launchAt,
-      held: f.held, pose: f.hasPose ? { x: f.x, y: f.y, z: f.z, yaw: f.yaw, pitch: f.pitch, bank: f.bank, seq: f.seq, t: f.t } : null
+      held: f.held, pose: f.hasPose ? { x: f.x, y: f.y, z: f.z, yaw: f.yaw, pitch: f.pitch, bank: f.bank, seq: f.seq, t: f.t, jets: f.jets } : null
     }
   return out
 }

@@ -8,7 +8,8 @@ import { ARENA } from '../shared/arena'
 const createSmoother = (ms: number) => smoother(ms, { min: 0, max: ARENA.sceneMax, top: ARENA.ceilY + 5 })
 import { fighterViews, mySeat } from './me'
 import { setDrawn } from './positions'
-import { FighterModel, makeFighter, placeFighter, TINTS } from './rig'
+import { FighterModel, makeFighter, placeFighter, setJets, TINTS } from './rig'
+import { unpackJets } from '../shared/jets'
 import { getPlayer } from '@dcl/sdk/players'
 
 type Mate = { model: FighterModel; smooth: Smoother; lastSeq: number; label: Entity; pose: Pose | null; pilot: string }
@@ -64,6 +65,7 @@ export function setupFleet() {
       const p = m.smooth.at(now)
       m.pose = p
       placeFighter(m.model, p)
+      if (p) setJets(m.model, unpackJets(p.jets ?? 0), 1 / 30) // a wingmate's thrusters, as they fire them
       setDrawn(f.id, p)
       if (p) {
         const lt = Transform.getMutable(m.label)

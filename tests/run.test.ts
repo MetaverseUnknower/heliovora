@@ -429,3 +429,15 @@ describe('a pilot who has gone quiet (closed the explorer without the server hea
     expect(f(0).pilot).toBe('a')
   })
 })
+
+describe('a pose\'s thrusters (sent on to wingmates)', () => {
+  it('keeps a valid jets value and turns junk into none', () => {
+    solo('a')
+    run.pose('a', pose(5, { jets: 257 }))
+    expect(f(0).pose?.jets).toBe(257)
+    run.pose('a', pose(6, { jets: 1e9 }))
+    expect(f(0).pose?.jets).toBe(0)
+    run.pose('a', pose(7, { jets: NaN }))
+    expect(f(0).pose?.jets).toBe(0)
+  })
+})

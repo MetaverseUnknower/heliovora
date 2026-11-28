@@ -3,7 +3,8 @@
 // placed on our clock by the smallest lag seen so far. A relaunch (seq bumped by 1000) or a big jump snaps.
 import { turnTo } from './flight'
 
-export type Pose = { x: number; y: number; z: number; yaw: number; pitch: number; bank: number; seq: number; t: number }
+/** jets: which thrusters are firing (jets.ts packJets), so wingmates see them; optional. */
+export type Pose = { x: number; y: number; z: number; yaw: number; pitch: number; bank: number; seq: number; t: number; jets?: number }
 
 const EXTRAPOLATE_MS = 300
 const SNAP_M = 40
@@ -15,7 +16,7 @@ function mix(a: Pose, b: Pose, u: number): Pose {
     x: l(a.x, b.x), y: l(a.y, b.y), z: l(a.z, b.z),
     yaw: (((a.yaw + turnTo(a.yaw, b.yaw) * u) % 360) + 360) % 360,
     pitch: l(a.pitch, b.pitch), bank: a.bank + turnTo(a.bank, b.bank) * u, // the short way round
-    seq: u < 1 ? a.seq : b.seq, t: l(a.t, b.t)
+    seq: u < 1 ? a.seq : b.seq, t: l(a.t, b.t), jets: b.jets ?? a.jets
   }
 }
 
