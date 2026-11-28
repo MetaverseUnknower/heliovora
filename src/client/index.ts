@@ -58,9 +58,11 @@ export function startClient() {
     if (me) hudState.hull = me.hull
     if (me?.state === 'down') {
       hudState.banner = carrierMode() === 'gone' ? t('shotDown') : `${t('shotDown')}\n${t('carrierBack')}`
+      hudState.bannerIcon = carrierMode() === 'gone' ? 'warning' : 'radio'
       hudState.bannerUntil = now + 300
     } else if (me?.state === 'out') {
       hudState.banner = t('outOfSpares')
+      hudState.bannerIcon = 'spares'
       hudState.bannerUntil = now + 300
     }
     const b = bossView()
@@ -71,6 +73,7 @@ export function startClient() {
     // the countdown is on the board over the bay; once you're aboard and parked it's in the HUD
     if (rv?.phase === 'countdown' && hudState.mode !== 'hangar' && hudState.mode !== 'splash') {
       hudState.banner = t('launchIn', { n: Math.max(0, Math.ceil(COUNTDOWN_S - phaseAge())) })
+      hudState.bannerIcon = ''
       hudState.bannerUntil = now + 300
     }
   })

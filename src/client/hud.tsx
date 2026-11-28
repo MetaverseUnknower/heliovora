@@ -15,12 +15,27 @@ const DIM = Color4.create(0, 0, 0, 0.45)
 const GOLD = Color4.create(1, 0.75, 0.3, 1)
 const VIOLET = Color4.create(0.75, 0.35, 1, 1)
 
-function Bar(props: { label: string; value: number; color: Color4; width: number }) {
+/** One of the playtest icons (assets/images/icons, cut from the user's sheets); `on`: its glowing, active version. */
+function Icon(props: { name: string; size: number; on?: boolean; tint?: Color4 }) {
   return (
-    <UiEntity uiTransform={{ flexDirection: 'column', margin: { right: 16 } }}>
-      <Label value={props.label} fontSize={13} color={props.color} uiTransform={{ height: 18 }} />
-      <UiEntity uiTransform={{ width: props.width, height: 10 }} uiBackground={{ color: DIM }}>
-        <UiEntity uiTransform={{ width: `${Math.max(0, Math.min(1, props.value)) * 100}%`, height: '100%' }} uiBackground={{ color: props.color }} />
+    <UiEntity
+      uiTransform={{ width: props.size, height: props.size, flexShrink: 0 }}
+      uiBackground={{ textureMode: 'stretch', texture: { src: `assets/images/icons/${props.name}${props.on ? '-on' : ''}.png` }, color: props.tint ?? Color4.White() }}
+    />
+  )
+}
+
+const RED = Color4.create(1, 0.3, 0.3, 1)
+
+function Bar(props: { label: string; value: number; color: Color4; width: number; icon: string; on?: boolean; tint?: Color4 }) {
+  return (
+    <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'flex-end', margin: { right: 16 } }}>
+      <Icon name={props.icon} size={34} on={props.on} tint={props.tint} />
+      <UiEntity uiTransform={{ flexDirection: 'column', margin: { left: 6 } }}>
+        <Label value={props.label} fontSize={13} color={props.color} uiTransform={{ height: 18 }} />
+        <UiEntity uiTransform={{ width: props.width, height: 10, margin: { bottom: 4 } }} uiBackground={{ color: DIM }}>
+          <UiEntity uiTransform={{ width: `${Math.max(0, Math.min(1, props.value)) * 100}%`, height: '100%' }} uiBackground={{ color: props.color }} />
+        </UiEntity>
       </UiEntity>
     </UiEntity>
   )
@@ -199,10 +214,13 @@ function Hud() {
       {flying ? (
         // centred along the bottom on desktop, clear of the chat (left) and the radar (right) (playtest)
         <UiEntity uiTransform={h.phone ? { positionType: 'absolute', position: { left: '14%', top: 16 }, flexDirection: 'row', alignItems: 'flex-end' } : { positionType: 'absolute', position: { left: 0, bottom: 24 }, width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
-          <Bar label={t('hull', { n: Math.round(h.hull) })} value={h.hull / 100} color={h.hull < 30 ? Color4.create(1, 0.3, 0.3, 1) : CYAN} width={180} />
-          {h.mode === 'pilot' ? <Bar label={t('boost')} value={h.boost} color={CYAN} width={100} /> : null}
-          {h.mode === 'pilot' ? <Bar label={h.rollReady >= 1 ? t('dodgeReady') : t('dodge')} value={h.rollReady} color={CYAN} width={70} /> : null}
-          <Label value={`${t('spares')} ${'◆ '.repeat(Math.max(0, h.reserve))}`} fontSize={14} color={GOLD} uiTransform={{ height: 28 }} />
+          <Bar icon="hull" label={t('hull', { n: Math.round(h.hull) })} value={h.hull / 100} color={h.hull < 30 ? RED : CYAN} width={180} tint={h.hull < 30 ? RED : undefined} on={h.hull < 30 && now % 600 < 300} />
+          {h.mode === 'pilot' ? <Bar icon="boost" label={t('boost')} value={h.boost} color={CYAN} width={100} on={h.boost >= 0.999} /> : null}
+          {h.mode === 'pilot' ? <Bar icon="dodge" label={h.rollReady >= 1 ? t('dodgeReady') : t('dodge')} value={h.rollReady} color={CYAN} width={70} on={h.rollReady >= 1} /> : null}
+          <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Icon name="spares" size={34} tint={GOLD} on={h.reserve > 0} />
+            <Label value={`${t('spares')} ${'◆ '.repeat(Math.max(0, h.reserve))}`} fontSize={14} color={GOLD} uiTransform={{ height: 28, margin: { left: 6 } }} />
+          </UiEntity>
         </UiEntity>
       ) : null}
       {flying && h.bossAwake ? (
@@ -224,19 +242,22 @@ function Hud() {
       ) : null}
       {flying && h.range.text ? (
         // out of the middle (playtest): just above the radar on desktop, just under it on a phone
-        <UiEntity uiTransform={{ positionType: 'absolute', position: h.phone ? { right: 16, top: 84 + 180 + 6 } : { right: 24, bottom: 24 + 270 + 6 }, width: 270, height: 22, justifyContent: 'flex-end' }}>
-          <Label value={h.range.text} fontSize={15} textAlign="middle-right" uiTransform={{ width: "100%", height: "100%" }} color={h.range.inRange ? Color4.create(0.4, 1, 0.9, 0.9) : Color4.create(1, 0.6, 0.25, 0.95)} />
+        <UiEntity uiTransform={{ positionType: 'absolute', position: h.phone ? { right: 16, top: 84 + 180 + 6 } : { right: 24, bottom: 24 + 270 + 6 }, width: 270, height: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+          <Label value={h.range.text} fontSize={15} textAlign="middle-right" uiTransform={{ height: '100%', margin: { right: 6 } }} color={h.range.inRange ? Color4.create(0.4, 1, 0.9, 0.9) : Color4.create(1, 0.6, 0.25, 0.95)} />
+          <Icon name="target" size={28} on={h.range.inRange} tint={h.range.inRange ? undefined : Color4.create(1, 0.6, 0.25, 0.95)} />
         </UiEntity>
       ) : null}
       {h.warn || h.held ? (
         // up under the star's health bar with the banner, off the middle of the screen (playtest)
-        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: BANNER_TOP + 34 * bannerLines + 4 }, width: '100%', justifyContent: 'center' }}>
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: BANNER_TOP + 34 * bannerLines + 4 }, width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+          {h.warnTone === 'go' ? null : <Icon name="warning" size={30} on={now % 700 < 350} tint={h.held || h.warnTone === 'danger' ? Color4.create(1, 0.4, 0.9, 1) : Color4.create(1, 0.7, 0.3, 1)} />}
           <Label value={h.warn || (h.phone ? t('caughtJump') : t('caughtKeys'))} fontSize={h.warnTone === 'go' ? 24 : 22} color={h.held || h.warnTone === 'danger' ? Color4.create(1, 0.4, 0.9, 1) : h.warnTone === 'go' ? GOLD : Color4.create(1, 0.7, 0.3, 1)} />
         </UiEntity>
       ) : null}
       {now < h.bannerUntil ? (
-        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: BANNER_TOP }, width: '100%', height: 34 * bannerLines, justifyContent: 'center' }}>
-          <Label value={h.banner} fontSize={24} color={GOLD} uiTransform={{ height: '100%' }} />
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: BANNER_TOP }, width: '100%', height: 34 * bannerLines, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+          {h.bannerIcon ? <Icon name={h.bannerIcon} size={34} on tint={GOLD} /> : null}
+          <Label value={h.banner} fontSize={24} color={GOLD} uiTransform={{ height: '100%', margin: { left: h.bannerIcon ? 8 : 0 } }} />
         </UiEntity>
       ) : null}
       {h.glare > 0.01 && white < h.glare ? (

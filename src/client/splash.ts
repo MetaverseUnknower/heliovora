@@ -64,6 +64,7 @@ export function setupSplash() {
   // through the ring at the carrier's bay: ready
   whenReady(() => {
     hudState.banner = t('ready')
+    hudState.bannerIcon = ''
     hudState.bannerUntil = Date.now() + 3000
     go({ kind: 'continue' })
   })

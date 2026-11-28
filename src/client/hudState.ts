@@ -29,6 +29,7 @@ export const hudState = {
   cardUntil: 0,
   banner: '' as string, // a small line under the reticle (countdown, "HIT", ...)
   bannerUntil: 0,
+  bannerIcon: '' as string, // an icon beside it (assets/images/icons): 'radio' for the carrier on the radio
   glare: 0, // 0..1 white wash from looking into the light
   blindUntil: 0,
   blindMs: 1,

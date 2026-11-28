@@ -1,6 +1,6 @@
 // The carrier's hangar deck: where you arrive, read what's going on, and board. Each fighter has a PILOT and a
 // COPILOT pad; click one to board (click your own again to leave). A board over the bay counts down the launch.
-import { Billboard, BillboardMode, engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, TextShape, Transform } from '@dcl/sdk/ecs'
+import { Billboard, BillboardMode, engine, Entity, GltfContainer, LightSource, Material, MaterialTransparencyMode, MeshRenderer, TextShape, Transform } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { getPlayer } from '@dcl/sdk/players'
 import { BAY, HANGAR, HANGAR_SPOTS, SPAWN } from '../shared/formation'
@@ -20,7 +20,7 @@ const nameOf = (a: string) => (a ? getPlayer({ userId: a })?.name || a.slice(0, 
 // The controls: on desktop the controls panel (assets/images/controls.png, shown by the HUD while you're on the deck
 // without a seat); phones get a short card (i18n phoneCard) instead. The backstory isn't told here (it's in the video).
 
-type Pad = { e: Entity; glow: Entity; label: Entity; fighter: number; seat: Seat }
+type Pad = { e: Entity; glow: Entity; label: Entity; icon: Entity; iconOn: boolean | null; fighter: number; seat: Seat }
 const parked: FighterModel[] = []
 const pads: Pad[] = []
 
@@ -34,12 +34,17 @@ function pad(fighter: number, seat: Seat, x: number, z: number) {
   const glow = engine.addEntity()
   Transform.create(glow, { parent: carrierRoot(), position: Vector3.create(x, 0, z), rotation: Quaternion.fromEulerDegrees(0, 180, 0), scale: Vector3.Zero() })
   GltfContainer.create(glow, { src: `assets/models/pad_${fighter}_on.glb` })
-  // its name and state beside it, turned to whoever's looking
+  // beside it, turned to whoever's looking: its icon (the seat, the turret: the playtest icon set) over its name and state
+  const tag = engine.addEntity()
+  Transform.create(tag, { parent: carrierRoot(), position: Vector3.create(x + (seat === 'pilot' ? -1.9 : 1.9), 1.4, z) })
+  Billboard.create(tag, { billboardMode: BillboardMode.BM_Y })
+  const icon = engine.addEntity()
+  Transform.create(icon, { parent: tag, position: Vector3.create(0, 0.62, 0), scale: Vector3.create(0.85, 0.85, 1) })
+  MeshRenderer.setPlane(icon)
   const label = engine.addEntity()
-  Transform.create(label, { parent: carrierRoot(), position: Vector3.create(x + (seat === 'pilot' ? -1.9 : 1.9), 1.5, z) })
+  Transform.create(label, { parent: tag, position: Vector3.create(0, -0.12, 0) })
   TextShape.create(label, { text: '', fontSize: 2.3, textColor: Color4.create(tint.r, tint.g, tint.b, 1), outlineWidth: 0.12, outlineColor: Color3.create(0, 0, 0) })
-  Billboard.create(label, { billboardMode: BillboardMode.BM_Y })
-  pads.push({ e, glow, label, fighter, seat })
+  pads.push({ e, glow, label, icon, iconOn: null, fighter, seat })
 }
 
 export function setupHangar() {
@@ -143,6 +148,15 @@ export function setupHangar() {
       const want = lit ? Vector3.One() : Vector3.Zero()
       const g = Transform.getMutable(p.glow)
       if (!Vector3.equals(g.scale, want)) g.scale = want
+      if (p.iconOn !== lit) {
+        p.iconOn = lit
+        const tint = TINTS[p.fighter]
+        const tex = Material.Texture.Common({ src: `assets/images/icons/${p.seat}${lit ? '-on' : ''}-white.png` })
+        Material.setPbrMaterial(p.icon, {
+          texture: tex, emissiveTexture: tex, albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint,
+          emissiveIntensity: lit ? 1.6 : 0.9, transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND, castShadows: false
+        })
+      }
     }
     let text = rv ? say('boardFighter') : say('connecting')
     if (rv?.phase === 'countdown') text = say('launchIn', { n: Math.max(0, Math.ceil(COUNTDOWN_S - phaseAge())) })

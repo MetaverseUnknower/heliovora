@@ -95,6 +95,7 @@ export function setupCarrier() {
       // SHOT DOWN while it's back for you)
       if (state.mode === 'leaving') {
         hudState.banner = t('carrierJump')
+        hudState.bannerIcon = 'radio'
         hudState.bannerUntil = now + 4000
       }
     }
