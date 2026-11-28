@@ -51,6 +51,10 @@ function Radar() {
   )
 }
 
+const GOLD_HI = Color4.create(1, 0.8, 0.35, 1)
+const BTN = Color4.create(0.05, 0.1, 0.14, 0.85)
+const BTN_ON = Color4.create(0.2, 0.9, 0.85, 0.95)
+
 function Button(props: { key?: string; text: string; on?: boolean; width: number; size?: number; onClick: () => void }) {
   return (
     <UiEntity
