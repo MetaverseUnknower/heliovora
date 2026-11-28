@@ -71,12 +71,15 @@ the script runs it separately and brings it back whenever it stops.
 - **The rules are pure TypeScript** in `src/shared` (no engine imports), unit-tested with vitest: `flight.ts`,
   `boss.ts`, `run.ts`, `formation.ts`, `smooth.ts` and friends.
 - **Everything visible is made here:** the star, the fighter, the hangar and the dark are Blender scripts in
-  `tools/blender`; the sounds are synthesised with ffmpeg. Some flight code and sounds come from Galaxy Gardeners'
+  `tools/blender`; the sound effects are synthesised with ffmpeg (the music is credited below). Some flight code and sounds come from Galaxy Gardeners'
   Pod Squadron.
 
 ## Credits
 
 Made by Unknower, with Claude, for GAME OVER 2026. Part of the Galaxy Gardeners universe.
+
+Music made with [Suno](https://suno.com): "The Unknown Awaits" (the carrier), "Launch Authorization", "Starfall
+Protocol" (the fight), "Victory" and "Fallen Squadron" (defeat).
 
 ## License
 
