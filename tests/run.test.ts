@@ -304,3 +304,13 @@ describe('message trust', () => {
     expect(run.debugRolls()).toBe(1)
   })
 })
+
+describe('the sleeping star', () => {
+  it('does not burn a fighter that brushes its (invisible) corona before anyone wakes it', () => {
+    solo()
+    expect(run.bossView().dormant).toBe(true)
+    now += 500
+    run.hurt('a', 15, 'corona')
+    expect(f(0).hull).toBe(HULL)
+  })
+})

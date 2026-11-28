@@ -227,6 +227,8 @@ export function createRun(deps: RunDeps) {
       if (!Number.isFinite(amount)) return
       const f = seatOf(a)
       if (!f || !inPlay(f) || view.phase !== 'fighting') return
+      // asleep, its corona is dark and harmless: it only burns once it's awake
+      if (cause === 'corona' && boss.dormant) return
       const now = deps.now()
       let dmg = Math.max(0, amount)
       if (cause === 'flare') dmg = Math.min(dmg, FLARE_DMG)

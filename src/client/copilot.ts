@@ -29,6 +29,7 @@ export function startCopilot(id: number) {
 }
 export function stopCopilot() {
   c = null
+  hudState.warn = ''
   view.at = view.cam = view.look = null
 }
 

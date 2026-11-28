@@ -2,6 +2,7 @@
 import { engine } from '@dcl/sdk/ecs'
 import { onLeaveScene } from '@dcl/sdk/players'
 import { room } from '../messages'
+import { DEBUG } from '../config'
 import { createPublisher } from '../publish'
 import { createRun, HitTarget, RunEvent, Seat } from '../shared/run'
 import { encodeEvent, normalizeAddress } from '../shared/wire'
@@ -35,7 +36,11 @@ export function startServer() {
     const target: HitTarget = d.target === 'tendril' ? { tendril: d.tendril } : d.target === 'core' ? 'core' : 'star'
     run.hit(who(ctx.from), target, { x: d.fx, y: d.fy, z: d.fz })
   })
-  room.onMessage('hurt', (d, ctx) => ctx && run.hurt(who(ctx.from), d.amount, d.cause === 'corona' ? 'corona' : 'flare'))
+  room.onMessage('hurt', (d, ctx) => {
+    if (!ctx) return
+    if (DEBUG) log(`hurt ${d.cause} ${d.amount.toFixed(1)}`)
+    run.hurt(who(ctx.from), d.amount, d.cause === 'corona' ? 'corona' : 'flare')
+  })
   onLeaveScene((userId) => run.leave(normalizeAddress(userId)))
 
   let acc = 0

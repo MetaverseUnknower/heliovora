@@ -79,7 +79,10 @@ function contain(p: Vec3): Vec3 {
   const off = sub(p, ARENA.center)
   const d = len(off)
   const max = ARENA.radius + 6
-  const q = d > max ? add(ARENA.center, scale(off, max / d)) : p
+  // the star is solid: skim its corona, but nobody flies inside it
+  const min = ARENA.starR * 1.05
+  const out = d > 1e-6 ? scale(off, 1 / d) : { x: 0, y: 0, z: -1 }
+  const q = d > max ? add(ARENA.center, scale(out, max)) : d < min ? add(ARENA.center, scale(out, min)) : p
   // the carrier: nobody flies through its hangar or over the deck crew's heads
   const overCarrier = q.x > HANGAR.x0 - 6 && q.x < HANGAR.x1 + 6 && q.z < HANGAR.z1 + 4
   const floor = overCarrier ? HANGAR.top + 8 : ARENA.floorY - 3

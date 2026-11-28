@@ -146,3 +146,19 @@ describe('the carrier', () => {
     }
   })
 })
+
+describe('the star itself', () => {
+  it('is solid: flying straight at it stops at its surface', () => {
+    let f = newFlight({ x: C.x, y: C.y, z: C.z - ARENA.starR - 20 }, 0)
+    for (let t = 0; t < 4; t += DT) {
+      f = stepFlight(f, none, calm, DT)
+      expect(dist(f.pos, C)).toBeGreaterThanOrEqual(ARENA.starR * 1.05 - 0.01)
+    }
+  })
+  it('lets cruising beat the steady pull, but only boosting beats the inhale', () => {
+    const at = { x: C.x + ARENA.coronaR + 2, y: C.y, z: C.z }
+    expect(len(pullAt(at, false))).toBeLessThan(CRUISE)
+    expect(len(pullAt(at, true))).toBeGreaterThan(CRUISE)
+    expect(len(pullAt(at, true))).toBeLessThan(BOOST)
+  })
+})

@@ -5,3 +5,5 @@ export const PARCELS_SIDE = 32
 export const LOCAL_RUN = false
 /** Debug: board pilot 0 on arrival and launch at once. False for the submission. */
 export const DEBUG = false
+/** Debug: the pilot flies itself (circles the star, fires when facing it) so the fight can be watched. False to ship. */
+export const DEBUG_BOT = false

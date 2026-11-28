@@ -5,7 +5,8 @@ import { ARENA } from '../shared/arena'
 import { chaseCam, Cam } from '../shared/camera'
 import { newTaps, onTaps, Taps } from '../shared/doubleTap'
 import { newFire, stepFire, FireState } from '../shared/fire'
-import { boundary, Flight, forward, newFlight, pullAt, rolling, stepFlight } from '../shared/flight'
+import { boundary, Flight, forward, newFlight, pullAt, rolling, stepFlight, turnTo } from '../shared/flight'
+import { DEBUG_BOT } from '../config'
 import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
 import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
 import { fire } from './guns'
@@ -61,15 +62,42 @@ export function stopPilot() {
   if (!p) return
   placeFighter(p.model, null)
   setDrawn(p.id, null)
+  hudState.warn = ''
+  hudState.held = false
+  hudState.glare = 0
   view.at = view.cam = view.look = null
   p = null
+}
+
+/** DEBUG_BOT: attack runs — fly at the star firing, break off at 75 m, swing out to 140 m, come round again. */
+let botMode: 'in' | 'out' = 'in'
+const BREAK_OFF = 115
+function botInput(f: Flight) {
+  const off = sub(f.pos, C)
+  const d = Math.hypot(off.x, off.y, off.z)
+  if (botMode === 'in' && d < BREAK_OFF) botMode = 'out'
+  if (botMode === 'out' && d > 175) botMode = 'in'
+  const a = Math.atan2(off.z, off.x) + 0.9
+  const goal = botMode === 'in' ? C : { x: C.x + Math.cos(a) * 185, y: C.y + 10, z: C.z + Math.sin(a) * 185 }
+  const to = sub(goal, f.pos)
+  const wantYaw = (Math.atan2(to.x, to.z) * 180) / Math.PI
+  const wantPitch = (Math.atan2(to.y, Math.hypot(to.x, to.z)) * 180) / Math.PI
+  const fw = forward(f.yaw, f.pitch)
+  const toStar = norm(sub(C, f.pos))
+  const facing = fw.x * toStar.x + fw.y * toStar.y + fw.z * toStar.z > 0.97
+  return {
+    mouseDx: 0, mouseDy: 0,
+    keyX: Math.max(-1, Math.min(1, turnTo(f.yaw, wantYaw) / 25)),
+    keyUp: Math.max(-1, Math.min(1, (wantPitch - f.pitch) / 15)),
+    boost: false, brake: false, fire: false, fireHeld: facing, roll: false, leftDown: false, rightDown: false, brakeDown: false, leave: false
+  }
 }
 
 export function setupPilot() {
   engine.addSystem((dt) => {
     if (!p || dt <= 0) return
     const now = Date.now()
-    const i = readInput(hudState.phone)
+    const i = DEBUG_BOT ? botInput(p.flight) : readInput(hudState.phone)
     const b = bossView()
     const held = !!b?.grabs.includes(p.id)
 
@@ -91,8 +119,10 @@ export function setupPilot() {
       p.brakeTap = uTurn ? -1 : now
     }
 
-    const pull = pullAt(p.flight.pos, !!b?.inhale)
-    const drag = held ? scale(norm(sub(C, p.flight.pos)), 8) : { x: 0, y: 0, z: 0 }
+    const pull = held && dist(p.flight.pos, C) <= ARENA.coronaR + 10 ? { x: 0, y: 0, z: 0 } : pullAt(p.flight.pos, !!b?.inhale)
+    // a tendril drags you in, but holds you just outside the corona: it hurts, it doesn't burn you up outright
+    const draggable = dist(p.flight.pos, C) > ARENA.coronaR + 10
+    const drag = held && draggable ? scale(norm(sub(C, p.flight.pos)), 8) : { x: 0, y: 0, z: 0 }
     const before = p.flight
     p.flight = stepFlight(before, { turnX, turnY, boost: i.boost, brake: i.brake && !uTurn, roll, uTurn }, { pull, steer: held ? 0.2 : 1, drag }, dt)
     const f = p.flight
@@ -123,7 +153,7 @@ export function setupPilot() {
     }
 
     // what hurts it: the corona, and flares that reach it while it isn't rolling
-    if (dist(f.pos, C) < ARENA.coronaR && now - p.coronaAt >= 250) {
+    if (b && !b.dormant && dist(f.pos, C) < ARENA.coronaR && now - p.coronaAt >= 250) {
       p.coronaAt = now
       send({ kind: 'hurt', amount: CORONA_DPS * 0.25, cause: 'corona' })
     }
