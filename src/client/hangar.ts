@@ -78,11 +78,11 @@ export function setupHangar() {
     const rv = runView()
     const fv = fighterViews()
     const me = myAddress()
-    fv.forEach((f) => {
-      if (!f) return
-      const inHangar = f.state === 'hangar'
-      const s = HANGAR_SPOTS[f.id]
-      placeFighter(parked[f.id], inHangar ? { ...s, yaw: 0, pitch: 0, bank: 0 } : null, false)
+    // with no run from the server yet, the fighters still sit on the deck
+    HANGAR_SPOTS.forEach((s, i) => {
+      const f = fv[i]
+      const inHangar = !f || f.state === 'hangar'
+      placeFighter(parked[i], inHangar ? { ...s, yaw: 0, pitch: 0, bank: 0 } : null, false)
     })
     for (const p of pads) {
       const f = fv[p.fighter]
@@ -95,7 +95,7 @@ export function setupHangar() {
       const k = open || who === me ? 1 : 0.6
       t.scale = Vector3.create(2.4 * k, 0.1, 2.4 * k)
     }
-    let text = 'BOARD A FIGHTER'
+    let text = rv ? 'BOARD A FIGHTER' : 'CONNECTING TO THE CARRIER…'
     if (rv?.phase === 'countdown') text = `LAUNCH IN ${Math.max(0, Math.ceil(COUNTDOWN_S - phaseAge()))}`
     else if (rv?.phase === 'launching') text = 'LAUNCHING'
     else if (rv?.phase === 'fighting') text = 'SQUADRON OUT — BOARD A FREE FIGHTER TO JOIN'

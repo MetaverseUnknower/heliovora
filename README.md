@@ -40,11 +40,13 @@ Needs Node 22.
 ```bash
 npm install
 npm test                 # the game rules: flight, the boss, the run, the launch
-npx sdk-commands start --port 8002 --no-client
+npm start                # the preview on port 8002, with a multiplayer server that restarts itself
 ```
 
-Then open the preview in the Decentraland desktop explorer. The preview's multiplayer server stops on hot reload:
-restart the command after editing.
+Then open the preview in the Decentraland desktop explorer
+(`decentraland://realm=http%3A%2F%2F127.0.0.1%3A8002&position=0%2C0&local-scene=true`). `npm start` runs
+`tools/preview.sh`: the SDK's own preview server exits for good on a scene reload, which leaves the hangar empty, so
+the script runs it separately and brings it back whenever it stops.
 
 - `npm run models` rebuilds the GLBs from `tools/blender/*.py` (Blender 3.6, headless).
 - `npm run sounds` regenerates the synthesised sounds (`tools/make-sounds.sh`, ffmpeg).
