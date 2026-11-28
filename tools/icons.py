@@ -1,5 +1,5 @@
 """The icon set as vectors (playtest: "could you make svg versions of those icons and then redo the glow to make them
-higher res"). Redrawn from the user's sheets (art-src/icons.png, icons-active.png): an octagon frame, double-lined,
+higher res"). Redrawn from the user's sheets (art-src/icons-sheet.png, icons-active-sheet.png): an octagon frame, double-lined,
 round a line-art glyph, on a 100×100 grid.
 
 Writes, for each icon:
