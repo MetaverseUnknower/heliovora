@@ -11,7 +11,7 @@
 // nose end over end and keeps the momentum (flip and burn). The arena's edge pushes back; the star, the garden world
 // and the carrier's roof are solid.
 import { ARENA, PLANET } from './arena'
-import { HANGAR } from './formation'
+import { pushOutOfHull } from './carrier'
 import { BoostTank, newTank, stepTank } from './boost'
 import {
   BOOST, BOOST_THRUST, CRUISE, DODGE_IMPULSE, DRAG, EDGE_SOFT, GRAV_CAP, GRAV_GM, GRAV_INHALE_CAP, LIFT_THRUST,
@@ -49,7 +49,8 @@ export type Flight = {
 }
 /** gravity: the star's pull ×1, ×3 while it inhales, 0 when it shouldn't pull; steer scales the turn rates (0.2 while
  *  held); drag is a tow velocity (a tendril's); speedCap (held) slows it hard. */
-export type FlightEnv = { gravity: number; steer: number; drag: Vec3; speedCap?: number }
+/** `carrierGone`: the carrier has jumped away (shared/carrier.ts), so its hull isn't there to hit. */
+export type FlightEnv = { gravity: number; steer: number; drag: Vec3; speedCap?: number; carrierGone?: boolean }
 
 const RAD = Math.PI / 180
 const wrap = (deg: number) => ((deg % 360) + 360) % 360
@@ -116,7 +117,7 @@ export function boundary(pos: Vec3): { push: Vec3; warn: boolean } {
 }
 
 /** The hard wall: never more than radius + 6 from the centre, never 3 m past the ceiling or floor. */
-function contain(p: Vec3): Vec3 {
+function contain(p: Vec3, carrierGone = false): Vec3 {
   const off = sub(p, ARENA.center)
   const d = len(off)
   const max = ARENA.radius + 6
@@ -128,10 +129,9 @@ function contain(p: Vec3): Vec3 {
   const po = sub(q, PLANET.c)
   const pd = len(po)
   if (pd < PLANET.r * 1.05) q = add(PLANET.c, scale(pd > 1e-6 ? scale(po, 1 / pd) : { x: 0, y: 1, z: 0 }, PLANET.r * 1.05))
-  // the carrier: nobody flies through its hangar or over the deck crew's heads
-  const overCarrier = q.x > HANGAR.x0 - 6 && q.x < HANGAR.x1 + 6 && q.z < HANGAR.z1 + 4
-  const floor = overCarrier ? HANGAR.top + 8 : ARENA.floorY - 3
-  return { x: q.x, y: clamp(q.y, floor, ARENA.ceilY + 3), z: q.z }
+  q = { x: q.x, y: clamp(q.y, ARENA.floorY - 3, ARENA.ceilY + 3), z: q.z }
+  // the carrier: its whole hull is solid (nobody flies into its hangar, or through it)
+  return carrierGone ? q : pushOutOfHull(q)
 }
 
 const smooth = (u: number) => u * u * (3 - 2 * u)
@@ -192,7 +192,7 @@ export function stepFlight(f: Flight, i: FlightInput, env: FlightEnv, dt: number
 
   if (rollT > 1e-6) rollT = Math.max(0, rollT - dt)
   const raw = add(f.pos, scale(add(vel, env.drag), dt))
-  const pos = contain(raw)
+  const pos = contain(raw, env.carrierGone)
   // hitting something solid (the star, the wall, the roof) takes away the speed into it
   const n = sub(pos, raw)
   if (len(n) > 1e-9) {

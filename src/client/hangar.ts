@@ -12,6 +12,7 @@ import { hudState } from './hudState'
 import { t as say } from './lang'
 import { fighterViews, myAddress, mySeat, phaseAge, runView } from './me'
 import { COUNTDOWN_S } from '../shared/tuning'
+import { carrierMode, carrierRoot } from './carrier'
 import { send } from './net'
 import { FighterModel, makeFighter, placeFighter, TINTS } from './rig'
 
@@ -26,23 +27,23 @@ const pads: Pad[] = []
 function pad(fighter: number, seat: Seat, x: number, z: number) {
   const e = engine.addEntity()
   const tint = TINTS[fighter]
-  Transform.create(e, { position: Vector3.create(x, 0.06, z), scale: Vector3.create(2.4, 0.1, 2.4) })
+  Transform.create(e, { parent: carrierRoot(), position: Vector3.create(x, 0.06, z), scale: Vector3.create(2.4, 0.1, 2.4) })
   MeshRenderer.setCylinder(e)
   MeshCollider.setCylinder(e)
   Material.setPbrMaterial(e, { albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint, emissiveIntensity: 1.5 })
   const label = engine.addEntity()
-  Transform.create(label, { position: Vector3.create(x, 2.2, z) })
+  Transform.create(label, { parent: carrierRoot(), position: Vector3.create(x, 2.2, z) })
   TextShape.create(label, { text: '', fontSize: 4, textColor: Color4.create(tint.r, tint.g, tint.b, 1) })
   pads.push({ e, label, fighter, seat })
 }
 
 export function setupHangar() {
   const h = engine.addEntity()
-  Transform.create(h, { rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  Transform.create(h, { parent: carrierRoot(), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
   GltfContainer.create(h, { src: 'assets/models/hangar.glb' })
   for (const z of [18, 36]) {
     const l = engine.addEntity()
-    Transform.create(l, { position: Vector3.create((HANGAR.x0 + HANGAR.x1) / 2, HANGAR.top - 2, z) })
+    Transform.create(l, { parent: carrierRoot(), position: Vector3.create((HANGAR.x0 + HANGAR.x1) / 2, HANGAR.top - 2, z) })
     LightSource.create(l, { type: LightSource.Type.Point({}), color: Color3.create(1, 0.93, 0.82), intensity: 120000, range: 45 })
   }
   HANGAR_SPOTS.forEach((s, i) => {
@@ -50,18 +51,22 @@ export function setupHangar() {
     pad(i, 'pilot', s.x - 3.2, s.z - 9)
     pad(i, 'copilot', s.x + 3.2, s.z - 9)
   })
-  // navigation beacons on the carrier's outside, so it reads as a ship from out in the dark: red to port (west), green
-  // to starboard (east), blinking slowly; a white strobe on the bridge, a double flash every two seconds
+  // navigation beacons on the carrier's outside, so it reads as a ship from out in the dark: red and green either side
+  // of the bay and at its stern and bow, blinking slowly; a white strobe atop the command tower (carrier.py), a double
+  // flash every two seconds
   const beacon = (x: number, y: number, z: number, c: Color3, size: number) => {
     const e = engine.addEntity()
-    Transform.create(e, { position: Vector3.create(x, y, z), scale: Vector3.create(size, size, size) })
+    Transform.create(e, { parent: carrierRoot(), position: Vector3.create(x, y, z), scale: Vector3.create(size, size, size) })
     MeshRenderer.setSphere(e)
     Material.setPbrMaterial(e, { albedoColor: Color4.create(c.r, c.g, c.b, 1), emissiveColor: c, emissiveIntensity: 12 })
     return { e, size }
   }
   const port = beacon(HANGAR.x0 - 6, HANGAR.top + 4.6, HANGAR.z1 + 4, Color3.create(1, 0.15, 0.1), 1.2)
   const starboard = beacon(HANGAR.x1 + 6, HANGAR.top + 4.6, HANGAR.z1 + 4, Color3.create(0.15, 1, 0.3), 1.2)
-  const strobe = beacon((HANGAR.x0 + HANGAR.x1) / 2, HANGAR.top + 11, HANGAR.z0 + 9, Color3.create(1, 1, 1), 1.5)
+  const MIDX = (HANGAR.x0 + HANGAR.x1) / 2
+  const stern = beacon(MIDX - 246, 33.2, 50, Color3.create(1, 0.15, 0.1), 2.2) // the stern block's top corner
+  const bow = beacon(MIDX + 356, 16, 28, Color3.create(0.15, 1, 0.3), 2.2) // the prow's tip
+  const strobe = beacon(MIDX - 37, 73, 20, Color3.create(1, 1, 1), 2.5) // atop the command tower
   engine.addSystem(() => {
     const t = Date.now() / 1000
     const on = (b: { e: Entity; size: number }, lit: boolean) => {
@@ -71,13 +76,15 @@ export function setupHangar() {
     }
     on(port, t % 1.6 < 0.9)
     on(starboard, t % 1.6 < 0.9)
+    on(stern, t % 1.6 < 0.9)
+    on(bow, t % 1.6 < 0.9)
     const ph = t % 2
     on(strobe, ph < 0.08 || (ph > 0.22 && ph < 0.3))
   })
 
   // the board over the bay, facing the deck
   const board = engine.addEntity()
-  Transform.create(board, { position: Vector3.create((BAY.x0 + BAY.x1) / 2, BAY.top - 1.6, BAY.z - 1.2) })
+  Transform.create(board, { parent: carrierRoot(), position: Vector3.create((BAY.x0 + BAY.x1) / 2, BAY.top - 1.6, BAY.z - 1.2) })
   TextShape.create(board, { text: '', fontSize: 9, textColor: Color4.create(1, 0.78, 0.35, 1) })
 
   // everyone starts on the deck, wherever the explorer put them
@@ -109,7 +116,8 @@ export function setupHangar() {
     // with no run from the server yet, the fighters still sit on the deck
     HANGAR_SPOTS.forEach((s, i) => {
       const f = fv[i]
-      const inHangar = !f || f.state === 'hangar'
+      // (they ride the carrier: while it's away on your screen they're out of sight with it)
+      const inHangar = (!f || f.state === 'hangar') && carrierMode() === 'home'
       placeFighter(parked[i], inHangar ? { ...s, yaw: 0, pitch: 0, bank: 0 } : null, false)
     })
     for (const p of pads) {

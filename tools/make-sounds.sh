@@ -51,3 +51,7 @@ make fx_lowhp 1 '0.32*sin(2*PI*988*t)*lt(t,0.12)+0.32*sin(2*PI*740*t)*gt(t,0.18)
 make fx_thrust 2 '0.5*(random(0)*2-1)*(0.85+0.15*sin(2*PI*3*t))+0.25*sin(2*PI*55*t)+0.15*sin(2*PI*82*t)' 'lowpass=f=420,highpass=f=30'
 make fx_rcs 2 '0.6*(random(0)*2-1)*(0.9+0.1*sin(2*PI*5*t))' 'bandpass=f=3200:width_type=h:w=2600,volume=1.6'
 make fx_puff 0.22 '0.8*(random(0)*2-1)*exp(-18*t)' 'bandpass=f=2400:width_type=h:w=2400,volume=1.8'
+# the carrier (playtest: "that starship should be seen leaving after we deploy"): its engines swelling for six
+# seconds, then the jump's boom; and jumping back in: a boom that sucks in
+make fx_depart 6.8 '(0.45*(random(0)*2-1)*min(1,t/4)+0.5*sin(2*PI*(38+14*t)*t)*min(1,t/3))*lt(t,6)+0.95*(random(0)*2-1)*gt(t,5.95)*exp(-5*(t-5.95))' 'lowpass=f=900,highpass=f=25'
+make fx_arrive 1.4 '0.9*(random(0)*2-1)*exp(-5*t)+0.5*sin(2*PI*(160-100*t)*t)*exp(-3*t)' 'lowpass=f=1200,highpass=f=25'

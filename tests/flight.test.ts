@@ -10,6 +10,7 @@ import {
   BOOST, BOOST_THRUST, CRUISE, DODGE_IMPULSE, DRAG, GRAV_CAP, GRAV_INHALE_CAP, ROLL_RATE, ROLL_TIME, THRUST, TURN_RATE, UTURN_TIME
 } from '../src/shared/tuning'
 import { add, dist, dot, len, norm, scale, sub } from '../src/shared/vec'
+import { insideHull } from '../src/shared/carrier'
 
 const DT = 1 / 60
 const none: FlightInput = { yaw: 0, pitch: 0, roll: 0, thrust: 0, lift: 0, strafe: 0, boost: false, dodge: null, uTurn: false }
@@ -177,6 +178,19 @@ describe('the edge of the arena', () => {
     const { fwd, up } = basisOf(180, -60, 0)
     const f = fly({ ...newFlight({ x: C.x, y: 40, z: 120 }, 180, 40), fwd, up }, 6, { thrust: 1 })
     expect(f.pos.y).toBeGreaterThan(14)
+  })
+  it('the whole carrier is solid: diving at its flank far from the hangar, you never end up inside the hull', () => {
+    const { fwd, up } = basisOf(180, -30, 0)
+    fly({ ...newFlight({ x: C.x + 90, y: 60, z: 110 }, 180, 60), fwd, up }, 8, { thrust: 1, boost: true }, space, (f) =>
+      expect(insideHull(f.pos)).toBe(false)
+    )
+  })
+  it('once the carrier has jumped away, its space is empty', () => {
+    const { fwd, up } = basisOf(180, -30, 0)
+    const gone: FlightEnv = { ...space, carrierGone: true }
+    let inside = false
+    fly({ ...newFlight({ x: C.x + 90, y: 60, z: 110 }, 180, 60), fwd, up }, 8, { thrust: 1 }, gone, (f) => (inside ||= insideHull(f.pos)))
+    expect(inside).toBe(true)
   })
 })
 

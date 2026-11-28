@@ -21,6 +21,7 @@ import { sfx } from './audio'
 import { hudState } from './hudState'
 import { FrameInput, readInput } from './input'
 import { bossView, runView } from './me'
+import { carrierMode } from './carrier'
 import { send } from './net'
 import { setDrawn } from './positions'
 import { FighterModel, makeFighter, parkAvatar, placeCamera, placeFighter, setJets, TINTS, useCamera } from './rig'
@@ -139,7 +140,7 @@ export function setupPilot() {
     p.flight = stepFlight(
       before,
       { yaw, pitch, roll: held ? 0 : i.roll, thrust: i.thrust, lift: i.lift, strafe: held ? 0 : i.strafe, boost: i.boost, dodge, uTurn },
-      { gravity, steer: held ? 0.2 : 1, drag, speedCap: held ? 6 : undefined },
+      { gravity, steer: held ? 0.2 : 1, drag, speedCap: held ? 6 : undefined, carrierGone: carrierMode() === 'gone' || carrierMode() === 'leaving' },
       dt
     )
     const f = p.flight
