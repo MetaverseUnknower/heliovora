@@ -16,6 +16,7 @@ import { COUNTDOWN_S } from '../shared/tuning'
 import { send, setupNet } from './net'
 import { setupPilot } from './pilot'
 import { setupCopilot } from './copilot'
+import { setupCallouts } from './callouts'
 import { carrierMode, setupCarrier } from './carrier'
 import { setupHangar } from './hangar'
 import { setupLaunch } from './launch'
@@ -37,6 +38,7 @@ export function startClient() {
   setupCheer()
 
   setupCarrier()
+  setupCallouts()
   setupHangar()
   setupSplash()
   setupPractice()

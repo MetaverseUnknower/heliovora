@@ -1,0 +1,44 @@
+// The cockpit voice (shared/callouts.ts decides what to say; assets/sounds/vo/<lang>/<key>.mp3 says it, in your
+// language). Heard by whoever's flying: the pilot gets every call, the copilot those about the fighter and the fight.
+import { engine } from '@dcl/sdk/ecs'
+import { calloutStep, newCallouts } from '../shared/callouts'
+import { sfx } from './audio'
+import { hudState } from './hudState'
+import { bossView, fighterViews, mySeat, runView } from './me'
+
+export function setupCallouts() {
+  let s = newCallouts()
+  engine.addSystem(() => {
+    const seat = mySeat()
+    const fv = fighterViews()
+    const mine = seat ? fv[seat.fighterId] : undefined
+    const rv = runView()
+    const b = bossView()
+    const pilot = seat?.seat === 'pilot'
+    const flying = mine?.state === 'flying' && rv?.phase === 'fighting'
+    const v = hudState.voice
+    const r = calloutStep(
+      s,
+      {
+        tendrilOnMe: pilot && v.tendrilOnMe,
+        held: !!mine?.held,
+        wingmateHeld: fv.some((f) => f && f.id !== mine?.id && f.held && f.state === 'flying'),
+        tooClose: pilot && v.tooClose,
+        outOfBounds: pilot && v.outOfBounds,
+        firedOutOfRange: pilot && v.firedOutOfRange,
+        inRange: pilot && v.inRange,
+        riftOpen: !!b?.open,
+        inhale: !!b?.inhale,
+        hull: mine?.hull ?? 100,
+        starHp: b ? b.hp / b.maxHp : 1,
+        down: mine?.state === 'down',
+        flying,
+        reserve: rv?.reserve ?? 0
+      },
+      Date.now() / 1000
+    )
+    s = r.state
+    v.firedOutOfRange = false
+    if (r.say) sfx(`assets/sounds/vo/${hudState.lang}/${r.say}.mp3`, 1)
+  })
+}

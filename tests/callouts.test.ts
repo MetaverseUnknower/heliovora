@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest'
+import { CALLOUTS, CalloutIn, calloutStep, newCallouts } from '../src/shared/callouts'
+import { CALLOUT_LENGTHS } from '../src/shared/calloutLengths'
+
+const quiet: CalloutIn = {
+  tendrilOnMe: false, held: false, wingmateHeld: false, tooClose: false, outOfBounds: false, firedOutOfRange: false,
+  inRange: false, riftOpen: false, inhale: false, hull: 100, starHp: 1, down: false, flying: true, reserve: 3
+}
+
+/** Run frames of `inp` from `t` for `secs`, collecting what's said. */
+function play(frames: [number, Partial<CalloutIn>][]) {
+  let s = newCallouts()
+  const said: [number, string][] = []
+  for (const [t, p] of frames) {
+    const r = calloutStep(s, { ...quiet, ...p }, t)
+    s = r.state
+    if (r.say) said.push([t, r.say])
+  }
+  return said
+}
+
+describe('cockpit callouts (playtest: "verbal callouts ... that sound like aeronautic warning systems")', () => {
+  it('calls a danger once as it starts, not every frame it lasts', () => {
+    const said = play([[0, {}], [0.1, { held: true }], [0.2, { held: true }], [0.3, { held: true }], [5, { held: true }]])
+    expect(said).toEqual([[0.1, 'caught']])
+  })
+  it('calls it again when it comes back, once its cooldown has passed', () => {
+    const said = play([[0, { held: true }], [1, {}], [2, { held: true }], [3, {}], [20, { held: true }]])
+    expect(said.map((x) => x[1])).toEqual(['caught', 'caught'])
+    expect(said[1][0]).toBe(20)
+  })
+  it('says one thing at a time: what starts together comes in order of urgency, a moment apart', () => {
+    const frames: [number, Partial<CalloutIn>][] = [[0, {}]]
+    for (let t = 1; t < 10; t += 0.25) frames.push([t, { held: true, riftOpen: true }])
+    const said = play(frames)
+    expect(said.map((x) => x[1])).toEqual(['caught', 'riftOpen'])
+    // never over the top of the line before: it waits until that recording has finished
+    expect(said[1][0] - said[0][0]).toBeGreaterThanOrEqual(CALLOUT_LENGTHS.caught)
+  })
+  it('drops a call that is no longer true by the time it could be said', () => {
+    const said = play([[0, {}], [1, { held: true, inRange: true }], [1.2, { held: true }], [5, { held: true }]])
+    expect(said.map((x) => x[1])).toEqual(['caught'])
+  })
+  it('calls hull damage and hull critical as the hull falls past them, once each', () => {
+    const said = play([[0, { hull: 100 }], [1, { hull: 55 }], [2, { hull: 50 }], [6, { hull: 25 }], [7, { hull: 20 }]])
+    expect(said.map((x) => x[1])).toEqual(['hullDamage', 'hullCritical'])
+  })
+  it('calls the star weakening once, and the rift each time it opens', () => {
+    const said = play([[0, { starHp: 0.5 }], [1, { starHp: 0.2 }], [5, { starHp: 0.1, riftOpen: true }]])
+    expect(said.map((x) => x[1])).toEqual(['starCritical', 'riftOpen'])
+  })
+  it('calls going down, then the relaunch, and the last spare when it was the last', () => {
+    const said = play([[0, {}], [1, { down: true, flying: false }], [6, { flying: true, reserve: 0 }], [11, { flying: true, reserve: 0 }]])
+    expect(said.map((x) => x[1])).toEqual(['down', 'relaunch', 'lastSpare'])
+  })
+  it('only calls out of range when you fire from too far away, and not every shot', () => {
+    const said = play([[0, {}], [1, { firedOutOfRange: true }], [1.3, {}], [1.6, { firedOutOfRange: true }], [12, { firedOutOfRange: true }]])
+    expect(said.map((x) => x[1])).toEqual(['outOfRange', 'outOfRange'])
+  })
+  it('says nothing while you are not flying (on the deck, watching)', () => {
+    const said = play([[0, { flying: false }], [1, { flying: false, riftOpen: true, inRange: true }]])
+    expect(said).toEqual([])
+  })
+  it('has a line for each, in order of urgency', () => {
+    expect(CALLOUTS[0]).toBe('caught')
+    expect(new Set(CALLOUTS).size).toBe(CALLOUTS.length)
+  })
+})
+
+describe('the recordings', () => {
+  it('every callout is recorded in every language', async () => {
+    const fs = await import('fs')
+    const { LANGS } = await import('../src/shared/i18n')
+    for (const l of LANGS) for (const k of CALLOUTS) expect(fs.existsSync(`assets/sounds/vo/${l.code}/${k}.mp3`), `${l.code}/${k}`).toBe(true)
+    for (const k of CALLOUTS) expect(CALLOUT_LENGTHS[k]).toBeGreaterThan(0.5)
+  })
+})

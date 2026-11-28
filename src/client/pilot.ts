@@ -219,6 +219,13 @@ export function setupPilot() {
       riftOpen: !!b?.open,
       inRange: dist(f.pos, C) <= HIT_RANGE
     })
+    hudState.voice = {
+      tendrilOnMe: !!b?.windups.some((w) => w.attack === 'tendril' && w.targetId === p!.id),
+      tooClose: dist(f.pos, C) < ARENA.coronaR * 1.4,
+      outOfBounds: boundary(f.pos).warn,
+      inRange: dist(f.pos, C) <= HIT_RANGE,
+      firedOutOfRange: shot.shoot && dist(f.pos, C) > HIT_RANGE
+    }
     hudState.warn = cue.key ? t(cue.key) : ''
     hudState.warnTone = cue.tone
     const rr = rangeReadout(dist(f.pos, C))

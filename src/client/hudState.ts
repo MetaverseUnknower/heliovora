@@ -29,6 +29,8 @@ export const hudState = {
   cardUntil: 0,
   banner: '' as string, // a small line under the reticle (countdown, "HIT", ...)
   bannerUntil: 0,
+  // what the flying code sees for the cockpit callouts (callouts.ts); the rest comes from the server's view
+  voice: { tendrilOnMe: false, tooClose: false, outOfBounds: false, inRange: false, firedOutOfRange: false },
   cursorFree: false, // desktop, the cursor not locked: the mouse doesn't steer (input.ts), so the HUD says so
   bannerIcon: '' as string, // an icon beside it (assets/images/icons): 'radio' for the carrier on the radio
   glare: 0, // 0..1 white wash from looking into the light
