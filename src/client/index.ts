@@ -1,6 +1,7 @@
 import { engine } from '@dcl/sdk/ecs'
 import { DEBUG } from '../config'
 import { buildArena } from './arena'
+import { setupAudio } from './audio'
 import { setupDark } from './dark'
 import { setupGuns } from './guns'
 import { setupHud } from './hud'
@@ -24,6 +25,7 @@ export function startClient() {
   setupCopilot()
   setupHud()
   setupDark()
+  setupAudio()
 
   setupHangar()
   setupLaunch()

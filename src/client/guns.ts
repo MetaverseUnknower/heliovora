@@ -8,6 +8,7 @@ import { ARENA } from '../shared/arena'
 import { HIT_RANGE } from '../shared/tuning'
 import { add, dist, lerp, scale, Vec3 } from '../shared/vec'
 import { hudState } from './hudState'
+import { sfx, SFX } from './audio'
 import { bossView } from './me'
 import { send } from './net'
 import { starParts, tendrilLines } from './starView'
@@ -49,6 +50,7 @@ export function fire(origin: Vec3, dir: Vec3, from: Vec3, color: Color3) {
     len = Math.max(0, dist(c.c, origin) - c.r)
   }
   bolts.push({ e, from: origin, dir, t: 0, len })
+  sfx(SFX.laser, 0.35)
   if (!hit || dist(from, ARENA.center) > HIT_RANGE) return
   const at = add(origin, scale(dir, len))
   const b = bossView()
@@ -57,10 +59,15 @@ export function fire(origin: Vec3, dir: Vec3, from: Vec3, color: Color3) {
     if (b?.open) {
       spark(at, Color3.create(1, 0.9, 0.6), 2.2)
       hudState.hitFlashUntil = Date.now() + 120
-    } else spark(at, Color3.create(0.6, 0.3, 0.9), 0.8)
+      sfx('core_hit', 0.7)
+    } else {
+      spark(at, Color3.create(0.6, 0.3, 0.9), 0.8)
+      sfx('bounce', 0.4)
+    }
   } else if (hit === 'star') {
     send({ kind: 'hit', target: 'star', from })
     spark(at, Color3.create(0.5, 0.25, 0.7), 0.7)
+    sfx('bounce', 0.4)
   } else {
     send({ kind: 'hit', target: { tendril: Number(hit.slice(1)) }, from })
     spark(at, Color3.create(1, 0.6, 1), 1.4)

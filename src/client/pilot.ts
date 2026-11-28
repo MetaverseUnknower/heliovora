@@ -9,6 +9,7 @@ import { boundary, Flight, forward, newFlight, pullAt, rolling, stepFlight } fro
 import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
 import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
 import { fire } from './guns'
+import { sfx, SFX } from './audio'
 import { hudState } from './hudState'
 import { readInput } from './input'
 import { bossView, runView, serverNow } from './me'
@@ -93,7 +94,12 @@ export function setupPilot() {
     const before = p.flight
     p.flight = stepFlight(before, { turnX, turnY, boost: i.boost, brake: i.brake && !uTurn, roll, uTurn }, { pull, steer: held ? 0.2 : 1, drag }, dt)
     const f = p.flight
-    if (rolling(f) && !rolling(before)) send({ kind: 'rolled' })
+    if (rolling(f) && !rolling(before)) {
+      send({ kind: 'rolled' })
+      sfx(SFX.roll, 0.6)
+    }
+    if (i.boost && !before.tank.locked && f.speed > before.speed + 0.5 && before.speed < 27) sfx(SFX.boost, 0.5)
+    if (uTurn) sfx(SFX.brake, 0.5)
 
     // draw it; let the star know where it is; the chase camera follows, shaken by the star's roar
     const spin = rolling(f) ? (1 - f.rollT / 0.6) * 360 * f.rollDir : 0
