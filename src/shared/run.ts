@@ -6,7 +6,7 @@ import { ARENA } from './arena'
 import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, stepBoss, Target } from './boss'
 import { Pose } from './smooth'
 import {
-  CORONA_DPS, COUNTDOWN_S, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
+  CORONA_DPS, COUNTDOWN_S, QUIET_MS, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
   RELAUNCH_S, RESERVE_BASE, ROLL_COOLDOWN, ROLL_DODGE_MS
 } from './tuning'
 import { dist, scale, sub, Vec3 } from './vec'
@@ -49,12 +49,13 @@ export type RunEvent =
 export type HitTarget = 'core' | 'star' | { tendril: number }
 export type RunDeps = { now(): number; rnd(): number; send(to: string[] | 'all', ev: RunEvent): void; log(m: string): void }
 
-type Fighter = FighterView & { vel: Vec3; rollingUntil: number; coronaAt: number; rolledAt: number; struggleAt: number }
+/** heardAt: when the server last heard this pilot's position (or gave it a fresh start: launch out, relaunch). */
+type Fighter = FighterView & { vel: Vec3; rollingUntil: number; coronaAt: number; rolledAt: number; struggleAt: number; heardAt: number }
 
 export function createRun(deps: RunDeps) {
   const fresh = (id: number): Fighter => ({
     id, pilot: '', copilot: '', hull: HULL, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
-    vel: { x: 0, y: 0, z: 0 }, rollingUntil: 0, coronaAt: 0, rolledAt: -1e12, struggleAt: -1e12
+    vel: { x: 0, y: 0, z: 0 }, rollingUntil: 0, coronaAt: 0, rolledAt: -1e12, struggleAt: -1e12, heardAt: 0
   })
   let fighters: Fighter[] = []
   let boss: Boss = newBoss(1)
@@ -208,6 +209,7 @@ export function createRun(deps: RunDeps) {
       else if (prev && p.seq <= prev.seq) return
       else f.vel = { x: 0, y: 0, z: 0 }
       f.pose = p
+      f.heardAt = deps.now()
     },
 
     rolled(a: string) {
@@ -274,13 +276,14 @@ export function createRun(deps: RunDeps) {
       const ph = view.phase
       if (ph === 'countdown' && now >= view.countdownEnds) launch()
       else if (ph === 'launching' && now - view.phaseAt >= LAUNCH_S * 1000) {
-        for (const f of fighters) if (f.state === 'launching') f.state = 'flying'
+        for (const f of fighters) if (f.state === 'launching') Object.assign(f, { state: 'flying', heardAt: now })
         view = { ...view, startedAt: now }
         setPhase('fighting')
       } else if (ph === 'fighting') {
         for (const f of fighters) {
           if (f.state === 'launching' && now - f.launchAt >= (LAUNCH_S / 2) * 1000) {
             f.state = 'flying'
+            f.heardAt = now
             // a latecomer is out: the star grows to match and the carrier finds one more spare, once per person per run
             if (!joined.has(f.pilot)) {
               joined.add(f.pilot)
@@ -299,10 +302,21 @@ export function createRun(deps: RunDeps) {
           } else if (f.state === 'down' && now - f.downAt >= RELAUNCH_S * 1000) {
             if (view.reserve > 0) {
               view = { ...view, reserve: view.reserve - 1 }
-              Object.assign(f, { state: 'flying', hull: HULL })
+              Object.assign(f, { state: 'flying', hull: HULL, heardAt: now })
               deps.send('all', { kind: 'relaunch', fighterId: f.id })
             } else f.state = 'out'
           }
+        }
+        // a pilot gone quiet (closed the explorer without the server hearing they left) is taken out of their seat:
+        // a ghost would hold the fighter forever and, counted as alive, keep the run from ever being lost
+        const quiet = fighters.filter((f) => f.state === 'flying' && f.pilot && now - f.heardAt > QUIET_MS).map((f) => f.pilot)
+        for (const a of quiet) {
+          deps.log(`quiet ${a}: unseated`)
+          unseat(a)
+        }
+        if (quiet.length) {
+          afterLeaving()
+          if (view.phase !== 'fighting') return
         }
         const targets: Target[] = fighters
           .filter((f) => f.state === 'flying' && f.pose)

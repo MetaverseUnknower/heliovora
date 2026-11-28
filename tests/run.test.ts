@@ -364,7 +364,11 @@ describe('the run summary (one log line per run, for playtest tuning)', () => {
     advance(0.2)
     run.hurt('a', 999, 'flare') // capped, so take it in several
     for (let i = 0; i < 20 && f(0).state === 'flying'; i++) run.hurt('a', FLARE_DMG, 'flare')
-    advance(RELAUNCH_S * (RESERVE_BASE + 3) + 30)
+    // (still reporting its position while it waits, or it would count as gone quiet)
+    for (let w = 0; w < RELAUNCH_S * (RESERVE_BASE + 3) + 30; w++) {
+      advance(1)
+      run.pose('a', pose(500 + w))
+    }
     for (let k = 0; k < 10 && run.runView().phase === 'fighting'; k++) {
       run.pose('a', pose(1000 * (k + 2)))
       for (let i = 0; i < 20 && f(0).state === 'flying'; i++) run.hurt('a', FLARE_DMG, 'flare')
@@ -394,5 +398,34 @@ describe('gun reach (playtest: "way too far away from the star to actually hit i
     run.pose('a', pose(3, { x: C.x, y: C.y, z: C.z - 400, t: now + 1 }))
     run.hit('a', 'core', C)
     expect(run.bossView().hp).toBe(hp)
+  })
+})
+
+describe('a pilot who has gone quiet (closed the explorer without the server hearing they left)', () => {
+  it('is taken out of their seat after 30 s with no position, and a run left empty resets', () => {
+    let logs: string[] = []
+    run = createRun({ now: () => now, rnd: () => 0.99, send: (to, ev) => sent.push({ to, ev }), log: (m) => logs.push(m) })
+    solo('a')
+    for (let k = 0; k < 20; k++) {
+      advance(1)
+      run.pose('a', pose(10 + k)) // reporting: stays
+    }
+    expect(f(0).pilot).toBe('a')
+    advance(29)
+    expect(f(0).pilot).toBe('a') // 29 s quiet: still there
+    advance(2)
+    expect(f(0).pilot).toBe('') // 31 s: gone
+    expect(run.runView().phase).toBe('waiting')
+    expect(logs.some((m) => m.includes('"outcome":"abandoned"'))).toBe(true)
+  })
+  it('gives a fresh grace period after a relaunch (no position yet while it comes out of the bay)', () => {
+    solo('a')
+    for (let i = 0; i < 20 && f(0).hull > 0; i++) run.hurt('a', FLARE_DMG, 'flare')
+    advance(0.2)
+    expect(f(0).state).toBe('down')
+    advance(RELAUNCH_S + 0.2)
+    expect(f(0).state).toBe('flying')
+    advance(20)
+    expect(f(0).pilot).toBe('a')
   })
 })

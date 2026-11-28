@@ -64,6 +64,8 @@ export const END_S = 15 // long enough to watch the star burn gold again
 // playtest ("way too far away from the star to actually hit it"): was 160 m, which meant closing to ~120 m of the
 // surface in a 500 m arena. Measured from the star's centre; the guns reach GUN_RANGE from the ship.
 export const HIT_RANGE = 360
+/** a flying pilot not heard from for this long is taken to have gone (see run.ts) */
+export const QUIET_MS = 30000
 export const GUN_RANGE = 380
 export const MAX_HITS_PER_S = 8
 export const ROLL_DODGE_MS = 700 // a reported roll counts as rolling for this long
