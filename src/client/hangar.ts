@@ -17,8 +17,8 @@ const nameOf = (a: string) => (a ? getPlayer({ userId: a })?.name || a.slice(0, 
 export const ARRIVAL_CARD =
   'THE HOLLOW\n\nSomething has eaten the light of a garden world’s star. It sleeps in the dark ahead.\nWake it. Burn it out.\n\n' +
   'Click a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
-  'Mouse: point the ship   A / D: roll   W / S: thrust / reverse   Space / Shift: up / down\n' +
-  'Fire: F or click   Boost: E   Dodge: 1   Flip: 2\n' +
+  'Mouse: point the ship   W / S: thrust / reverse   A / D: strafe   Space / Shift: up / down\n' +
+  '3 / 4: roll   E: boost   F or click: fire   1: dodge   2: flip\n' +
   'You keep your momentum, and the star pulls: dive past it to slingshot.\n' +
   'Dodge when a tendril reaches for you. Fire when its rift opens.'
 

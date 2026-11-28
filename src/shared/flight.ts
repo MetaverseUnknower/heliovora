@@ -15,18 +15,19 @@ import { HANGAR } from './formation'
 import { BoostTank, newTank, stepTank } from './boost'
 import {
   BOOST, BOOST_THRUST, CRUISE, DODGE_IMPULSE, DRAG, EDGE_SOFT, GRAV_CAP, GRAV_GM, GRAV_INHALE_CAP, LIFT_THRUST,
-  REVERSE, ROLL_COOLDOWN, ROLL_RATE, ROLL_TIME, THRUST, TURN_RATE, UTURN_TIME, VMAX
+  REVERSE, STRAFE_THRUST, ROLL_COOLDOWN, ROLL_RATE, ROLL_TIME, THRUST, TURN_RATE, UTURN_TIME, VMAX
 } from './tuning'
 import { add, clamp, cross, dot, len, norm, scale, sub, Vec3 } from './vec'
 
 /** yaw / pitch / roll: -1..1 of the full rate (yaw right, nose up, roll right are positive); thrust: W = 1, S = -1;
- *  lift: Space = 1, Shift = -1. */
+ *  lift: Space = 1, Shift = -1; strafe: D = 1, A = -1. */
 export type FlightInput = {
   yaw: number
   pitch: number
   roll: number
   thrust: number
   lift: number
+  strafe: number // D = 1, A = -1
   boost: boolean
   dodge: 'left' | 'right' | null
   uTurn: boolean
@@ -181,6 +182,7 @@ export function stepFlight(f: Flight, i: FlightInput, env: FlightEnv, dt: number
   if (push > 0 && along < gov) a = add(a, scale(fwd, Math.min(push, (gov - along) / dt)))
   if (push < 0 && along > -REVERSE) a = add(a, scale(fwd, Math.max(push, (-REVERSE - along) / dt)))
   a = add(a, scale(up, clamp(i.lift, -1, 1) * LIFT_THRUST))
+  a = add(a, scale(cross(up, fwd), clamp(i.strafe, -1, 1) * STRAFE_THRUST))
   a = add(a, gravityAt(f.pos, env.gravity))
   a = add(a, boundary(f.pos).push)
   vel = scale(add(vel, scale(a, dt)), Math.exp(-DRAG * dt))

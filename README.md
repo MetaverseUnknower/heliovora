@@ -31,9 +31,10 @@ launch into the dark to burn it out.
 | | Desktop | Phone |
 |---|---|---|
 | Point the ship | mouse (pitch inverted: pull back to climb) | joystick (inverted) |
-| Roll | A / D | — |
 | Thrust / reverse | W / S | always on |
+| Strafe left / right | A / D | — |
 | Up / down thrust | Space / Shift | — |
+| Roll | 3 / 4 (Q isn't passed to scenes) | — |
 | Boost | E | E |
 | Fire | F or click | tap the right side, or F |
 | Dodge | 1, or double-tap A / D | jump |
@@ -41,7 +42,7 @@ launch into the dark to burn it out.
 | Struggle when caught | mash A / D | mash jump |
 
 Flight is six degrees of freedom with momentum: pointing isn't moving, you coast, and the engines only push you up
-to cruise (boost lifts that). The star's gravity pulls harder the closer you get: dive past it and it flings you out
+to cruise (a boost nearly triples it). Thrusters on the ship fire whichever way you push. The star's gravity pulls harder the closer you get: dive past it and it flings you out
 faster than your engines can (a slingshot); fall too deep and only a boost climbs out.
 
 ## Running it locally

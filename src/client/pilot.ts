@@ -20,12 +20,13 @@ import { FrameInput, readInput } from './input'
 import { bossView, runView } from './me'
 import { send } from './net'
 import { setDrawn } from './positions'
-import { FighterModel, makeFighter, parkAvatar, placeCamera, placeFighter, TINTS, useCamera } from './rig'
+import { FighterModel, makeFighter, parkAvatar, placeCamera, placeFighter, setJets, TINTS, useCamera } from './rig'
+import { jetLevels } from '../shared/jets'
 import { flareAt, flares, starFx } from './starView'
 import { engine } from '@dcl/sdk/ecs'
 import { view } from './dark'
 
-const DEG_PER_PX = 0.12
+const DEG_PER_PX = 0.35 // playtest: "make the mouse a lot more sensitive" (was 0.12)
 const C = ARENA.center
 
 type Pilot = {
@@ -90,7 +91,7 @@ function botInput(f: Flight): FrameInput {
     mouseDx: 0, mouseDy: 0,
     keyYaw: Math.max(-1, Math.min(1, dot(to, right) * 3)),
     keyPitch: Math.max(-1, Math.min(1, dot(to, f.up) * 3)),
-    roll: 0, thrust: 1, lift: 0, boost: false, fire: false, fireHeld: dot(f.fwd, toStar) > 0.97, dodge: false,
+    roll: 0, strafe: 0, thrust: 1, lift: 0, boost: false, fire: false, fireHeld: dot(f.fwd, toStar) > 0.97, dodge: false,
     leftDown: false, rightDown: false, uTurn: false, leave: false
   }
 }
@@ -118,14 +119,14 @@ export function setupPilot() {
     }
     const uTurn = i.uTurn
 
-    // the star's gravity (×3 while it inhales); a tendril holds you just outside the corona instead of dropping you in
-    const nearCorona = dist(p.flight.pos, C) <= ARENA.coronaR + 10
+    // the star's gravity (×3 while it inhales); a tendril holds you 30 m outside the corona instead of dropping you in
+    const nearCorona = dist(p.flight.pos, C) <= ARENA.coronaR + 30 // playtest: at +10 a release dropped you into the burn
     const gravity = held && nearCorona ? 0 : b?.inhale ? 3 : 1
     const drag = held && !nearCorona ? scale(norm(sub(C, p.flight.pos)), 8) : { x: 0, y: 0, z: 0 }
     const before = p.flight
     p.flight = stepFlight(
       before,
-      { yaw, pitch, roll: held ? 0 : i.roll, thrust: i.thrust, lift: i.lift, boost: i.boost, dodge, uTurn },
+      { yaw, pitch, roll: held ? 0 : i.roll, thrust: i.thrust, lift: i.lift, strafe: held ? 0 : i.strafe, boost: i.boost, dodge, uTurn },
       { gravity, steer: held ? 0.2 : 1, drag, speedCap: held ? 6 : undefined },
       dt
     )
@@ -147,6 +148,8 @@ export function setupPilot() {
     const spin = rolling(f) ? (1 - f.rollT / 0.6) * 360 * f.rollDir : 0
     const pose = { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank + spin }
     placeFighter(p.model, pose)
+    // the thrusters fire the way you're pushing (the boost only while it really burns)
+    setJets(p.model, jetLevels({ thrust: held ? 0 : i.thrust, strafe: held ? 0 : i.strafe, lift: held ? 0 : i.lift, roll: held ? 0 : i.roll, boost: boosting }), dt)
     setDrawn(p.id, f.pos)
     // the camera follows the ship's own frame (not the dodge's spin)
     p.cam = chaseCam(p.cam, { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank, seq: 0, t: 0 }, f.speed, dt)

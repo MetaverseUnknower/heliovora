@@ -12,7 +12,7 @@ import {
 import { add, dist, dot, len, norm, scale, sub } from '../src/shared/vec'
 
 const DT = 1 / 60
-const none: FlightInput = { yaw: 0, pitch: 0, roll: 0, thrust: 0, lift: 0, boost: false, dodge: null, uTurn: false }
+const none: FlightInput = { yaw: 0, pitch: 0, roll: 0, thrust: 0, lift: 0, strafe: 0, boost: false, dodge: null, uTurn: false }
 const space: FlightEnv = { gravity: 0, steer: 1, drag: { x: 0, y: 0, z: 0 } } // no star: pure handling
 const real: FlightEnv = { ...space, gravity: 1 }
 const C = ARENA.center
@@ -47,8 +47,14 @@ describe('handling', () => {
   })
   it('boost adds BOOST_THRUST and lifts the governor to BOOST while the tank lasts', () => {
     const f = fly(start(0), 3.5, { thrust: 1, boost: true })
-    expect(f.speed).toBeGreaterThan(CRUISE + 12)
+    expect(f.speed).toBeGreaterThan(CRUISE + 60) // a lot more boost (playtest)
     expect(f.speed).toBeLessThan(BOOST + 1)
+  })
+  it('D strafes along the ship\'s own right, A along its left (six degrees of freedom)', () => {
+    expect(fly(start(0), 1, { strafe: 1 }).vel.x).toBeGreaterThan(5) // facing north: right is east
+    expect(fly(start(0), 1, { strafe: -1 }).vel.x).toBeLessThan(-5)
+    const rolled = fly(start(0), 90 / ROLL_RATE, { roll: 1 }) // roof to the east: its right is down
+    expect(fly(rolled, 1, { strafe: 1 }).vel.y).toBeLessThan(-5)
   })
   it('Space thrusts along the ship\'s own up, Shift along its down', () => {
     expect(fly(start(0), 1, { lift: 1 }).vel.y).toBeGreaterThan(5)
@@ -104,11 +110,11 @@ describe('the star\'s gravity', () => {
     const at = (r: number) => ({ x: C.x - r, y: C.y, z: C.z })
     const g200 = gravityAt(at(200), 1)
     expect(g200.x).toBeGreaterThan(0) // toward the star
-    expect(len(gravityAt(at(100), 1))).toBeGreaterThan(len(g200) * 3.5)
+    expect(len(gravityAt(at(150), 1))).toBeGreaterThan(len(gravityAt(at(300), 1)) * 3.5)
     expect(len(gravityAt(at(45), 1))).toBeCloseTo(GRAV_CAP, 5)
     expect(len(gravityAt(at(45), 3))).toBeCloseTo(GRAV_INHALE_CAP, 5)
     expect(GRAV_INHALE_CAP).toBeLessThan(THRUST + BOOST_THRUST)
-    expect(GRAV_CAP).toBeGreaterThan(THRUST) // deep in the well, cruise alone can't climb out
+    expect(GRAV_CAP).toBeLessThan(THRUST) // cruise thrust can always climb out, if slowly
   })
   it('slingshots: a fast pass bends round the star and comes out faster than it went in', () => {
     // flying north at cruise, aimed to pass 90 m east of the star
@@ -123,16 +129,17 @@ describe('the star\'s gravity', () => {
       return { f, top, closest }
     }
     const s = pass(real)
-    expect(s.top).toBeGreaterThan(pass(space).top + 12) // it fell in, faster than its engines alone
-    expect(angle({ x: 0, y: 0, z: 1 }, s.f.vel)).toBeGreaterThan(25) // and its path bent round the star
+    expect(s.top).toBeGreaterThan(pass(space).top + 9) // it fell in, faster than its engines alone
+    expect(angle({ x: 0, y: 0, z: 1 }, s.f.vel)).toBeGreaterThan(20) // and its path bent round the star
     expect(s.closest).toBeGreaterThan(ARENA.starR) // past it, not into it
   })
-  it('deep in the well, cruise can\'t climb out, but a boost can', () => {
+  it('deep in the well, cruise climbs out slowly and a boost quickly (playtest: the corona was a trap)', () => {
     const out = (boost: boolean) => {
       const f = newFlight({ x: C.x, y: C.y, z: C.z - ARENA.coronaR - 5 }, 180, 0) // facing away from the star
       return dist(fly(f, 3, { thrust: 1, boost }, real).pos, C)
     }
-    expect(out(false)).toBeLessThan(ARENA.coronaR + 10)
+    expect(out(false)).toBeGreaterThan(ARENA.coronaR + 5) // never falls back in under thrust
+    expect(out(false)).toBeLessThan(ARENA.coronaR + 15) // but only just climbs
     expect(out(true)).toBeGreaterThan(ARENA.coronaR + 25)
   })
   it('is solid: falling into it, you stop at its surface', () => {

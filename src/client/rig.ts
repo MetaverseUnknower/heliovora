@@ -6,6 +6,7 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { movePlayerTo } from '~system/RestrictedActions'
+import { JetLevels } from '../shared/jets'
 import { Vec3 } from '../shared/vec'
 
 /** Where avatars wait while they fly: a closed box in the scene's south-west corner, below the arena floor. */
@@ -72,7 +73,45 @@ export function placeCamera(pos: Vec3, at: Vec3, up?: Vec3) {
 /** Yaw 0 faces +z; pitch up is positive; bank positive dips the right wing. */
 export const fighterRotation = (yaw: number, pitch: number, bank: number) => Quaternion.fromEulerDegrees(-pitch, yaw, -bank)
 
-export type FighterModel = { root: Entity; headlight: Entity; turret: Entity; glow: Entity }
+export type FighterModel = { root: Entity; headlight: Entity; turret: Entity; glow: Entity; jets: Jet[] }
+type Jet = { group: keyof JetLevels; flame: Entity; len: number; width: number; on: number }
+
+// the visible thrusters: [group, nozzle (ship space: x right, y up, z forward), flame direction, full length, width]
+const NOZZLES: [keyof JetLevels, Vec3, Vec3, number, number][] = [
+  ['main', { x: -1.75, y: 0, z: -4.15 }, { x: 0, y: 0, z: -1 }, 4, 0.75],
+  ['main', { x: 1.75, y: 0, z: -4.15 }, { x: 0, y: 0, z: -1 }, 4, 0.75],
+  ['main', { x: 0, y: 0, z: -3.8 }, { x: 0, y: 0, z: -1 }, 3.4, 0.85],
+  ['retro', { x: -1.75, y: 0, z: 0.7 }, { x: 0, y: 0, z: 1 }, 2, 0.35],
+  ['retro', { x: 1.75, y: 0, z: 0.7 }, { x: 0, y: 0, z: 1 }, 2, 0.35],
+  ['port', { x: -2.4, y: 0, z: 0.4 }, { x: -1, y: 0, z: 0 }, 1.6, 0.3],
+  ['port', { x: -2.4, y: 0, z: -3.5 }, { x: -1, y: 0, z: 0 }, 1.6, 0.3],
+  ['starboard', { x: 2.4, y: 0, z: 0.4 }, { x: 1, y: 0, z: 0 }, 1.6, 0.3],
+  ['starboard', { x: 2.4, y: 0, z: -3.5 }, { x: 1, y: 0, z: 0 }, 1.6, 0.3],
+  ['belly', { x: -1.75, y: -0.6, z: -1.5 }, { x: 0, y: -1, z: 0 }, 1.6, 0.35],
+  ['belly', { x: 1.75, y: -0.6, z: -1.5 }, { x: 0, y: -1, z: 0 }, 1.6, 0.35],
+  ['belly', { x: 0, y: -1.05, z: 0.2 }, { x: 0, y: -1, z: 0 }, 1.6, 0.35],
+  ['roof', { x: -1.75, y: 0.6, z: 0.5 }, { x: 0, y: 1, z: 0 }, 1.6, 0.3],
+  ['roof', { x: 1.75, y: 0.6, z: 0.5 }, { x: 0, y: 1, z: 0 }, 1.6, 0.3],
+  ['rollRight', { x: 2.4, y: 0.3, z: -1.5 }, { x: 0, y: 1, z: 0 }, 1.4, 0.28],
+  ['rollRight', { x: -2.4, y: -0.3, z: -1.5 }, { x: 0, y: -1, z: 0 }, 1.4, 0.28],
+  ['rollLeft', { x: -2.4, y: 0.3, z: -1.5 }, { x: 0, y: 1, z: 0 }, 1.4, 0.28],
+  ['rollLeft', { x: 2.4, y: -0.3, z: -1.5 }, { x: 0, y: -1, z: 0 }, 1.4, 0.28]
+]
+
+/** Fire the visible thrusters (jetLevels): each flame's length follows its level, eased so it flickers on and off. */
+export function setJets(m: FighterModel, levels: JetLevels, dt: number) {
+  const t = Date.now() / 1000
+  for (const j of m.jets) {
+    const want = levels[j.group]
+    j.on += (want - j.on) * Math.min(1, dt * 18)
+    const flick = 1 + 0.12 * Math.sin(t * 47 + j.len * 13)
+    const l = j.on > 0.02 ? j.len * j.on * flick : 0
+    const w = l > 0 ? j.width * (0.7 + 0.3 * Math.min(1, j.on)) : 0
+    const tr = Transform.getMutable(j.flame)
+    tr.scale = Vector3.create(w, l, w)
+    tr.position = Vector3.create(0, l / 2, 0)
+  }
+}
 /** The fighter is ~8.3 m long, nose +z (tools/blender/fighter.py); its turret sits behind the canopy. */
 export const TURRET_AT = { x: 0, y: 0.7, z: -1.2 } // on the hull's top (fighter.py TURRET_AT)
 export function makeFighter(tint: Color3): FighterModel {
@@ -98,7 +137,17 @@ export function makeFighter(tint: Color3): FighterModel {
     MeshRenderer.setSphere(e)
     Material.setPbrMaterial(e, { albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint, emissiveIntensity: 8 })
   }
-  return { root, headlight, turret, glow }
+  const jets: Jet[] = NOZZLES.map(([group, at, dir, len, width]) => {
+    const nozzle = engine.addEntity()
+    Transform.create(nozzle, { parent: root, position: V(at), rotation: Quaternion.fromToRotation(Vector3.Up(), V(dir)) })
+    const flame = engine.addEntity()
+    Transform.create(flame, { parent: nozzle, scale: Vector3.Zero() })
+    MeshRenderer.setCylinder(flame, 0.5, 0.05) // wide at the nozzle, a point at its tip
+    const hot = group === 'main' ? Color3.create(0.45, 0.95, 1) : Color3.create(0.85, 0.95, 1)
+    Material.setPbrMaterial(flame, { albedoColor: Color4.create(hot.r, hot.g, hot.b, 1), emissiveColor: hot, emissiveIntensity: group === 'main' ? 9 : 6, castShadows: false })
+    return { group, flame, len, width, on: 0 }
+  })
+  return { root, headlight, turret, glow, jets }
 }
 export function placeFighter(m: FighterModel, p: { x: number; y: number; z: number; yaw: number; pitch: number; bank: number } | null, lights = true) {
   const t = Transform.getMutable(m.root)

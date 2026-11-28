@@ -1,7 +1,8 @@
-// One frame of input. Desktop (playtest, Nov 28): the mouse points the ship, A / D roll it, W / S thrust forward and
-// back, Space / Shift thrust up and down, E boosts, F or click fires, 1 (or double-tap A / D) dodges, 2 flips it round.
-// Shift arrives as IA_MODIFIER (IA_WALK is Ctrl). The copilot's turret reads the same frame: the mouse or A / D and
-// W / S aim it.
+// One frame of input. Desktop (playtest, Nov 28): six degrees of freedom. The mouse points the ship, W / S thrust
+// forward and back, A / D strafe left and right, Space / Shift thrust up and down, 3 / 4 roll it (Q isn't passed to
+// scenes: the explorer keeps it for pointing), E boosts, F or click fires, 1 (or double-tap A / D) dodges, 2 flips it
+// round. Shift arrives as IA_MODIFIER (IA_WALK is Ctrl). The copilot's turret reads the same frame: the mouse or
+// A / D and W / S aim it.
 import { engine, inputSystem, InputAction, PointerEventType, PrimaryPointerInfo, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { onRightHalf } from '../shared/touch'
 
@@ -10,7 +11,8 @@ export type FrameInput = {
   mouseDy: number
   keyYaw: number // a stick or keys standing in for the mouse (phone joystick), -1..1
   keyPitch: number // 1 = nose up
-  roll: number // D = 1, A = -1
+  roll: number // 4 = 1 (right), 3 = -1
+  strafe: number // D = 1, A = -1
   thrust: number // W = 1, S = -1
   lift: number // Space = 1, Shift = -1
   boost: boolean
@@ -40,6 +42,7 @@ export function readInput(phone = false): FrameInput {
       keyYaw: axis(InputAction.IA_RIGHT, InputAction.IA_LEFT),
       keyPitch: -axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD), // inverted
       roll: 0,
+      strafe: 0,
       thrust: 1,
       lift: 0,
       boost: held(InputAction.IA_PRIMARY),
@@ -56,7 +59,8 @@ export function readInput(phone = false): FrameInput {
     mouseDy: info?.screenDelta?.y ?? 0,
     keyYaw: 0,
     keyPitch: 0,
-    roll: axis(InputAction.IA_RIGHT, InputAction.IA_LEFT),
+    roll: axis(InputAction.IA_ACTION_6, InputAction.IA_ACTION_5),
+    strafe: axis(InputAction.IA_RIGHT, InputAction.IA_LEFT),
     thrust: axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD),
     lift: axis(InputAction.IA_JUMP, InputAction.IA_MODIFIER),
     boost: held(InputAction.IA_PRIMARY),
@@ -66,6 +70,6 @@ export function readInput(phone = false): FrameInput {
     leftDown: down(InputAction.IA_LEFT),
     rightDown: down(InputAction.IA_RIGHT),
     uTurn: down(InputAction.IA_ACTION_4),
-    leave: down(InputAction.IA_ACTION_6)
+    leave: false
   }
 }

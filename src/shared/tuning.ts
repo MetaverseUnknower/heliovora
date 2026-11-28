@@ -3,18 +3,19 @@
 
 // ---- flight: six degrees of freedom, momentum, and the star's gravity (playtest, Nov 28: slingshot round the star)
 export const CRUISE = 35 // m/s: the engines' governor (they add no speed along the nose past it)
-export const BOOST = 60 // the governor while boosting
-export const VMAX = 85 // nothing goes faster, slingshot included
+export const BOOST = 110 // the governor while boosting (playtest: "a lot more boost"; was 60)
+export const VMAX = 125 // nothing goes faster, slingshot included
 export const THRUST = 12 // m/s² forward (W) and back (S)
-export const BOOST_THRUST = 12 // m/s² more forward while boosting
+export const BOOST_THRUST = 40 // m/s² more forward while boosting (was 12)
 export const LIFT_THRUST = 10 // m/s² up (Space) and down (Shift), along the ship's own up
+export const STRAFE_THRUST = 10 // m/s² left (A) and right (D), along the ship's own right
 export const REVERSE = 20 // m/s: reverse thrust's governor
 export const DRAG = 0.15 // per second: light, so momentum carries (~300 m from cruise) and a slingshot keeps its speed
-export const TURN_RATE = 85 // deg/s yaw and pitch at full stick
-export const ROLL_RATE = 120 // deg/s roll (A / D)
-export const BOOST_TANK = 4
+export const TURN_RATE = 220 // deg/s yaw and pitch at full stick (playtest: "a lot more sensitive"; was 85)
+export const ROLL_RATE = 150 // deg/s roll (3 / 4)
+export const BOOST_TANK = 5
 export const BOOST_DELAY = 0.75
-export const BOOST_REFILL_S = 8
+export const BOOST_REFILL_S = 6
 export const BOOST_UNLOCK = 0.25
 export const ROLL_TIME = 0.6 // the dodge roll (1)
 export const ROLL_COOLDOWN = 3
@@ -23,8 +24,10 @@ export const UTURN_TIME = 1.2 // the flip (2)
 export const FIRE_INTERVAL = 0.15
 // ---- the arena edge and the star's gravity
 export const EDGE_SOFT = 15 // metres inside the edge where the push back starts
-export const GRAV_GM = 120000 // g = GRAV_GM / r²: 12 m/s² at 100 m, 3 at 200 m
-export const GRAV_CAP = 16 // m/s²: above THRUST, so deep in the well only a boost climbs out
+export const GRAV_GM = 200000 // g = GRAV_GM / r²: 5 m/s² at 200 m, 2.2 at 300 (capped at GRAV_CAP from ~135 m in)
+// playtest (lost, 311 hull to the corona): was 16, above THRUST, so anyone a tendril left near the corona with an empty
+// boost tank fell in and burned. Now just under THRUST: cruise always climbs out, if slowly; a boost quickly.
+export const GRAV_CAP = 11
 export const GRAV_INHALE_CAP = 22 // while it inhales (×3): still under THRUST + BOOST_THRUST, so a boost escapes
 // ---- the boss
 // playtest (Nov 28, "not realistically defeatable within 5 minutes"): was 320 and 3000 ms. The sim's person-like pilot
@@ -60,7 +63,7 @@ export const LAUNCH_S = 8
 export const RELAUNCH_S = 5
 export const HULL = 100
 export const HELD_DPS = 4 // playtest: was 6
-export const CORONA_DPS = 30
+export const CORONA_DPS = 15 // playtest (lost, 311 hull to the corona): was 30
 export const FLARE_DMG = 10
 export const RESERVE_BASE = 3
 export const END_S = 15 // long enough to watch the star burn gold again
