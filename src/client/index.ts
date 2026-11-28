@@ -16,7 +16,7 @@ import { COUNTDOWN_S } from '../shared/tuning'
 import { send, setupNet } from './net'
 import { setupPilot } from './pilot'
 import { setupCopilot } from './copilot'
-import { setupCarrier } from './carrier'
+import { carrierMode, setupCarrier } from './carrier'
 import { setupHangar } from './hangar'
 import { setupLaunch } from './launch'
 import { setupFleet } from './fleet'
@@ -57,7 +57,7 @@ export function startClient() {
     const me = seat ? fighterViews()[seat.fighterId] : undefined
     if (me) hudState.hull = me.hull
     if (me?.state === 'down') {
-      hudState.banner = t('shotDown')
+      hudState.banner = carrierMode() === 'gone' ? t('shotDown') : `${t('shotDown')}\n${t('carrierBack')}`
       hudState.bannerUntil = now + 300
     } else if (me?.state === 'out') {
       hudState.banner = t('outOfSpares')
