@@ -3,7 +3,8 @@
 import { engine, Entity, GltfContainer, InputAction, LightSource, Material, MeshCollider, MeshRenderer, pointerEventsSystem, TextShape, Transform } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { getPlayer } from '@dcl/sdk/players'
-import { BAY, HANGAR, HANGAR_SPOTS } from '../shared/formation'
+import { BAY, HANGAR, HANGAR_SPOTS, SPAWN } from '../shared/formation'
+import { movePlayerTo } from '~system/RestrictedActions'
 import { Seat } from '../shared/run'
 import { hudState } from './hudState'
 import { fighterViews, myAddress, mySeat, runView, serverNow } from './me'
@@ -57,6 +58,8 @@ export function setupHangar() {
   Transform.create(board, { position: Vector3.create((BAY.x0 + BAY.x1) / 2, BAY.top - 1.6, BAY.z - 1.2), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
   TextShape.create(board, { text: '', fontSize: 9, textColor: Color4.create(1, 0.78, 0.35, 1) })
 
+  // everyone starts on the deck, wherever the explorer put them
+  movePlayerTo({ newRelativePosition: Vector3.create(SPAWN.x, SPAWN.y, SPAWN.z), cameraTarget: Vector3.create(SPAWN.x, 2, BAY.z) }).catch(() => {})
   hudState.card = ARRIVAL_CARD
   hudState.cardUntil = Date.now() + 16000
   hudState.mode = 'hangar'
