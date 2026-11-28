@@ -116,7 +116,7 @@ function Splash() {
   }
   // practice: your keyboard along the bottom, lighting up as you press
   const kb = keyboardFor(h.lang)
-  const kw = Math.min(cw * 0.56, 980)
+  const kw = Math.min(cw * 0.42, 760) // small enough that your ship (just above it) stays in view
   const k = kw / 1774
   return (
     <UiEntity uiTransform={full}>
@@ -151,11 +151,12 @@ function Splash() {
           })}
         </UiEntity>
       ) : null}
-      <UiEntity uiTransform={{ positionType: 'absolute', position: { right: 24, top: 24 }, flexDirection: 'column', alignItems: 'flex-end' }}>
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { right: 24, top: 150 }, flexDirection: 'column', alignItems: 'flex-end' }}>
         <Button text={t('toCarrier')} width={260} size={18} on onClick={splashContinue} />
         {hasBriefing(h.lang) ? <Button text={t('briefing')} width={260} size={16} onClick={splashBriefing} /> : null}
       </UiEntity>
-      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 24, top: 24 }, flexDirection: 'row', flexWrap: 'wrap', width: 300 }}>
+      {/* below the explorer's own panels (location top-left, tools top-right) */}
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 70, top: 150 }, flexDirection: 'row', flexWrap: 'wrap', width: 300 }}>
         {LANGS.map((l) => (
           <Button key={l.code} text={l.label} width={l.label.length > 2 ? 60 : 40} size={12} on={h.lang === l.code} onClick={() => splashLang(l.code)} />
         ))}
