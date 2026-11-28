@@ -74,6 +74,7 @@ export function stopPractice() {
   view.at = view.cam = view.look = null
   p = null
   practice.lit = []
+  hudState.jets = null
   practice.doing = ''
 }
 
@@ -118,7 +119,9 @@ export function setupPractice() {
     // draw it, its thrusters, and the camera
     const spin = rolling(f) ? (1 - f.rollT / 0.6) * 360 * f.rollDir : 0
     placeFighter(p.model, { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank + spin })
-    setJets(p.model, jetLevels({ thrust: i.thrust, strafe: i.strafe, lift: i.lift, roll: i.roll, boost: boosting }), dt)
+    const jets = jetLevels({ thrust: i.thrust, strafe: i.strafe, lift: i.lift, roll: i.roll, boost: boosting })
+    setJets(p.model, jets, dt)
+    hudState.jets = jets
     p.cam = chaseCam(p.cam, { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank, seq: 0, t: 0 }, f.speed, dt)
     placeCamera(p.cam.pos, p.cam.look, p.cam.up)
     // the radar (dark.ts) works off this: the carrier is its gold dot

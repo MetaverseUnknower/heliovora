@@ -1,3 +1,4 @@
+import { JetLevels } from '../shared/jets'
 import { Lang } from '../shared/i18n'
 // What the HUD shows, written by the pilot, copilot, hangar and launch code each frame.
 export const hudState = {
@@ -5,7 +6,8 @@ export const hudState = {
   mode: 'none' as 'none' | 'pilot' | 'copilot' | 'hangar' | 'watch' | 'splash',
   video: false, // a briefing video is playing (the music steps aside)
   hull: 100,
-  burn: 0, // 0..1: how deep in the corona's glow you are (the burn sound)
+  burn: 0,
+  jets: null as JetLevels | null, // the thrusters firing on my ship (their sounds); null when not flying // 0..1: how deep in the corona's glow you are (the burn sound)
   boost: 1,
   rollReady: 1,
   reserve: 0,

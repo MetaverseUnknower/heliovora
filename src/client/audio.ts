@@ -51,6 +51,10 @@ export function setupAudio() {
   let playing: Track | null = null
   let ended: { kind: 'won' | 'lost'; at: number } | null = null
   const burn = bed(S('fx_burn'))
+  // thrusters: the main engines' rumble and the manoeuvring jets' hiss, following what's firing; a puff as one kicks in
+  const thrustBed = bed(S('fx_thrust'))
+  const rcsBed = bed(S('fx_rcs'))
+  let wasFiring = new Set<string>()
   const alarm = bed(S('fx_lowhp'))
   let lastHull = 100
   let won = false
@@ -138,6 +142,18 @@ export function setupAudio() {
       a.volume = Math.max(0, Math.min(MUSIC[t].volume, (a.volume ?? 0) + Math.sign(want - (a.volume ?? 0)) * Math.min(Math.abs(want - (a.volume ?? 0)), dt * rate)))
       if (t !== playing && a.playing && (a.volume ?? 0) <= 0.001) a.playing = false
     }
+    const j = hudState.jets
+    const rcs = j ? Math.min(1, (j.port + j.starboard + j.belly + j.roof + j.rollRight + j.rollLeft) / 2) : 0
+    const main = j ? Math.min(1, j.main + j.retro) : 0
+    const quick = (e: Entity, want: number) => {
+      const a = AudioSource.getMutable(e)
+      a.volume = (a.volume ?? 0) + (want - (a.volume ?? 0)) * Math.min(1, dt * 10)
+    }
+    quick(thrustBed, 0.45 * main)
+    quick(rcsBed, 0.35 * rcs)
+    const firing = new Set(j ? Object.entries(j).filter(([, v]) => v > 0).map(([k]) => k) : [])
+    for (const g of firing) if (!wasFiring.has(g) && g !== 'main') sfx('fx_puff', 0.5)
+    wasFiring = firing
     fade(wind, awake || won || onDeck ? 0 : 0.55)
     // the star's drone sits under the battle music
     fade(drone, awake ? 0.25 + 0.2 * (1 - b!.hp / b!.maxHp) : 0)

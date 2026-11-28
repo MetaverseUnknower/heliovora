@@ -71,6 +71,7 @@ export function stopPilot() {
   setDrawn(p.id, null)
   hudState.warn = ''
   hudState.burn = 0
+  hudState.jets = null
   hudState.held = false
   hudState.glare = 0
   view.at = view.cam = view.look = null
@@ -160,6 +161,7 @@ export function setupPilot() {
     // the thrusters fire the way you're pushing (the boost only while it really burns)
     const jets = jetLevels({ thrust: held ? 0 : i.thrust, strafe: held ? 0 : i.strafe, lift: held ? 0 : i.lift, roll: held ? 0 : i.roll, boost: boosting })
     setJets(p.model, jets, dt)
+    hudState.jets = jets
     p.jets = packJets(jets)
     setDrawn(p.id, f.pos)
     // the camera follows the ship's own frame (not the dodge's spin)

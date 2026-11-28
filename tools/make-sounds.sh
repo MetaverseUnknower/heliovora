@@ -46,3 +46,8 @@ make fx_hurt 0.45 '0.6*sin(2*PI*140*t)*exp(-9*t)+0.35*sin(2*PI*377*t)*exp(-12*t)
 make fx_burn 3 '0.5*(random(0)*2-1)*(0.5+0.5*gt(random(1),0.93))*(0.7+0.3*sin(2*PI*7*t))' 'highpass=f=900,lowpass=f=6000'
 # low hull: critical systems: a loop of a two-tone alarm beep
 make fx_lowhp 1 '0.32*sin(2*PI*988*t)*lt(t,0.12)+0.32*sin(2*PI*740*t)*gt(t,0.18)*lt(t,0.3)'
+# thrusters (playtest: "SFX for normal boosters firing in any direction"): loops for the main engines and the
+# manoeuvring jets (their volume follows the thrust), and a puff when a jet kicks in
+make fx_thrust 2 '0.5*(random(0)*2-1)*(0.85+0.15*sin(2*PI*3*t))+0.25*sin(2*PI*55*t)+0.15*sin(2*PI*82*t)' 'lowpass=f=420,highpass=f=30'
+make fx_rcs 2 '0.6*(random(0)*2-1)*(0.9+0.1*sin(2*PI*5*t))' 'bandpass=f=3200:width_type=h:w=2600,volume=1.6'
+make fx_puff 0.22 '0.8*(random(0)*2-1)*exp(-18*t)' 'bandpass=f=2400:width_type=h:w=2400,volume=1.8'
