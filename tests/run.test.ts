@@ -125,7 +125,7 @@ describe('hull', () => {
     const reserve = run.runView().reserve
     run.hurt('a', 999, 'flare')
     expect(f(0).hull).toBe(HULL - FLARE_DMG)
-    for (let i = 0; i < 6; i++) run.hurt('a', FLARE_DMG, 'flare')
+    for (let i = 1; i < Math.ceil(HULL / FLARE_DMG); i++) run.hurt('a', FLARE_DMG, 'flare')
     expect(f(0).hull).toBe(0)
     advance(0.1)
     expect(f(0).state).toBe('down')
@@ -153,7 +153,7 @@ describe('hull', () => {
     solo()
     const n = run.runView().reserve
     for (let i = 0; i <= n; i++) {
-      for (let k = 0; k < 6; k++) run.hurt('a', FLARE_DMG, 'flare')
+      for (let k = 0; k < Math.ceil(HULL / FLARE_DMG); k++) run.hurt('a', FLARE_DMG, 'flare')
       advance(RELAUNCH_S + 0.2)
       run.pose('a', pose(1000 * (i + 2)))
     }
