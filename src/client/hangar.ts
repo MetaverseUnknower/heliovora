@@ -1,6 +1,6 @@
 // The carrier's hangar deck: where you arrive, read what's going on, and board. Each fighter has a PILOT and a
 // COPILOT pad; click one to board (click your own again to leave). A board over the bay counts down the launch.
-import { engine, Entity, GltfContainer, LightSource, Material, MaterialTransparencyMode, MeshRenderer, TextShape, Transform } from '@dcl/sdk/ecs'
+import { Billboard, BillboardMode, engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, TextShape, Transform } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { getPlayer } from '@dcl/sdk/players'
 import { BAY, HANGAR, HANGAR_SPOTS, SPAWN } from '../shared/formation'
@@ -24,32 +24,21 @@ type Pad = { e: Entity; glow: Entity; label: Entity; fighter: number; seat: Seat
 const parked: FighterModel[] = []
 const pads: Pad[] = []
 
-// a pad is a circle painted on the deck in its fighter's colour (nothing to step up on); stand in it and a ring of
-// light rises round you, see-through and glowing (playtest: "actual circles on the floor ... with a light up ring")
+// a pad is a low metal disc with a segmented ring glowing in its fighter's colour (tools/blender/pads.py, after the
+// playtest mockups); stand on it and the ring blazes, the inner circles light up and a hologram band rises round you
 function pad(fighter: number, seat: Seat, x: number, z: number) {
   const tint = TINTS[fighter]
   const e = engine.addEntity()
-  Transform.create(e, { parent: carrierRoot(), position: Vector3.create(x, 0.012, z), scale: Vector3.create(2.6, 0.01, 2.6) })
-  MeshRenderer.setCylinder(e)
-  Material.setPbrMaterial(e, { albedoColor: Color4.create(tint.r, tint.g, tint.b, 1), emissiveColor: tint, emissiveIntensity: 1.4, castShadows: false })
-  const inner = engine.addEntity()
-  Transform.create(inner, { parent: carrierRoot(), position: Vector3.create(x, 0.02, z), scale: Vector3.create(2.25, 0.01, 2.25) })
-  MeshRenderer.setCylinder(inner)
-  Material.setPbrMaterial(inner, {
-    albedoColor: Color4.create(0.13 + tint.r * 0.12, 0.15 + tint.g * 0.12, 0.18 + tint.b * 0.12, 1),
-    emissiveColor: tint, emissiveIntensity: 0.12, castShadows: false
-  })
+  Transform.create(e, { parent: carrierRoot(), position: Vector3.create(x, 0, z), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  GltfContainer.create(e, { src: `assets/models/pad_${fighter}.glb` })
   const glow = engine.addEntity()
-  Transform.create(glow, { parent: carrierRoot(), position: Vector3.create(x, 1.1, z), scale: Vector3.Zero() })
-  MeshRenderer.setCylinder(glow, 0.5, 0.5)
-  // its glow isn't dimmed by its transparency (hangar.py FIELD), so it's kept faint
-  Material.setPbrMaterial(glow, {
-    albedoColor: Color4.create(tint.r, tint.g, tint.b, 0.16), emissiveColor: tint, emissiveIntensity: 0.55,
-    transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND, castShadows: false
-  })
+  Transform.create(glow, { parent: carrierRoot(), position: Vector3.create(x, 0, z), rotation: Quaternion.fromEulerDegrees(0, 180, 0), scale: Vector3.Zero() })
+  GltfContainer.create(glow, { src: `assets/models/pad_${fighter}_on.glb` })
+  // its name and state beside it, turned to whoever's looking
   const label = engine.addEntity()
-  Transform.create(label, { parent: carrierRoot(), position: Vector3.create(x, 2.8, z) })
-  TextShape.create(label, { text: '', fontSize: 4, textColor: Color4.create(tint.r, tint.g, tint.b, 1) })
+  Transform.create(label, { parent: carrierRoot(), position: Vector3.create(x + (seat === 'pilot' ? -2.1 : 2.1), 1.7, z) })
+  TextShape.create(label, { text: '', fontSize: 3, textColor: Color4.create(tint.r, tint.g, tint.b, 1), outlineWidth: 0.12, outlineColor: Color3.create(0, 0, 0) })
+  Billboard.create(label, { billboardMode: BillboardMode.BM_Y })
   pads.push({ e, glow, label, fighter, seat })
 }
 
@@ -151,8 +140,7 @@ export function setupHangar() {
       if (TextShape.get(p.label).text !== text) TextShape.getMutable(p.label).text = text
       // the ring of light: round you when you stand in it, round anyone who holds its seat
       const lit = here === pads.indexOf(p) || !!who
-      const pulse = 1 + 0.04 * Math.sin(now * 3 + p.fighter)
-      const want = lit ? Vector3.create(2.5 * pulse, 2.2, 2.5 * pulse) : Vector3.Zero()
+      const want = lit ? Vector3.One() : Vector3.Zero()
       const g = Transform.getMutable(p.glow)
       if (!Vector3.equals(g.scale, want)) g.scale = want
     }
