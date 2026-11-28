@@ -41,6 +41,9 @@ launch into the dark to burn it out.
 | Flip (U-turn, keeps your momentum) | 2 | 2 |
 | Struggle when caught | mash A / D | mash jump |
 
+**Nine languages:** English, Spanish, Portuguese, French, German, Russian, Chinese, Japanese and Korean, picked on
+the carrier's deck.
+
 **Best on desktop.** Phones fly a simpler ship (no strafe, roll or up/down thrust; the engines run at cruise), with
 the on-screen buttons switched to the fighter's while you fly and a gentle aim assist onto the open rift.
 

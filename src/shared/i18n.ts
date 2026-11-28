@@ -1,6 +1,6 @@
 // Every word the game shows, in eight languages (playtest: "a language selector that allows you to choose between the 8
-// most popular languages on Decentraland"). The explorer's own translation covers en es fr de ru pt it zh ja ko; these
-// are the eight with the most Decentraland players. Game terms stay consistent within a language (the pads' PILOT /
+// most popular languages on Decentraland"; then "let's add german too"). The explorer's own translation covers en es fr de
+// ru pt it zh ja ko; these are the nine with the most Decentraland players. Game terms stay consistent within a language (the pads' PILOT /
 // COPILOT match the cards). {name} placeholders are filled by tr().
 
 export const LANGS = [
@@ -8,6 +8,7 @@ export const LANGS = [
   { code: 'es', label: 'ES' },
   { code: 'pt', label: 'PT' },
   { code: 'fr', label: 'FR' },
+  { code: 'de', label: 'DE' },
   { code: 'ru', label: 'RU' },
   { code: 'zh', label: '中文' },
   { code: 'ja', label: '日本語' },
@@ -182,6 +183,47 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
       'Diriger : joystick (inversé : tire en arrière pour monter)\n' +
       'Tirer : gros bouton   Boost : E   Esquive : saut   Volte-face : 2\n' +
       'Esquive quand un tentacule t’attrape. Tire quand sa faille s’ouvre.'
+  },
+  de: {
+    language: 'SPRACHE',
+    hull: 'RUMPF {n}',
+    boost: 'BOOST',
+    dodgeReady: 'AUSWEICHEN BEREIT',
+    dodge: 'AUSWEICHEN',
+    spares: 'RESERVE',
+    theHollow: 'DIE LEERE',
+    caughtKeys: 'GEPACKT! HÄMMERE A / D, UM DICH ZU BEFREIEN',
+    caughtJump: 'GEPACKT! HÄMMERE SPRINGEN, UM DICH ZU BEFREIEN',
+    tendrilKeys: 'TENTAKEL! AUSWEICHEN (1)',
+    tendrilJump: 'TENTAKEL! AUSWEICHEN (SPRINGEN)',
+    tooClose: 'ZU NAH AM STERN',
+    returnFight: 'ZURÜCK IN DEN KAMPF',
+    riftFire: 'RISS OFFEN — FEUER!',
+    riftRange: 'RISS OFFEN — IN REICHWEITE GEHEN',
+    pilotCaught: 'DEIN PILOT IST GEPACKT — SCHIESS AUF DEN TENTAKEL!',
+    inRange: 'IN REICHWEITE · {m} m',
+    outRange: 'AUSSER REICHWEITE · NOCH {m} m',
+    boardFighter: 'STEIG IN EINEN JÄGER',
+    connecting: 'VERBINDE MIT DEM TRÄGER…',
+    launchIn: 'START IN {n}',
+    launching: 'START',
+    squadronOut: 'STAFFEL GESTARTET — STEIG IN EINEN FREIEN JÄGER, UM DICH ANZUSCHLIESSEN',
+    starBurns: 'DER STERN BRENNT WIEDER',
+    starLost: 'DER STERN IST VERLOREN',
+    wonBody: 'Die Leere ist ausgebrannt, und die Gartenwelt hat ihr Licht zurück.',
+    time: 'Zeit {t}',
+    lostBody: 'Der Träger hat keine Jäger mehr.\nDie Crew ist gleich wieder an Deck. Versuch es noch einmal.',
+    shotDown: 'ABGESCHOSSEN — NEUSTART VOM TRÄGER',
+    outOfSpares: 'KEINE RESERVEJÄGER MEHR',
+    pilot: 'PILOT',
+    copilot: 'SCHÜTZE',
+    you: 'DU',
+    free: 'frei',
+    phoneCard:
+      'Tritt auf eine PILOT-Plattform zum Fliegen oder eine SCHÜTZE-Plattform für einen Geschützturm.\n' +
+      'Steuern: Joystick (invertiert: zurückziehen zum Steigen)\n' +
+      'Feuer: großer Knopf   Boost: E   Ausweichen: Springen   Wenden: 2\n' +
+      'Weiche aus, wenn ein Tentakel nach dir greift. Feuere, wenn sein Riss sich öffnet.'
   },
   ru: {
     language: 'ЯЗЫК',

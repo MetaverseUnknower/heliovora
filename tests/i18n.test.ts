@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { LANGS, STRINGS, tr } from '../src/shared/i18n'
 
 describe('i18n (playtest: "a language selector ... the 8 most popular languages on Decentraland")', () => {
-  it('offers eight languages, English first', () => {
-    expect(LANGS.map((l) => l.code)).toEqual(['en', 'es', 'pt', 'fr', 'ru', 'zh', 'ja', 'ko'])
+  it('offers nine languages, English first (German added on request)', () => {
+    expect(LANGS.map((l) => l.code)).toEqual(['en', 'es', 'pt', 'fr', 'de', 'ru', 'zh', 'ja', 'ko'])
   })
   it('every language has every string English has, and none empty', () => {
     const keys = Object.keys(STRINGS.en)
