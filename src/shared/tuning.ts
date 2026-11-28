@@ -24,13 +24,15 @@ export const FIRE_INTERVAL = 0.15
 export const EDGE_SOFT = 15 // metres inside the edge where the turn-back starts
 export const PULL_MAX = 9 // m/s² at the corona
 // ---- the boss
-export const BOSS_HP_PER_FIGHTER = 320
+// playtest (Nov 28, "not realistically defeatable within 5 minutes"): was 320 and 3000 ms. The sim's person-like pilot
+// (lands a shot a quarter of the open time) now wins solo in ~3 min, a sharp one in ~1 min (tests/sim.test.ts)
+export const BOSS_HP_PER_FIGHTER = 120
 export const HIT_DMG = 1
 export const CLOSED_DMG = 0.05 // fraction of HIT_DMG for a shot that isn't into the open core
 export const FIRST_MS = 2500
 export const WINDUP_MS = [1400, 1100, 800]
 export const EVERY_MS = [4500, 3600, 2800]
-export const OPEN_MS = 3000
+export const OPEN_MS = 3500 // the rift's open window, after each attack
 export const ROAR_MS = 1800
 export const CATCH_R = 7
 export const HELD_MAX_MS = 7000

@@ -72,18 +72,27 @@ export function simulate(seed: number, bot: Bot) {
   return { phase: 'timeout', s: Infinity, reserve: -1 }
 }
 
-describe('a solo run', () => {
+describe('a solo run (playtest: "not realistically defeatable within 5 minutes")', () => {
+  // aim: the share of the rift's open time this pilot lands a shot. The bot never has to fly into position or find the
+  // rift in the dark; a person playing well lands about a quarter of the open time.
   for (const seed of [1, 2, 3, 4, 5])
-    it(`a decent pilot wins in 3–5 minutes (seed ${seed})`, () => {
-      const r = simulate(seed, { dodge: 0.7, aim: 0.6, flareHit: 0.3 })
+    it(`a person flying well wins in 2–4 minutes (seed ${seed})`, () => {
+      const r = simulate(seed, { dodge: 0.6, aim: 0.25, flareHit: 0.35 })
       expect(r.phase).toBe('won')
-      expect(r.s).toBeGreaterThanOrEqual(180)
-      expect(r.s).toBeLessThanOrEqual(300)
+      expect(r.s).toBeGreaterThanOrEqual(120)
+      expect(r.s).toBeLessThanOrEqual(240)
+    })
+  for (const seed of [1, 2, 3])
+    it(`a sharp pilot wins faster, but not in under a minute (seed ${seed})`, () => {
+      const r = simulate(seed, { dodge: 0.8, aim: 0.6, flareHit: 0.2 })
+      expect(r.phase).toBe('won')
+      expect(r.s).toBeGreaterThanOrEqual(60)
+      expect(r.s).toBeLessThanOrEqual(150)
     })
   for (const seed of [1, 2, 3])
     it(`a pilot who never dodges wins slower, or loses only with the reserve spent (seed ${seed})`, () => {
-      const r = simulate(seed, { dodge: 0, aim: 0.6, flareHit: 0.6 })
-      if (r.phase === 'won') expect(r.s).toBeLessThan(420)
+      const r = simulate(seed, { dodge: 0, aim: 0.25, flareHit: 0.6 })
+      if (r.phase === 'won') expect(r.s).toBeLessThan(360)
       else {
         expect(r.phase).toBe('lost')
         expect(r.reserve).toBe(0)
