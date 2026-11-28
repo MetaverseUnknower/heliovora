@@ -53,7 +53,8 @@ export function setupCopilot() {
     c.pitch = t.pitch
     const aim = forward(p.yaw + c.yawRel, p.pitch + c.pitch)
     const turret = onFighter(p, TURRET_AT)
-    const raw = add(add(turret, scale(aim, -6)), { x: 0, y: 1.6, z: 0 })
+    // behind and above the turret, far enough back that the fighter doesn't fill the gunner's view
+    const raw = add(add(turret, scale(aim, -12)), { x: 0, y: 4, z: 0 })
     // keep the camera inside the scene, even at the arena's edge and ceiling
     const cam = { x: Math.max(1, Math.min(ARENA.sceneMax - 1, raw.x)), y: Math.max(1, Math.min(ARENA.ceilY + 5, raw.y)), z: Math.max(1, Math.min(ARENA.sceneMax - 1, raw.z)) }
     const look = add(turret, scale(aim, 40))

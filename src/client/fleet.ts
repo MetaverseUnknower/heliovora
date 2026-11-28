@@ -68,7 +68,8 @@ export function setupFleet() {
       if (p) {
         const lt = Transform.getMutable(m.label)
         lt.position = Vector3.create(p.x, p.y + 4, p.z)
-        lt.scale = Vector3.One()
+        // no name tag on the fighter I'm riding in: it would sit right in front of the turret camera
+        lt.scale = seat?.fighterId === f.id ? Vector3.Zero() : Vector3.One()
         const text = f.copilot ? `${nameOf(f.pilot)} + ${nameOf(f.copilot)}` : nameOf(f.pilot)
         if (TextShape.get(m.label).text !== text) TextShape.getMutable(m.label).text = text
       }

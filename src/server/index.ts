@@ -2,7 +2,7 @@
 import { engine } from '@dcl/sdk/ecs'
 import { onLeaveScene } from '@dcl/sdk/players'
 import { room } from '../messages'
-import { DEBUG, DEBUG_BOSS_HP } from '../config'
+import { DEBUG, DEBUG_BOSS_HP, DEBUG_FAKE_PILOT } from '../config'
 import { ARENA } from '../shared/arena'
 import { createPublisher } from '../publish'
 import { createRun, HitTarget, RunEvent, Seat } from '../shared/run'
@@ -49,11 +49,28 @@ export function startServer() {
   })
   onLeaveScene((userId) => run.leave(normalizeAddress(userId)))
 
+  // DEBUG_FAKE_PILOT: a pilot that isn't there, circling the star, for testing the copilot seat alone
+  const fake = 'fake-pilot'
+  let fakeSeq = 0
+  const flyFake = () => {
+    const rv = run.runView()
+    const f0 = run.fighterViews()[0]
+    if (rv.phase === 'waiting' && !f0.pilot) run.board(fake, 0, 'pilot')
+    if (f0.pilot !== fake || f0.state !== 'flying') return
+    const t = Date.now() / 1000
+    const w = 25 / 130
+    const a = t * w
+    const C = ARENA.center
+    const yaw = (Math.atan2(-Math.sin(a), Math.cos(a)) * 180) / Math.PI // the tangent, heading round anticlockwise seen from above
+    run.pose(fake, { x: C.x + Math.cos(a) * 130, y: C.y + 10 * Math.sin(t * 0.3), z: C.z + Math.sin(a) * 130, yaw, pitch: 0, bank: -20, seq: ++fakeSeq, t: Date.now() })
+  }
+
   let acc = 0
   engine.addSystem((dt) => {
     acc += dt
     if (acc < TICK_S) return
     acc = 0
+    if (DEBUG_FAKE_PILOT) flyFake()
     run.tick()
     publish(run)
   })

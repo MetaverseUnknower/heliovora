@@ -9,3 +9,5 @@ export const DEBUG = false
 export const DEBUG_BOT = false
 /** Debug: when the star wakes, knock it down to this fraction of its health (1 = off), to watch the late fight. */
 export const DEBUG_BOSS_HP = 1
+/** Debug: the server puts a fake pilot in fighter 0 that circles the star, so a lone client can ride as copilot. */
+export const DEBUG_FAKE_PILOT = false
