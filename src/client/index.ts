@@ -29,9 +29,11 @@ export function startClient() {
     const rv = runView()
     const seat = mySeat()
     const now = Date.now()
-    if (DEBUG && rv && !seat && rv.phase === 'waiting' && now - asked > 3000) {
+    // a second debug client rides along as copilot 0
+    if (DEBUG && rv && !seat && (rv.phase === 'waiting' || rv.phase === 'countdown' || rv.phase === 'fighting') && now - asked > 3000) {
       asked = now
-      send({ kind: 'board', fighter: 0, seat: 'pilot' })
+      const pilot0 = fighterViews()[0]?.pilot
+      send({ kind: 'board', fighter: 0, seat: pilot0 ? 'copilot' : 'pilot' })
     }
     const me = seat ? fighterViews()[seat.fighterId] : undefined
     const flying = seat?.seat === 'pilot' && me?.state === 'flying'
