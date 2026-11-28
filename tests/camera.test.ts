@@ -21,6 +21,14 @@ describe('chase camera', () => {
     // heading east (+x): behind is BACK metres west
     expect(Math.hypot(c.pos.x - (C.x - BACK), c.pos.z - (C.z - 50))).toBeLessThan(0.5)
   })
+  it('rides above the ship\'s own roof and rolls with it (six degrees of freedom)', () => {
+    // banked 90° right: its roof faces east, so the camera sits UP metres east of it, and its up is east too
+    let c = chaseCam(null, pose({ bank: 90 }), CRUISE, 1 / 60)
+    for (let t = 0; t < 2; t += 1 / 60) c = chaseCam(c, pose({ bank: 90 }), CRUISE, 1 / 60)
+    expect(c.pos.x - C.x).toBeCloseTo(UP, 1)
+    expect(c.pos.y).toBeCloseTo(C.y, 1)
+    expect(c.up.x).toBeCloseTo(1, 1)
+  })
   it('stays inside the scene at the arena edge', () => {
     const c = chaseCam(null, pose({ x: 2, z: 2, y: ARENA.ceilY + 3, yaw: 45, pitch: -60 }), CRUISE, 1 / 60)
     expect(c.pos.x).toBeGreaterThanOrEqual(1)

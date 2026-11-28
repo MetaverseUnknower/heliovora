@@ -1,172 +1,175 @@
+// Six-degree-of-freedom flight with momentum and the star's gravity (playtest, Nov 28: "slingshot around the star
+// using its gravity, point the ship using the mouse, A and D as rotation, W and S as acceleration and reverse, Shift
+// as down and Space as up").
 import { describe, expect, it } from 'vitest'
 import { ARENA, PLANET } from '../src/shared/arena'
-import { boundary, Flight, FlightEnv, FlightInput, forward, newFlight, pullAt, rolling, stepFlight } from '../src/shared/flight'
-import { BOOST, CRUISE, DASH_SPEED, ROLL_TIME, TURN_RATE, UTURN_TIME } from '../src/shared/tuning'
-import { add, dist, len, norm, scale, sub } from '../src/shared/vec'
+import {
+  basisOf, boundary, eulerOf, Flight, FlightEnv, FlightInput, gravityAt, newFlight, rolling, stepFlight
+} from '../src/shared/flight'
+import {
+  BOOST, BOOST_THRUST, CRUISE, DODGE_IMPULSE, DRAG, GRAV_CAP, GRAV_INHALE_CAP, ROLL_RATE, ROLL_TIME, THRUST, TURN_RATE, UTURN_TIME
+} from '../src/shared/tuning'
+import { add, dist, dot, len, norm, scale, sub } from '../src/shared/vec'
 
 const DT = 1 / 60
-const none: FlightInput = { turnX: 0, turnY: 0, boost: false, brake: false, roll: null, uTurn: false }
-const calm: FlightEnv = { pull: { x: 0, y: 0, z: 0 }, steer: 1, drag: { x: 0, y: 0, z: 0 } }
+const none: FlightInput = { yaw: 0, pitch: 0, roll: 0, thrust: 0, lift: 0, boost: false, dodge: null, uTurn: false }
+const space: FlightEnv = { gravity: 0, steer: 1, drag: { x: 0, y: 0, z: 0 } } // no star: pure handling
+const real: FlightEnv = { ...space, gravity: 1 }
 const C = ARENA.center
 // a spot well inside the arena, clear of the star, heading north (+z)
-const start = () => newFlight({ x: C.x - 60, y: C.y, z: C.z - 40 }, 0)
+const start = (speed = 30) => newFlight({ x: C.x - 150, y: C.y, z: C.z - 250 }, 0, speed)
 
-function fly(f: Flight, s: number, i: Partial<FlightInput> = {}, env: FlightEnv = calm, each?: (f: Flight) => void) {
+function fly(f: Flight, s: number, i: Partial<FlightInput> = {}, env: FlightEnv = space, each?: (f: Flight) => void) {
   for (let t = 0; t < s - 1e-9; t += DT) {
     f = stepFlight(f, { ...none, ...i }, env, DT)
     each?.(f)
   }
   return f
 }
+const angle = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) =>
+  (Math.acos(Math.max(-1, Math.min(1, dot(norm(a), norm(b))))) * 180) / Math.PI
 
-describe('free flight', () => {
-  it('cruises straight along its heading', () => {
-    const f0 = start()
-    const f = stepFlight(f0, none, calm, DT)
-    const d = sub(f.pos, f0.pos)
-    const fw = forward(0, 0)
-    expect(d.x).toBeCloseTo(fw.x * CRUISE * DT, 4)
-    expect(d.z).toBeCloseTo(fw.z * CRUISE * DT, 4)
+describe('handling', () => {
+  it('coasts on its momentum: no input keeps its line, drag slowly bleeds the speed', () => {
+    const f = fly(start(30), 2)
+    expect(f.vel.x).toBeCloseTo(0, 3)
+    expect(f.vel.z).toBeGreaterThan(0)
+    expect(f.speed).toBeCloseTo(30 * Math.exp(-DRAG * 2), 0)
   })
-  it('turns at TURN_RATE, and a fifth of that while held', () => {
-    expect(fly(start(), 1, { turnX: 1 }).yaw).toBeCloseTo(TURN_RATE, 0)
-    expect(Math.abs(fly(start(), 1, { turnX: 1 }).yaw - TURN_RATE)).toBeLessThan(1)
-    const held = fly(start(), 1, { turnX: 1 }, { ...calm, steer: 0.2 })
-    expect(Math.abs(held.yaw - TURN_RATE / 5)).toBeLessThan(1)
+  it('W thrusts it up to CRUISE in a few seconds and holds it there (a governor), S thrusts it backwards', () => {
+    expect(fly(start(0), 2, { thrust: 1 }).speed).toBeCloseTo(THRUST * 2, -1)
+    const f = fly(start(0), 8, { thrust: 1 })
+    expect(f.speed).toBeGreaterThan(CRUISE - 2)
+    expect(f.speed).toBeLessThan(CRUISE + 1)
+    const back = fly(start(0), 4, { thrust: -1 })
+    expect(back.vel.z).toBeLessThan(-10) // facing north, moving south
+    expect(back.fwd.z).toBeCloseTo(1, 5) // still facing north
   })
-  it('clamps pitch at ±70', () => {
-    expect(fly(start(), 1.2, { turnY: 1 }).pitch).toBeCloseTo(70)
-    expect(fly(start(), 1.2, { turnY: -1 }).pitch).toBeCloseTo(-70)
+  it('boost adds BOOST_THRUST and lifts the governor to BOOST while the tank lasts', () => {
+    const f = fly(start(0), 3.5, { thrust: 1, boost: true })
+    expect(f.speed).toBeGreaterThan(CRUISE + 12)
+    expect(f.speed).toBeLessThan(BOOST + 1)
   })
-  it('banks into a turn and levels out after', () => {
-    const f = fly(start(), 1, { turnX: 1 })
-    expect(f.bank).toBeGreaterThan(20)
-    expect(Math.abs(fly(f, 2).bank)).toBeLessThan(1)
+  it('Space thrusts along the ship\'s own up, Shift along its down', () => {
+    expect(fly(start(0), 1, { lift: 1 }).vel.y).toBeGreaterThan(5)
+    expect(fly(start(0), 1, { lift: -1 }).vel.y).toBeLessThan(-5)
   })
-  it('boosts while the tank lasts, then falls back to cruise', () => {
-    expect(fly(start(), 2, { boost: true }).speed).toBeGreaterThan(BOOST - 3)
-    expect(fly(start(), 7, { boost: true }).speed).toBeLessThan(CRUISE + 1)
+  it('the mouse yaws the nose at up to TURN_RATE, a fifth of that while held, without changing the velocity at once', () => {
+    const f = fly(start(), 0.5, { yaw: 1 })
+    expect(f.yaw).toBeCloseTo(TURN_RATE * 0.5, 0)
+    expect(fly(start(), 0.5, { yaw: 1 }, { ...space, steer: 0.2 }).yaw).toBeCloseTo(TURN_RATE * 0.1, 0)
+    expect(f.vel.x).toBeCloseTo(0, 3) // momentum: pointing isn't moving
   })
-  it('rolls sideways for ROLL_TIME, then waits out the cooldown', () => {
-    const f0 = start()
-    const r = stepFlight(f0, { ...none, roll: 'right' }, calm, DT)
-    expect(rolling(r)).toBe(true)
-    const after = fly(r, ROLL_TIME - DT)
+  it('pitches the nose up and over, all the way round (no pitch limit in space)', () => {
+    const f = fly(start(), 180 / TURN_RATE, { pitch: 1 })
+    expect(f.fwd.z).toBeCloseTo(-1, 2) // half a loop: facing south
+    expect(f.up.y).toBeCloseTo(-1, 2) // upside down
+  })
+  it('A / D roll it round its nose, and then the mouse turns it about its own axes', () => {
+    const rolled = fly(start(), 90 / ROLL_RATE, { roll: 1 }) // right wing down, a quarter turn
+    expect(rolled.bank).toBeCloseTo(90, 0)
+    expect(rolled.up.x).toBeCloseTo(1, 2) // its top faces east now
+    const f = fly(rolled, 0.5, { yaw: 1 }) // "yaw right" about its own up (east) swings the nose down
+    expect(f.fwd.y).toBeLessThan(-0.5)
+  })
+  it('reports yaw, pitch and bank that rebuild its exact orientation', () => {
+    for (const [y, p, b] of [[0, 0, 0], [37, 20, -50], [200, -60, 120], [300, 75, 10]]) {
+      const { fwd, up } = basisOf(y, p, b)
+      const e = eulerOf(fwd, up)
+      const back = basisOf(e.yaw, e.pitch, e.bank)
+      expect(dist(back.fwd, fwd)).toBeLessThan(1e-6)
+      expect(dist(back.up, up)).toBeLessThan(1e-6)
+    }
+  })
+  it('dodges: a sideways kick along its right and a roll, then the cooldown', () => {
+    const f0 = start(0)
+    const d = stepFlight(f0, { ...none, dodge: 'right' }, space, DT)
+    expect(rolling(d)).toBe(true)
+    expect(d.vel.x).toBeCloseTo(DODGE_IMPULSE, 0)
+    const after = fly(d, ROLL_TIME)
     expect(rolling(after)).toBe(false)
-    // heading north, right is +x: the dash moved it about DASH_SPEED × ROLL_TIME east
-    expect(after.pos.x - f0.pos.x).toBeGreaterThan(DASH_SPEED * ROLL_TIME * 0.9)
-    const again = stepFlight(after, { ...none, roll: 'left' }, calm, DT)
-    expect(rolling(again)).toBe(false)
+    expect(rolling(stepFlight(after, { ...none, dodge: 'left' }, space, DT))).toBe(false)
   })
-  it('U-turns: 180° in UTURN_TIME, pitch back near where it started', () => {
-    const f0 = start()
-    const f = fly(stepFlight(f0, { ...none, uTurn: true }, calm, DT), UTURN_TIME)
-    const turned = (((f.yaw - f0.yaw) % 360) + 360) % 360
-    expect(Math.abs(turned - 180)).toBeLessThan(2)
-    expect(Math.abs(f.pitch - f0.pitch)).toBeLessThan(3)
+  it('U-turn flips the nose 180° in UTURN_TIME and keeps its momentum: flip, then burn', () => {
+    const f0 = start(30)
+    const f = fly(stepFlight(f0, { ...none, uTurn: true }, space, DT), UTURN_TIME) // one press
+    expect(f.fwd.z).toBeCloseTo(-1, 2)
+    expect(f.vel.z).toBeGreaterThan(20) // still drifting north
+    expect(fly(f, 3, { thrust: 1 }).vel.z).toBeLessThan(f.vel.z - 25) // the burn brakes it
   })
 })
 
-describe('the pull', () => {
-  it('is zero outside the arena and points at the star inside', () => {
-    expect(len(pullAt({ x: C.x + ARENA.radius + 5, y: C.y, z: C.z }, false))).toBe(0)
-    const p = pullAt({ x: C.x + 50, y: C.y, z: C.z }, false)
-    expect(p.x).toBeLessThan(0)
-    expect(Math.abs(p.y) + Math.abs(p.z)).toBeLessThan(1e-9)
+describe('the star\'s gravity', () => {
+  it('pulls toward the star, harder nearer, capped; the inhale triples it, still under a boost', () => {
+    const at = (r: number) => ({ x: C.x - r, y: C.y, z: C.z })
+    const g200 = gravityAt(at(200), 1)
+    expect(g200.x).toBeGreaterThan(0) // toward the star
+    expect(len(gravityAt(at(100), 1))).toBeGreaterThan(len(g200) * 3.5)
+    expect(len(gravityAt(at(45), 1))).toBeCloseTo(GRAV_CAP, 5)
+    expect(len(gravityAt(at(45), 3))).toBeCloseTo(GRAV_INHALE_CAP, 5)
+    expect(GRAV_INHALE_CAP).toBeLessThan(THRUST + BOOST_THRUST)
+    expect(GRAV_CAP).toBeGreaterThan(THRUST) // deep in the well, cruise alone can't climb out
   })
-  it('grows nearer the star, ×4 while it inhales', () => {
-    const far = len(pullAt({ x: C.x + 90, y: C.y, z: C.z }, false))
-    const near = len(pullAt({ x: C.x + 40, y: C.y, z: C.z }, false))
-    expect(near).toBeGreaterThan(far)
-    expect(len(pullAt({ x: C.x + 40, y: C.y, z: C.z }, true))).toBeCloseTo(near * 4)
-  })
-  it('is beaten by boosting, even while it inhales', () => {
-    const at = { x: C.x + ARENA.coronaR + 2, y: C.y, z: C.z }
-    expect(len(pullAt(at, true))).toBeLessThan(BOOST)
-  })
-})
-
-describe('the arena edge (Review Focus 5)', () => {
-  const headings: [number, number][] = [
-    [0, 0],
-    [90, 0],
-    [200, 0],
-    [0, 60],
-    [0, -60],
-    [45, 70]
-  ]
-  for (const [yaw, pitch] of headings)
-    it(`boosting out at yaw ${yaw}, pitch ${pitch} never leaves the scene`, () => {
-      let f = newFlight({ x: C.x + 70, y: C.y, z: C.z }, yaw)
-      f = { ...f, pitch }
-      let worst = 0
-      let n = 0
-      fly(f, 60, { boost: true, turnY: pitch > 0 ? 1 : pitch < 0 ? -1 : 0, roll: null }, calm, (g) => {
-        n++
-        worst = Math.max(worst, dist(g.pos, C))
-        expect(g.pos.y).toBeLessThanOrEqual(ARENA.ceilY + 4)
-        expect(g.pos.y).toBeGreaterThanOrEqual(ARENA.floorY - 4)
-        expect(g.pos.x).toBeGreaterThan(0)
-        expect(g.pos.x).toBeLessThan(ARENA.sceneMax)
-        expect(g.pos.z).toBeGreaterThan(0)
-        expect(g.pos.z).toBeLessThan(ARENA.sceneMax)
+  it('slingshots: a fast pass bends round the star and comes out faster than it went in', () => {
+    // flying north at cruise, aimed to pass 90 m east of the star
+    const pass = (env: FlightEnv) => {
+      let f = newFlight({ x: C.x + 90, y: C.y, z: C.z - 220 }, 0, CRUISE)
+      let top = 0
+      let closest = Infinity
+      f = fly(f, 9, { thrust: 1 }, env, (g) => {
+        top = Math.max(top, g.speed)
+        closest = Math.min(closest, dist(g.pos, C))
       })
-      expect(n).toBeGreaterThan(0)
-      expect(worst).toBeLessThanOrEqual(ARENA.radius + 8)
-    })
-  it('rolling outward over and over stays inside too', () => {
-    let f = newFlight({ x: C.x + 90, y: C.y, z: C.z }, 90)
-    for (let t = 0; t < 30; t += DT) {
-      f = stepFlight(f, { ...none, boost: true, turnX: -1, roll: 'left' }, calm, DT)
-      expect(dist(f.pos, C)).toBeLessThanOrEqual(ARENA.radius + 8)
+      return { f, top, closest }
     }
+    const s = pass(real)
+    expect(s.top).toBeGreaterThan(pass(space).top + 12) // it fell in, faster than its engines alone
+    expect(angle({ x: 0, y: 0, z: 1 }, s.f.vel)).toBeGreaterThan(25) // and its path bent round the star
+    expect(s.closest).toBeGreaterThan(ARENA.starR) // past it, not into it
   })
+  it('deep in the well, cruise can\'t climb out, but a boost can', () => {
+    const out = (boost: boolean) => {
+      const f = newFlight({ x: C.x, y: C.y, z: C.z - ARENA.coronaR - 5 }, 180, 0) // facing away from the star
+      return dist(fly(f, 3, { thrust: 1, boost }, real).pos, C)
+    }
+    expect(out(false)).toBeLessThan(ARENA.coronaR + 10)
+    expect(out(true)).toBeGreaterThan(ARENA.coronaR + 25)
+  })
+  it('is solid: falling into it, you stop at its surface', () => {
+    const f = fly(newFlight({ x: C.x, y: C.y, z: C.z - 150 }, 0, 40), 8, {}, real)
+    expect(dist(f.pos, C)).toBeGreaterThanOrEqual(ARENA.starR * 1.05 - 0.01)
+    expect(f.speed).toBeLessThan(15) // its speed into the star is gone, not banked
+  })
+})
+
+describe('the edge of the arena', () => {
+  for (const yaw of [0, 90, 180, 270])
+    for (const pitch of [-30, 0, 30])
+      it(`boosting out at yaw ${yaw}, pitch ${pitch} never leaves the scene`, () => {
+        const { fwd, up } = basisOf(yaw, pitch, 0)
+        let f: Flight = { ...newFlight(C, yaw, 60), fwd, up }
+        f = fly(f, 25, { thrust: 1, boost: true }, space, (g) => {
+          expect(g.pos.x).toBeGreaterThan(0)
+          expect(g.pos.z).toBeGreaterThan(0)
+          expect(g.pos.x).toBeLessThan(ARENA.sceneMax)
+          expect(g.pos.z).toBeLessThan(ARENA.sceneMax)
+          expect(g.pos.y).toBeLessThan(ARENA.ceilY + 3.01)
+          expect(dist(g.pos, C)).toBeLessThanOrEqual(ARENA.radius + 6 + 0.01)
+        })
+      })
   it('warns past radius − 15', () => {
-    expect(boundary({ x: C.x + ARENA.radius - 20, y: C.y, z: C.z }).warn).toBe(false)
     expect(boundary({ x: C.x + ARENA.radius - 10, y: C.y, z: C.z }).warn).toBe(true)
-    expect(boundary({ x: C.x, y: ARENA.ceilY - 5, z: C.z }).warn).toBe(true)
+    expect(boundary({ x: C.x + ARENA.radius - 30, y: C.y, z: C.z }).warn).toBe(false)
   })
-})
-
-describe('turning home at the edge', () => {
-  it('a fighter flying straight out comes back inside within 6 s', () => {
-    let f = newFlight({ x: C.x, y: C.y, z: C.z + ARENA.radius - 20 }, 0)
-    f = fly(f, 6)
-    expect(dist(f.pos, C)).toBeLessThan(ARENA.radius - 15)
+  it('a fighter coasting out is pushed back inside', () => {
+    const f = fly(newFlight({ x: C.x + ARENA.radius - 20, y: C.y, z: C.z }, 90, 30), 8)
+    expect(dist(f.pos, C)).toBeLessThan(ARENA.radius)
+    expect(f.vel.x).toBeLessThan(0)
   })
-})
-
-describe('the carrier', () => {
   it('a fighter diving at the hangar is kept above its roof', () => {
-    // over the hangar (formation.ts: x 222..290, z 4..48, roof at 14 + hull 4), nose down
-    let f = { ...newFlight({ x: 256, y: 40, z: 30 }, 0), pitch: -60 }
-    for (let t = 0; t < 4; t += DT) {
-      f = stepFlight(f, { ...none, turnY: -1 }, calm, DT)
-      if (f.pos.z < 52) expect(f.pos.y).toBeGreaterThanOrEqual(21.9)
-    }
-  })
-})
-
-describe('the star itself', () => {
-  it('is solid: flying straight at it stops at its surface', () => {
-    let f = newFlight({ x: C.x, y: C.y, z: C.z - ARENA.starR - 20 }, 0)
-    for (let t = 0; t < 4; t += DT) {
-      f = stepFlight(f, none, calm, DT)
-      expect(dist(f.pos, C)).toBeGreaterThanOrEqual(ARENA.starR * 1.05 - 0.01)
-    }
-  })
-  it('lets cruising beat the steady pull, but only boosting beats the inhale', () => {
-    const at = { x: C.x + ARENA.coronaR + 2, y: C.y, z: C.z }
-    expect(len(pullAt(at, false))).toBeLessThan(CRUISE)
-    expect(len(pullAt(at, true))).toBeGreaterThan(CRUISE)
-    expect(len(pullAt(at, true))).toBeLessThan(BOOST)
-  })
-})
-
-describe('held by a tendril', () => {
-  it('slows to a crawl: the tendril holds it almost still', () => {
-    const f = fly(start(), 3, {}, { ...calm, steer: 0.2, speedCap: 6 })
-    expect(f.speed).toBeLessThanOrEqual(6.5)
+    const { fwd, up } = basisOf(180, -60, 0)
+    const f = fly({ ...newFlight({ x: C.x, y: 40, z: 120 }, 180, 40), fwd, up }, 6, { thrust: 1 })
+    expect(f.pos.y).toBeGreaterThan(14)
   })
 })
 
@@ -174,11 +177,17 @@ describe('the garden world', () => {
   it('is out of reach: flying straight at it, you stop at the arena edge, well short of it', () => {
     const toward = norm(sub(PLANET.c, C))
     const yaw = (Math.atan2(toward.x, toward.z) * 180) / Math.PI
-    let f = newFlight(add(C, scale(toward, ARENA.radius - 40)), yaw)
-    for (let t = 0; t < 10; t += DT) {
-      f = stepFlight(f, none, calm, DT)
-      expect(dist(f.pos, PLANET.c)).toBeGreaterThan(PLANET.r + 10)
-      expect(dist(f.pos, C)).toBeLessThanOrEqual(ARENA.radius + 6 + 0.01)
-    }
+    let f = newFlight(add(C, scale(toward, ARENA.radius - 40)), yaw, 50)
+    f = fly(f, 10, { thrust: 1, boost: true }, space, (g) => {
+      expect(dist(g.pos, PLANET.c)).toBeGreaterThan(PLANET.r + 10)
+      expect(dist(g.pos, C)).toBeLessThanOrEqual(ARENA.radius + 6 + 0.01)
+    })
+  })
+})
+
+describe('held by a tendril', () => {
+  it('slows to a crawl: the tendril holds it almost still', () => {
+    const f = fly(start(30), 2, { thrust: 1, boost: true }, { ...space, speedCap: 6 })
+    expect(f.speed).toBeLessThanOrEqual(6.01)
   })
 })

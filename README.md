@@ -17,7 +17,7 @@ launch into the dark to burn it out.
 - **Fight it.** Awake, it reaches for you with plasma tendrils, flings flares and inhales, dragging every fighter in.
   After each attack its rift opens (RIFT OPEN — FIRE!): that's when it can be hurt. The crosshair turns gold over the
   open rift; your guns reach about 380 m. It gets angrier as it weakens. A solo run takes about three minutes.
-  - A tendril's tip follows you through its wind-up (TENDRIL! ROLL): a steady turn won't shake it; roll, or break
+  - A tendril's tip follows you through its wind-up (TENDRIL! DODGE): a steady turn won't shake it; dodge (1), or break
     hard with a boost. One that catches you slows your steering, drags you in and burns your hull. Mash A / D to
     struggle free, or have anyone (your copilot too) shoot the tendril. Help is always faster.
   - Don't hug it: its corona burns.
@@ -30,12 +30,19 @@ launch into the dark to burn it out.
 
 | | Desktop | Phone |
 |---|---|---|
-| Steer | mouse, or W A S D (inverted, like a yoke: S or pull the mouse back to climb) | joystick (inverted) |
-| Fire | F, click or Space | tap the right side, or F |
+| Point the ship | mouse (pitch inverted: pull back to climb) | joystick (inverted) |
+| Roll | A / D | — |
+| Thrust / reverse | W / S | always on |
+| Up / down thrust | Space / Shift | — |
 | Boost | E | E |
-| Brake / U-turn | Shift / double-tap Shift (or 2) | — |
-| Roll (dodge) | double-tap A or D, or 1 | jump |
+| Fire | F or click | tap the right side, or F |
+| Dodge | 1, or double-tap A / D | jump |
+| Flip (U-turn, keeps your momentum) | 2 | — |
 | Struggle when caught | mash A / D | mash jump |
+
+Flight is six degrees of freedom with momentum: pointing isn't moving, you coast, and the engines only push you up
+to cruise (boost lifts that). The star's gravity pulls harder the closer you get: dive past it and it flings you out
+faster than your engines can (a slingshot); fall too deep and only a boost climbs out.
 
 ## Running it locally
 

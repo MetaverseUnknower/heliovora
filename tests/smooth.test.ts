@@ -55,3 +55,13 @@ describe('the smoother stays inside the scene', () => {
     expect(s.at(1500)!.x).toBeLessThanOrEqual(511)
   })
 })
+
+describe('bank wraps (six degrees of freedom: a ship can roll all the way round)', () => {
+  it('goes the short way from 170° to -170°, through 180°', () => {
+    const s = createSmoother(100)
+    s.push(p(0, { bank: 170 }), 0)
+    s.push(p(100, { bank: -170 }), 100)
+    const mid = s.at(150)!
+    expect(Math.abs(Math.abs(mid.bank) - 180)).toBeLessThan(1)
+  })
+})

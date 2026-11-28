@@ -59,11 +59,12 @@ export function useCamera(on: boolean) {
   if (on) MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: cam })
   else MainCamera.deleteFrom(engine.CameraEntity)
 }
-export function placeCamera(pos: Vec3, at: Vec3) {
+/** Put the camera at `pos` looking at `at`; `up` rolls it (the pilot's chase camera rolls with the ship). */
+export function placeCamera(pos: Vec3, at: Vec3, up?: Vec3) {
   const t = Transform.getMutable(cam)
   t.position = V(pos)
   const d = Vector3.subtract(V(at), V(pos))
-  if (Vector3.length(d) > 1e-3) t.rotation = Quaternion.lookRotation(d)
+  if (Vector3.length(d) > 1e-3) t.rotation = Quaternion.lookRotation(d, up ? V(up) : Vector3.Up())
   Transform.getMutable(look).position = V(at)
 }
 

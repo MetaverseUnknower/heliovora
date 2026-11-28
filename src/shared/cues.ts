@@ -13,7 +13,7 @@ export type Cue = { text: string; tone: 'none' | 'danger' | 'warn' | 'go' }
 
 export function pilotCue(s: CueState): Cue {
   if (s.held) return { text: s.phone ? 'CAUGHT! MASH JUMP TO BREAK FREE' : 'CAUGHT! MASH A / D TO BREAK FREE', tone: 'danger' }
-  if (s.tendrilOnMe) return { text: s.phone ? 'TENDRIL! ROLL (JUMP)' : 'TENDRIL! ROLL (1)', tone: 'danger' }
+  if (s.tendrilOnMe) return { text: s.phone ? 'TENDRIL! DODGE (JUMP)' : 'TENDRIL! DODGE (1)', tone: 'danger' }
   if (s.tooClose) return { text: 'TOO CLOSE TO THE STAR', tone: 'warn' }
   if (s.outOfBounds) return { text: 'RETURN TO THE FIGHT', tone: 'warn' }
   if (s.riftOpen) return { text: s.inRange ? 'RIFT OPEN — FIRE!' : 'RIFT OPEN — GET IN RANGE', tone: 'go' }

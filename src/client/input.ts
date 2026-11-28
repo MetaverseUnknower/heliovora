@@ -1,30 +1,34 @@
-// One frame of input (adapted from Pod Squadron): mouse movement, A/D turn, W/S climb and dive, E boost, F brake,
-// fire (F, click or Space), Shift brake, roll (double-tap A or D, or 1), U-turn (double-tap Shift, or 2). Shift arrives as IA_MODIFIER; IA_WALK is Ctrl.
+// One frame of input. Desktop (playtest, Nov 28): the mouse points the ship, A / D roll it, W / S thrust forward and
+// back, Space / Shift thrust up and down, E boosts, F or click fires, 1 (or double-tap A / D) dodges, 2 flips it round.
+// Shift arrives as IA_MODIFIER (IA_WALK is Ctrl). The copilot's turret reads the same frame: the mouse or A / D and
+// W / S aim it.
 import { engine, inputSystem, InputAction, PointerEventType, PrimaryPointerInfo, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { onRightHalf } from '../shared/touch'
 
 export type FrameInput = {
-  mouseDx: number
+  mouseDx: number // screen pixels this frame
   mouseDy: number
-  keyX: number
-  keyUp: number
+  keyYaw: number // a stick or keys standing in for the mouse (phone joystick), -1..1
+  keyPitch: number // 1 = nose up
+  roll: number // D = 1, A = -1
+  thrust: number // W = 1, S = -1
+  lift: number // Space = 1, Shift = -1
   boost: boolean
-  brake: boolean
   fire: boolean
   fireHeld: boolean
-  roll: boolean
+  dodge: boolean
   leftDown: boolean
   rightDown: boolean
-  brakeDown: boolean
   uTurn: boolean
   leave: boolean
 }
 
 const held = (a: InputAction) => inputSystem.isPressed(a)
 const down = (a: InputAction) => inputSystem.isTriggered(a, PointerEventType.PET_DOWN)
+const axis = (pos: InputAction, neg: InputAction) => (held(pos) ? 1 : 0) - (held(neg) ? 1 : 0)
 
-/** On a phone Decentraland's left joystick steers (screen drags are ignored), taps on the right half of the screen and
- *  F fire, E boosts, and the jump button rolls. There's no brake or U-turn on a phone. */
+/** On a phone Decentraland's left joystick steers (inverted: pull back to climb) and the engines run at cruise; taps
+ *  on the right half of the screen and F fire, E boosts, and the jump button dodges. */
 export function readInput(phone = false): FrameInput {
   const info = PrimaryPointerInfo.getOrNull(engine.RootEntity)
   const click = inputSystem.getInputCommand(InputAction.IA_POINTER, PointerEventType.PET_DOWN)
@@ -33,33 +37,34 @@ export function readInput(phone = false): FrameInput {
     return {
       mouseDx: 0,
       mouseDy: 0,
-      keyX: (held(InputAction.IA_RIGHT) ? 1 : 0) - (held(InputAction.IA_LEFT) ? 1 : 0),
-      keyUp: (held(InputAction.IA_FORWARD) ? 1 : 0) - (held(InputAction.IA_BACKWARD) ? 1 : 0),
+      keyYaw: axis(InputAction.IA_RIGHT, InputAction.IA_LEFT),
+      keyPitch: -axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD), // inverted
+      roll: 0,
+      thrust: 1,
+      lift: 0,
       boost: held(InputAction.IA_PRIMARY),
-      brake: false,
       fire: (!!click && right) || down(InputAction.IA_SECONDARY),
       fireHeld: (held(InputAction.IA_POINTER) && right) || held(InputAction.IA_SECONDARY),
-      roll: down(InputAction.IA_JUMP),
+      dodge: down(InputAction.IA_JUMP),
       leftDown: false,
       rightDown: false,
-      brakeDown: false,
       uTurn: false,
       leave: false
     }
   return {
     mouseDx: info?.screenDelta?.x ?? 0,
     mouseDy: info?.screenDelta?.y ?? 0,
-    keyX: (held(InputAction.IA_RIGHT) ? 1 : 0) - (held(InputAction.IA_LEFT) ? 1 : 0),
-    keyUp: (held(InputAction.IA_FORWARD) ? 1 : 0) - (held(InputAction.IA_BACKWARD) ? 1 : 0),
+    keyYaw: 0,
+    keyPitch: 0,
+    roll: axis(InputAction.IA_RIGHT, InputAction.IA_LEFT),
+    thrust: axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD),
+    lift: axis(InputAction.IA_JUMP, InputAction.IA_MODIFIER),
     boost: held(InputAction.IA_PRIMARY),
-    // Shift is IA_MODIFIER in the desktop explorer (IA_WALK is Ctrl: playtest, "braking does not seem to work")
-    brake: held(InputAction.IA_MODIFIER),
-    fire: !!click || down(InputAction.IA_JUMP) || down(InputAction.IA_SECONDARY),
-    fireHeld: held(InputAction.IA_POINTER) || held(InputAction.IA_JUMP) || held(InputAction.IA_SECONDARY),
-    roll: down(InputAction.IA_ACTION_3),
+    fire: !!click || down(InputAction.IA_SECONDARY),
+    fireHeld: held(InputAction.IA_POINTER) || held(InputAction.IA_SECONDARY),
+    dodge: down(InputAction.IA_ACTION_3),
     leftDown: down(InputAction.IA_LEFT),
     rightDown: down(InputAction.IA_RIGHT),
-    brakeDown: down(InputAction.IA_MODIFIER),
     uTurn: down(InputAction.IA_ACTION_4),
     leave: down(InputAction.IA_ACTION_6)
   }

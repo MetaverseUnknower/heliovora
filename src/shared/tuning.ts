@@ -1,28 +1,31 @@
 // Every number in the game rules, in one place. Flight values carry over from Pod Squadron (tuned through its
 // playtests); the rest are starting points for Task 12's tuning.
 
-// ---- flight
-export const CRUISE = 25
-export const BOOST = 42
-export const BRAKE = 12
-export const SPEED_EASE = 2.5
-export const TURN_RATE = 85 // deg/s at full stick
-export const TURN_EASE = 7 // how fast the turn rate follows the stick
-export const MAX_PITCH = 70
-export const BANK_DEG = 40
-export const TILT_EASE = 6
+// ---- flight: six degrees of freedom, momentum, and the star's gravity (playtest, Nov 28: slingshot round the star)
+export const CRUISE = 35 // m/s: the engines' governor (they add no speed along the nose past it)
+export const BOOST = 60 // the governor while boosting
+export const VMAX = 85 // nothing goes faster, slingshot included
+export const THRUST = 12 // m/s² forward (W) and back (S)
+export const BOOST_THRUST = 12 // m/s² more forward while boosting
+export const LIFT_THRUST = 10 // m/s² up (Space) and down (Shift), along the ship's own up
+export const REVERSE = 20 // m/s: reverse thrust's governor
+export const DRAG = 0.15 // per second: light, so momentum carries (~300 m from cruise) and a slingshot keeps its speed
+export const TURN_RATE = 85 // deg/s yaw and pitch at full stick
+export const ROLL_RATE = 120 // deg/s roll (A / D)
 export const BOOST_TANK = 4
 export const BOOST_DELAY = 0.75
 export const BOOST_REFILL_S = 8
 export const BOOST_UNLOCK = 0.25
-export const ROLL_TIME = 0.6
+export const ROLL_TIME = 0.6 // the dodge roll (1)
 export const ROLL_COOLDOWN = 3
-export const DASH_SPEED = 45
-export const UTURN_TIME = 1.2
+export const DODGE_IMPULSE = 22 // m/s sideways kick
+export const UTURN_TIME = 1.2 // the flip (2)
 export const FIRE_INTERVAL = 0.15
-// ---- the arena edge and the star's pull
-export const EDGE_SOFT = 15 // metres inside the edge where the turn-back starts
-export const PULL_MAX = 9 // m/s² at the corona
+// ---- the arena edge and the star's gravity
+export const EDGE_SOFT = 15 // metres inside the edge where the push back starts
+export const GRAV_GM = 120000 // g = GRAV_GM / r²: 12 m/s² at 100 m, 3 at 200 m
+export const GRAV_CAP = 16 // m/s²: above THRUST, so deep in the well only a boost climbs out
+export const GRAV_INHALE_CAP = 22 // while it inhales (×3): still under THRUST + BOOST_THRUST, so a boost escapes
 // ---- the boss
 // playtest (Nov 28, "not realistically defeatable within 5 minutes"): was 320 and 3000 ms. The sim's person-like pilot
 // (lands a shot a quarter of the open time) now wins solo in ~3 min, a sharp one in ~1 min (tests/sim.test.ts)

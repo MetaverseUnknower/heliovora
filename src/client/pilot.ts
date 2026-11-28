@@ -5,18 +5,18 @@ import { ARENA } from '../shared/arena'
 import { chaseCam, Cam } from '../shared/camera'
 import { newTaps, onTaps, Taps } from '../shared/doubleTap'
 import { newFire, stepFire, FireState } from '../shared/fire'
-import { boundary, Flight, forward, newFlight, pullAt, rolling, stepFlight, turnTo } from '../shared/flight'
+import { boundary, Flight, newFlight, rolling, stepFlight } from '../shared/flight'
 import { DEBUG_BOT } from '../config'
 import { stickPitch } from '../shared/controls'
 import { pilotCue } from '../shared/cues'
 import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, HIT_RANGE, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
-import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
+import { add, cross, dist, dot, norm, scale, sub, Vec3 } from '../shared/vec'
 import { aimAt, fire } from './guns'
 import { closestApproach } from '../shared/sweep'
 import { nextSeq } from '../shared/seq'
 import { sfx } from './audio'
 import { hudState } from './hudState'
-import { readInput } from './input'
+import { FrameInput, readInput } from './input'
 import { bossView, runView } from './me'
 import { send } from './net'
 import { setDrawn } from './positions'
@@ -34,7 +34,6 @@ type Pilot = {
   cam: Cam | null
   fire: FireState
   taps: Taps
-  brakeTap: number
   boosting: boolean
   seq: number
   sentAt: number
@@ -55,7 +54,7 @@ export function startPilot(id: number, at = startSpot(id)) {
   parkAvatar()
   useCamera(true)
   p = {
-    id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), brakeTap: -1, boosting: false, seq: nextSeq(true),
+    id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), boosting: false, seq: nextSeq(true),
     sentAt: 0, coronaAt: 0, model: models[id]
   }
   hudState.mode = 'pilot'
@@ -73,27 +72,26 @@ export function stopPilot() {
   p = null
 }
 
-/** DEBUG_BOT: attack runs — fly at the star firing, break off at 75 m, swing out to 140 m, come round again. */
+/** DEBUG_BOT: attack runs — fly at the star firing, break off near it, swing out, come round again. */
 let botMode: 'in' | 'out' = 'in'
 const BREAK_OFF = 115
-function botInput(f: Flight) {
+function botInput(f: Flight): FrameInput {
   const off = sub(f.pos, C)
   const d = Math.hypot(off.x, off.y, off.z)
   if (botMode === 'in' && d < BREAK_OFF) botMode = 'out'
   if (botMode === 'out' && d > 175) botMode = 'in'
   const a = Math.atan2(off.z, off.x) + 0.9
   const goal = botMode === 'in' ? C : { x: C.x + Math.cos(a) * 185, y: C.y + 10, z: C.z + Math.sin(a) * 185 }
-  const to = sub(goal, f.pos)
-  const wantYaw = (Math.atan2(to.x, to.z) * 180) / Math.PI
-  const wantPitch = (Math.atan2(to.y, Math.hypot(to.x, to.z)) * 180) / Math.PI
-  const fw = forward(f.yaw, f.pitch)
+  const to = norm(sub(goal, f.pos))
+  // steer in the ship's own frame: how far right and how far up of the nose the goal is
+  const right = cross(f.up, f.fwd)
   const toStar = norm(sub(C, f.pos))
-  const facing = fw.x * toStar.x + fw.y * toStar.y + fw.z * toStar.z > 0.97
   return {
     mouseDx: 0, mouseDy: 0,
-    keyX: Math.max(-1, Math.min(1, turnTo(f.yaw, wantYaw) / 25)),
-    keyUp: -Math.max(-1, Math.min(1, (wantPitch - f.pitch) / 15)), // inverted stick: negative climbs
-    boost: false, brake: false, fire: false, fireHeld: facing, roll: false, leftDown: false, rightDown: false, brakeDown: false, uTurn: false, leave: false
+    keyYaw: Math.max(-1, Math.min(1, dot(to, right) * 3)),
+    keyPitch: Math.max(-1, Math.min(1, dot(to, f.up) * 3)),
+    roll: 0, thrust: 1, lift: 0, boost: false, fire: false, fireHeld: dot(f.fwd, toStar) > 0.97, dodge: false,
+    leftDown: false, rightDown: false, uTurn: false, leave: false
   }
 }
 
@@ -105,30 +103,32 @@ export function setupPilot() {
     const b = bossView()
     const held = !!b?.grabs.includes(p.id)
 
-    // the stick: mouse moves are degrees, turned into a fraction of the full turn rate for this frame
+    // the mouse points the ship: its moves are degrees, turned into a fraction of the full turn rate for this frame
+    // (pitch inverted, as asked: pull the mouse back to climb); A / D roll it, W / S and Space / Shift thrust
     const m = (DEG_PER_PX / (TURN_RATE * dt))
-    const turnX = Math.max(-1, Math.min(1, i.mouseDx * m + i.keyX))
-    const turnY = stickPitch(i.mouseDy, i.keyUp, m) // inverted: pull back to climb
+    const yaw = Math.max(-1, Math.min(1, i.mouseDx * m + i.keyYaw))
+    const pitch = stickPitch(i.mouseDy, -i.keyPitch, m)
     const tap = onTaps(p.taps, now / 1000, i.leftDown, i.rightDown)
     p.taps = tap.state
-    let roll = tap.roll ?? (i.roll ? 'right' : null)
+    let dodge = tap.roll ?? (i.dodge ? 'right' : null)
     if (held) {
-      // caught: every A, D or 1 is a struggle against the tendril, not a roll
-      if (i.leftDown || i.rightDown || i.roll) send({ kind: 'rolled' })
-      roll = null
+      // caught: every A, D or 1 is a struggle against the tendril, not a dodge
+      if (i.leftDown || i.rightDown || i.dodge) send({ kind: 'rolled' })
+      dodge = null
     }
-    let uTurn = i.uTurn
-    if (i.brakeDown && !uTurn) {
-      uTurn = now - p.brakeTap < 300
-      p.brakeTap = uTurn ? -1 : now
-    }
+    const uTurn = i.uTurn
 
-    const pull = held && dist(p.flight.pos, C) <= ARENA.coronaR + 10 ? { x: 0, y: 0, z: 0 } : pullAt(p.flight.pos, !!b?.inhale)
-    // a tendril drags you in, but holds you just outside the corona: it hurts, it doesn't burn you up outright
-    const draggable = dist(p.flight.pos, C) > ARENA.coronaR + 10
-    const drag = held && draggable ? scale(norm(sub(C, p.flight.pos)), 8) : { x: 0, y: 0, z: 0 }
+    // the star's gravity (×3 while it inhales); a tendril holds you just outside the corona instead of dropping you in
+    const nearCorona = dist(p.flight.pos, C) <= ARENA.coronaR + 10
+    const gravity = held && nearCorona ? 0 : b?.inhale ? 3 : 1
+    const drag = held && !nearCorona ? scale(norm(sub(C, p.flight.pos)), 8) : { x: 0, y: 0, z: 0 }
     const before = p.flight
-    p.flight = stepFlight(before, { turnX, turnY, boost: i.boost, brake: i.brake && !uTurn, roll, uTurn }, { pull, steer: held ? 0.2 : 1, drag, speedCap: held ? 6 : undefined }, dt)
+    p.flight = stepFlight(
+      before,
+      { yaw, pitch, roll: held ? 0 : i.roll, thrust: i.thrust, lift: i.lift, boost: i.boost, dodge, uTurn },
+      { gravity, steer: held ? 0.2 : 1, drag, speedCap: held ? 6 : undefined },
+      dt
+    )
     const f = p.flight
     if (rolling(f) && !rolling(before)) {
       send({ kind: 'rolled' })
@@ -148,10 +148,11 @@ export function setupPilot() {
     const pose = { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank + spin }
     placeFighter(p.model, pose)
     setDrawn(p.id, f.pos)
-    p.cam = chaseCam(p.cam, { ...pose, seq: 0, t: 0 }, f.speed, dt)
+    // the camera follows the ship's own frame (not the dodge's spin)
+    p.cam = chaseCam(p.cam, { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank, seq: 0, t: 0 }, f.speed, dt)
     const sh = starFx.shake
     const jit = (k: number) => (Math.sin(now / 23 + k) * sh) / 2
-    placeCamera(add(p.cam.pos, { x: jit(1), y: jit(2), z: jit(3) }), p.cam.look)
+    placeCamera(add(p.cam.pos, { x: jit(1), y: jit(2), z: jit(3) }), p.cam.look, p.cam.up)
     view.at = { ...f.pos, yaw: f.yaw }
     view.cam = p.cam.pos
     view.look = p.cam.look
@@ -178,8 +179,7 @@ export function setupPilot() {
     const shot = stepFire(p.fire, i.fire, i.fireHeld, dt)
     p.fire = shot.state
     if (shot.shoot) {
-      const fw = forward(f.yaw, f.pitch)
-      fire(add(f.pos, scale(fw, 5)), p.cam!.pos, p.cam!.look, f.pos, Color3.create(0.3, 1, 0.9))
+      fire(add(f.pos, scale(f.fwd, 5)), p.cam!.pos, p.cam!.look, f.pos, Color3.create(0.3, 1, 0.9))
     }
 
     // the HUD
@@ -196,7 +196,7 @@ export function setupPilot() {
     })
     hudState.warn = cue.text
     hudState.warnTone = cue.tone
-    if (p.cam) hudState.aim = aimAt(add(f.pos, scale(forward(f.yaw, f.pitch), 5)), p.cam.pos, p.cam.look, f.pos)
+    if (p.cam) hudState.aim = aimAt(add(f.pos, scale(f.fwd, 5)), p.cam.pos, p.cam.look, f.pos)
     const rv = runView()
     if (rv) hudState.reserve = rv.reserve
   })

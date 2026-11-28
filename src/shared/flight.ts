@@ -1,32 +1,54 @@
-// Free flight (pure). Unlike Pod Squadron's corridor, the fighter has a real heading and goes wherever it points:
-// the stick turns it (yaw and pitch), it always flies forward at cruise, boost and brake change its speed, a double-tap
-// rolls it sideways out of trouble, and double-tap brake flips it round in a half loop. The star's pull and a
-// tendril's tow drift it; near the arena's edge it is turned back toward the fight, and it can never leave the scene.
+// Free flight in six degrees of freedom (pure), with momentum and the star's gravity (playtest, Nov 28: "slingshot
+// around the star using its gravity, point the ship using the mouse, A and D as rotation, W and S as acceleration and
+// reverse, Shift as down and Space as up").
+//
+// The ship has its own frame: `fwd` (the nose) and `up` (its roof); right = up × fwd. The mouse yaws and pitches it
+// about its own axes, A / D roll it about its nose. Thrust accelerates it along those axes: W / S forward and back,
+// Space / Shift up and down, boost harder forward. Its velocity is its own: pointing isn't moving, it coasts, and
+// light drag bleeds speed slowly. A governor stops the engines adding speed past CRUISE (BOOST while boosting), but
+// gravity can take it past both: dive past the star and it flings you out faster. Gravity is capped so that deep in
+// the well cruise thrust can't climb out but a boost always can. 1 dodges (a sideways kick and a roll); 2 flips the
+// nose end over end and keeps the momentum (flip and burn). The arena's edge pushes back; the star, the garden world
+// and the carrier's roof are solid.
 import { ARENA, PLANET } from './arena'
 import { HANGAR } from './formation'
 import { BoostTank, newTank, stepTank } from './boost'
 import {
-  BANK_DEG, BOOST, BRAKE, CRUISE, DASH_SPEED, EDGE_SOFT, MAX_PITCH, PULL_MAX, ROLL_COOLDOWN, ROLL_TIME, SPEED_EASE,
-  TILT_EASE, TURN_RATE, UTURN_TIME
+  BOOST, BOOST_THRUST, CRUISE, DODGE_IMPULSE, DRAG, EDGE_SOFT, GRAV_CAP, GRAV_GM, GRAV_INHALE_CAP, LIFT_THRUST,
+  REVERSE, ROLL_COOLDOWN, ROLL_RATE, ROLL_TIME, THRUST, TURN_RATE, UTURN_TIME, VMAX
 } from './tuning'
-import { add, clamp, len, norm, scale, sub, Vec3 } from './vec'
+import { add, clamp, cross, dot, len, norm, scale, sub, Vec3 } from './vec'
 
-export type FlightInput = { turnX: number; turnY: number; boost: boolean; brake: boolean; roll: 'left' | 'right' | null; uTurn: boolean }
+/** yaw / pitch / roll: -1..1 of the full rate (yaw right, nose up, roll right are positive); thrust: W = 1, S = -1;
+ *  lift: Space = 1, Shift = -1. */
+export type FlightInput = {
+  yaw: number
+  pitch: number
+  roll: number
+  thrust: number
+  lift: number
+  boost: boolean
+  dodge: 'left' | 'right' | null
+  uTurn: boolean
+}
 export type Flight = {
   pos: Vec3
-  yaw: number // degrees, 0 = +z, 90 = +x
-  pitch: number // degrees, nose up positive
-  bank: number // degrees, positive = right wing down (looks only)
+  vel: Vec3
+  fwd: Vec3
+  up: Vec3
+  yaw: number // derived from fwd/up, for the network and the renderer: degrees, 0 = +z, 90 = +x
+  pitch: number // nose up positive
+  bank: number // positive = right wing down
   speed: number
   tank: BoostTank
-  rollT: number // seconds of roll left
+  rollT: number // seconds of dodge roll left
   rollDir: number
   rollCooldown: number
   uTurnT: number // seconds of U-turn left
-  uTurnFrom: { yaw: number; pitch: number }
 }
-/** pull and drag are drift velocities in m/s; steer scales the stick (1 free, 0.2 held); speedCap (held) slows it. */
-export type FlightEnv = { pull: Vec3; steer: number; drag: Vec3; speedCap?: number }
+/** gravity: the star's pull ×1, ×3 while it inhales, 0 when it shouldn't pull; steer scales the turn rates (0.2 while
+ *  held); drag is a tow velocity (a tendril's); speedCap (held) slows it hard. */
+export type FlightEnv = { gravity: number; steer: number; drag: Vec3; speedCap?: number }
 
 const RAD = Math.PI / 180
 const wrap = (deg: number) => ((deg % 360) + 360) % 360
@@ -39,23 +61,41 @@ export function forward(yaw: number, pitch: number): Vec3 {
 }
 export const rightOf = (yaw: number): Vec3 => ({ x: Math.cos(yaw * RAD), y: 0, z: -Math.sin(yaw * RAD) })
 
-export function newFlight(pos: Vec3, yaw: number): Flight {
+/** The ship's frame from yaw, pitch and bank (the same convention the renderer uses). */
+export function basisOf(yaw: number, pitch: number, bank: number): { fwd: Vec3; up: Vec3 } {
+  const fwd = forward(yaw, pitch)
+  const r0 = rightOf(yaw)
+  const u0 = cross(fwd, r0)
+  return { fwd, up: add(scale(u0, Math.cos(bank * RAD)), scale(r0, Math.sin(bank * RAD))) }
+}
+/** yaw, pitch and bank from the ship's frame (basisOf rebuilds the same frame from them). */
+export function eulerOf(fwd: Vec3, up: Vec3): { yaw: number; pitch: number; bank: number } {
+  const yaw = Math.abs(fwd.x) + Math.abs(fwd.z) < 1e-9 ? 0 : wrap(Math.atan2(fwd.x, fwd.z) / RAD)
+  const pitch = Math.asin(clamp(fwd.y, -1, 1)) / RAD
+  const r0 = rightOf(yaw)
+  const u0 = cross(fwd, r0)
+  return { yaw, pitch, bank: Math.atan2(dot(up, r0), dot(up, u0)) / RAD }
+}
+const rightIn = (f: { fwd: Vec3; up: Vec3 }) => cross(f.up, f.fwd)
+
+export function newFlight(pos: Vec3, yaw: number, speed = CRUISE): Flight {
+  const { fwd, up } = basisOf(yaw, 0, 0)
   return {
-    pos, yaw: wrap(yaw), pitch: 0, bank: 0, speed: CRUISE, tank: newTank(), rollT: 0, rollDir: 0, rollCooldown: 0,
-    uTurnT: 0, uTurnFrom: { yaw: 0, pitch: 0 }
+    pos, vel: scale(fwd, speed), fwd, up, yaw: wrap(yaw), pitch: 0, bank: 0, speed, tank: newTank(),
+    rollT: 0, rollDir: 0, rollCooldown: 0, uTurnT: 0
   }
 }
 
 export const rolling = (f: Flight) => f.rollT > 1e-6
 
-/** The star's pull as a drift toward it: nothing at the arena's edge, PULL_MAX at the corona, ×4 while it inhales.
- *  Even inhaling it stays below BOOST, so boosting outward always escapes. */
-export function pullAt(pos: Vec3, inhale: boolean): Vec3 {
+/** The star's gravity as an acceleration (m/s²): GRAV_GM / r², capped at GRAV_CAP (GRAV_INHALE_CAP while inhaling),
+ *  `mult` 1 normally, 3 while it inhales, 0 for none. */
+export function gravityAt(pos: Vec3, mult: number): Vec3 {
+  if (mult <= 0) return { x: 0, y: 0, z: 0 }
   const to = sub(ARENA.center, pos)
-  const d = len(to)
-  const o = clamp((ARENA.radius - d) / (ARENA.radius - ARENA.coronaR), 0, 1)
-  if (o === 0) return { x: 0, y: 0, z: 0 }
-  return scale(norm(to), PULL_MAX * o * o * (inhale ? 4 : 1))
+  const d = Math.max(1, len(to))
+  const g = Math.min(mult > 1 ? GRAV_INHALE_CAP : GRAV_CAP, (GRAV_GM * mult) / (d * d))
+  return scale(to, g / d)
 }
 
 /** How far into the edge zone a point is: o 0..1 past radius − EDGE_SOFT, and up/down near the ceiling and floor. */
@@ -67,11 +107,11 @@ function edge(pos: Vec3) {
   return { o, up, down }
 }
 
-/** The push back from the edge, and whether to warn the pilot. */
+/** The push back from the edge (an acceleration), and whether to warn the pilot. */
 export function boundary(pos: Vec3): { push: Vec3; warn: boolean } {
   const { o, up, down } = edge(pos)
-  const home = scale(norm(sub(ARENA.center, pos)), 30 * o * o)
-  return { push: add(home, { x: 0, y: 30 * (up * up - down * down), z: 0 }), warn: o > 0 || up > 0 || down > 0 }
+  const home = scale(norm(sub(ARENA.center, pos)), 40 * o)
+  return { push: add(home, { x: 0, y: 40 * (up - down), z: 0 }), warn: o > 0 || up > 0 || down > 0 }
 }
 
 /** The hard wall: never more than radius + 6 from the centre, never 3 m past the ceiling or floor. */
@@ -94,63 +134,71 @@ function contain(p: Vec3): Vec3 {
 }
 
 const smooth = (u: number) => u * u * (3 - 2 * u)
+/** v turned by `deg` toward `toward` (both unit and perpendicular). */
+const turn = (v: Vec3, toward: Vec3, deg: number) => add(scale(v, Math.cos(deg * RAD)), scale(toward, Math.sin(deg * RAD)))
 
 export function stepFlight(f: Flight, i: FlightInput, env: FlightEnv, dt: number): Flight {
-  const k = (rate: number) => Math.min(1, dt * rate)
-  let { yaw, pitch, rollT, rollDir, rollCooldown, uTurnT, uTurnFrom } = f
+  let { fwd, up, vel, rollT, rollDir, rollCooldown, uTurnT } = f
   rollCooldown = Math.max(0, rollCooldown - dt)
 
-  // start a U-turn or a roll (never both at once)
-  if (i.uTurn && uTurnT <= 0 && !rolling(f)) {
-    uTurnT = UTURN_TIME
-    uTurnFrom = { yaw, pitch }
-  } else if (i.roll && uTurnT <= 0 && !rolling(f) && rollCooldown <= 0) {
+  // start a U-turn or a dodge (never both at once)
+  if (i.uTurn && uTurnT <= 0 && !rolling(f)) uTurnT = UTURN_TIME
+  else if (i.dodge && uTurnT <= 0 && !rolling(f) && rollCooldown <= 0) {
     rollT = ROLL_TIME
-    rollDir = i.roll === 'right' ? 1 : -1
+    rollDir = i.dodge === 'right' ? 1 : -1
     rollCooldown = ROLL_COOLDOWN
+    vel = add(vel, scale(rightIn(f), rollDir * DODGE_IMPULSE))
   }
 
-  const { o, up, down } = edge(f.pos)
+  // turning: a scripted flip during a U-turn, otherwise the stick, about the ship's own axes
   if (uTurnT > 0) {
-    // a scripted half loop: up and over, coming out facing the other way
+    const u0 = 1 - uTurnT / UTURN_TIME
     uTurnT = Math.max(0, uTurnT - dt)
-    const u = 1 - uTurnT / UTURN_TIME
-    yaw = wrap(uTurnFrom.yaw + 180 * smooth(u))
-    pitch = clamp(uTurnFrom.pitch + 60 * Math.sin(Math.PI * u), -89, 89)
-    if (uTurnT <= 0) pitch = uTurnFrom.pitch
+    const u1 = 1 - uTurnT / UTURN_TIME
+    const a = 180 * (smooth(u1) - smooth(u0))
+    fwd = turn(fwd, rightIn({ fwd, up }), a) // yaw round, end over end in the ship's own plane
   } else {
-    yaw = wrap(yaw + i.turnX * env.steer * TURN_RATE * dt)
-    pitch = clamp(pitch + i.turnY * env.steer * TURN_RATE * dt, -MAX_PITCH, MAX_PITCH)
-    // near the edge, the fighter is turned back toward the fight, harder than the stick can turn it away
-    if (o > 0) {
-      const to = sub(ARENA.center, f.pos)
-      const homeYaw = Math.atan2(to.x, to.z) / RAD
-      const homePitch = Math.asin(clamp(to.y / Math.max(1e-6, len(to)), -1, 1)) / RAD
-      const r = TURN_RATE * 3 * o * dt
-      yaw = wrap(yaw + clamp(turnTo(yaw, homeYaw), -r, r))
-      pitch += clamp(homePitch - pitch, -r, r)
-    }
-    if (down > 0) pitch -= TURN_RATE * 1.5 * down * dt
-    if (up > 0) pitch += TURN_RATE * 1.5 * up * dt
-    pitch = clamp(pitch, -MAX_PITCH, MAX_PITCH)
+    const s = env.steer
+    const yawDeg = clamp(i.yaw, -1, 1) * s * TURN_RATE * dt
+    const pitchDeg = clamp(i.pitch, -1, 1) * s * TURN_RATE * dt
+    const rollDeg = clamp(i.roll, -1, 1) * s * ROLL_RATE * dt
+    fwd = turn(fwd, rightIn({ fwd, up }), yawDeg)
+    const f2 = turn(fwd, up, pitchDeg)
+    up = turn(up, scale(fwd, -1), pitchDeg)
+    fwd = f2
+    up = turn(up, rightIn({ fwd, up }), rollDeg)
   }
+  // keep the frame square
+  fwd = norm(fwd)
+  up = norm(sub(up, scale(fwd, dot(up, fwd))))
 
+  // thrust: the engines add speed along the nose only up to the governor; reverse only down to -REVERSE
   const t = stepTank(f.tank, i.boost, dt)
-  const want = Math.min(t.boosting ? BOOST : i.brake ? BRAKE : CRUISE, env.speedCap ?? Infinity)
-  // a held fighter is stopped hard; otherwise speed eases
-  const speed = f.speed + (want - f.speed) * k(env.speedCap !== undefined && f.speed > want ? SPEED_EASE * 3 : SPEED_EASE)
+  const along = dot(vel, fwd)
+  const gov = t.boosting ? BOOST : CRUISE
+  let a = { x: 0, y: 0, z: 0 }
+  const push = clamp(i.thrust, -1, 1) * THRUST + (t.boosting ? BOOST_THRUST : 0)
+  if (push > 0 && along < gov) a = add(a, scale(fwd, Math.min(push, (gov - along) / dt)))
+  if (push < 0 && along > -REVERSE) a = add(a, scale(fwd, Math.max(push, (-REVERSE - along) / dt)))
+  a = add(a, scale(up, clamp(i.lift, -1, 1) * LIFT_THRUST))
+  a = add(a, gravityAt(f.pos, env.gravity))
+  a = add(a, boundary(f.pos).push)
+  vel = scale(add(vel, scale(a, dt)), Math.exp(-DRAG * dt))
+  const cap = Math.min(VMAX, env.speedCap ?? Infinity)
+  const sp = len(vel)
+  if (sp > cap) vel = scale(vel, cap / sp)
 
-  let v = scale(forward(yaw, pitch), speed)
-  if (rollT > 1e-6) {
-    v = add(v, scale(rightOf(yaw), rollDir * DASH_SPEED))
-    rollT = Math.max(0, rollT - dt)
+  if (rollT > 1e-6) rollT = Math.max(0, rollT - dt)
+  const raw = add(f.pos, scale(add(vel, env.drag), dt))
+  const pos = contain(raw)
+  // hitting something solid (the star, the wall, the roof) takes away the speed into it
+  const n = sub(pos, raw)
+  if (len(n) > 1e-9) {
+    const nn = norm(n)
+    const into = dot(vel, nn)
+    if (into < 0) vel = sub(vel, scale(nn, into))
   }
-  v = add(add(add(v, env.pull), env.drag), boundary(f.pos).push)
-  const pos = contain(add(f.pos, scale(v, dt)))
 
-  const wantBank = uTurnT > 0 ? 0 : i.turnX * env.steer * BANK_DEG
-  return {
-    pos, yaw, pitch, speed, tank: t.tank, rollT, rollDir, rollCooldown, uTurnT, uTurnFrom,
-    bank: f.bank + (wantBank - f.bank) * k(TILT_EASE)
-  }
+  const e = eulerOf(fwd, up)
+  return { pos, vel, fwd, up, ...e, speed: len(vel), tank: t.tank, rollT, rollDir, rollCooldown, uTurnT }
 }

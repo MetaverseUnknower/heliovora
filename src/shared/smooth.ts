@@ -14,7 +14,7 @@ function mix(a: Pose, b: Pose, u: number): Pose {
   return {
     x: l(a.x, b.x), y: l(a.y, b.y), z: l(a.z, b.z),
     yaw: (((a.yaw + turnTo(a.yaw, b.yaw) * u) % 360) + 360) % 360,
-    pitch: l(a.pitch, b.pitch), bank: l(a.bank, b.bank),
+    pitch: l(a.pitch, b.pitch), bank: a.bank + turnTo(a.bank, b.bank) * u, // the short way round
     seq: u < 1 ? a.seq : b.seq, t: l(a.t, b.t)
   }
 }
