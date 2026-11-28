@@ -633,3 +633,45 @@ Steps:
 - [ ] **Step 4: Deploy.** Ask before running `npm run deploy` to the assigned World. Then visit it and play one run
   live.
 - [ ] **Step 5: Tag the submitted commit,** `jam-submission`.
+
+---
+
+## Amendment (user, Nov 28): darkness, radar, waking, blinding light
+
+### Task 4b: Dormant star, light shafts and blindsides (pure, in `src/shared/boss.ts`)
+
+**Interfaces (added):**
+- `Boss.dormant: boolean`, true from `newBoss`.
+- `Boss.shafts: { yaw0: number; pitch: number; rate: number; t0: number }[]`. The direction at time t is
+  `forward(yaw0 + rate × (t − t0) / 1000, pitch)`.
+- `Boss.blindUntil: Record<number, number>`.
+- New `BossEvent`s: `{ kind: 'wake' }` and `{ kind: 'blind'; fighterId; ms }`.
+- `shaftDir(s, t): Vec3`.
+- **Values:** `WAKE_MS 1500`, `SHAFT_HALF_DEG 6`, `SHAFT_RATE 9` deg/s, `BLIND_MS 1600`,
+  `BLIND_WINDUP_MS 600`, `BLIND_COOLDOWN_MS 6000`.
+
+**Tests, written first:**
+- A dormant star never telegraphs.
+- Any `hitBoss` wakes it: `wake` plus a roar, then its first attack comes `WAKE_MS` later.
+- Reaching phase 2 adds one shaft, and phase 3 two.
+- A fighter inside a shaft's cone gets `blind` (at most once per `BLIND_COOLDOWN_MS`). If the boss is between attacks,
+  it starts a tendril on that fighter with `BLIND_WINDUP_MS`.
+- No shafts in phase 1.
+- BossView exposes `dormant` and the `shafts`.
+- The sim bot shoots the star to wake it.
+
+### Task 7b: Darkness, headlights, radar, glare and shafts (client)
+
+- **The dome:** a black, unlit, inward-facing dome inside the scene bounds that hides the skybox.
+- **Headlights:** a spot `LightSource` on each drawn fighter, plus small running lights.
+- **The star's look:**
+  - while dormant, the crust is black and unlit, the core hidden and the point light off;
+  - awake, the veins glow;
+  - the gold fissures widen by phase. The crust is swapped for `star_shell_p2`/`p3` GLBs with bigger fissures, and the
+    gold glow grows with 1 − hp.
+- **The radar** (`src/shared/radar.ts` is pure: `radarBlip(me: Pose, p: Vec3, range): { x, y, above }`; tests first):
+  - top-down, relative to your heading, in a HUD circle;
+  - shows the star, wingmates, tendril wind-ups and flares.
+- **Glare:** a full-screen UI overlay. Its alpha is `max(0, dot(viewDir, toStar))^8 × crackLight`, where `crackLight`
+  is 0 while dormant and rises to 0.85 at 0 hp. `blind` events add a white flash for `ms`.
+- **Shafts:** long thin emissive cylinders drawn from the synced shafts.

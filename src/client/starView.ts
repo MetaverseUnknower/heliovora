@@ -1,0 +1,181 @@
+// The possessed star, drawn from the synced BossState and the server's events: the crust breathing over the gold,
+// the rift turning to face whoever it hunts and opening when it can be hurt, tendrils reaching for where you'll be,
+// flares, the great inhale, the roar, and the moment the crust falls away and the star burns gold again.
+import { engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
+import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
+import { ARENA } from '../shared/arena'
+import { RunEvent } from '../shared/run'
+import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
+import { bloom, wilt } from './arena'
+import { bossView, serverNow } from './me'
+import { onEvent } from './net'
+import { drawnAt } from './positions'
+
+const C = ARENA.center
+const V = (p: Vec3) => Vector3.create(p.x, p.y, p.z)
+const up = Vector3.Up()
+
+export type Flare = { origin: Vec3; dir: Vec3; speed: number; at: number; e: Entity; hitMe: boolean }
+export const flares: Flare[] = []
+export const starParts = { star: 0 as Entity, shell: 0 as Entity, rim: 0 as Entity, eye: 0 as Entity }
+export const starFx = { shake: 0 }
+/** Tendril shapes this frame (base → tip), for the guns to hit. Keyed by the fighter they reach for. */
+export const tendrilLines = new Map<number, { a: Vec3; b: Vec3 }>()
+
+function model(src: string, s = 1): Entity {
+  const e = engine.addEntity()
+  Transform.create(e, { position: V(C), scale: Vector3.create(s, s, s) })
+  GltfContainer.create(e, { src: `assets/models/${src}.glb` })
+  return e
+}
+
+/** Where on the star's surface something facing `to` comes out. */
+const surface = (to: Vec3, out = 1.02) => add(C, scale(norm(sub(to, C)), ARENA.starR * out))
+
+export function setupStarView() {
+  const R = ARENA.starR
+  starParts.star = model('star', R)
+  starParts.shell = model('star_shell', R)
+  starParts.rim = model('core_rim', R * 0.55)
+  starParts.eye = model('core_eye', R * 0.55)
+  const corona = engine.addEntity()
+  Transform.create(corona, { position: V(C), scale: Vector3.create(ARENA.coronaR * 2, ARENA.coronaR * 2, ARENA.coronaR * 2) })
+  MeshRenderer.setSphere(corona)
+  const glow = engine.addEntity()
+  Transform.create(glow, { position: V(C) })
+  LightSource.create(glow, { type: LightSource.Type.Point({}), color: Color3.create(0.75, 0.35, 1), intensity: 400000, range: ARENA.radius * 2 })
+
+  const tendrils: Entity[] = []
+  const tendril = (i: number) => {
+    while (tendrils.length <= i) {
+      const e = engine.addEntity()
+      Transform.create(e, { scale: Vector3.Zero() })
+      GltfContainer.create(e, { src: 'assets/models/tendril.glb' })
+      tendrils.push(e)
+    }
+    return tendrils[i]
+  }
+
+  let faceDir = Vector3.Forward()
+  let eyeOpen = 0
+  let roar = 0
+  let inhaleUntil = 0
+  let dead = false
+  let deadAt = 0
+
+  onEvent((e: RunEvent) => {
+    if (e.kind === 'flare') {
+      const f = engine.addEntity()
+      Transform.create(f, { position: V(e.origin), rotation: Quaternion.fromToRotation(up, V(e.dir)), scale: Vector3.create(3, 6, 3) })
+      GltfContainer.create(f, { src: 'assets/models/flare.glb' })
+      flares.push({ origin: e.origin, dir: e.dir, speed: e.speed, at: e.at, e: f, hitMe: false })
+    } else if (e.kind === 'roar') roar = 1
+    else if (e.kind === 'inhale') inhaleUntil = Date.now() + e.ms
+    else if (e.kind === 'dead') {
+      dead = true
+      deadAt = Date.now()
+    } else if (e.kind === 'reset' || e.kind === 'launch') {
+      if (dead || e.kind === 'reset') wilt()
+      dead = false
+    }
+  })
+
+  engine.addSystem((dt) => {
+    const now = Date.now()
+    const b = bossView()
+    const sNow = serverNow()
+
+    // the crust breathes; it swells on a roar; it falls away when the star is saved
+    roar = Math.max(0, roar - dt * 1.2)
+    starFx.shake = Math.max(starFx.shake - dt * 2, roar * 0.6)
+    const breathe = 1 + 0.015 * Math.sin(now / 600) + 0.12 * roar
+    const gone = dead ? Math.min(1, (now - deadAt) / 3000) : 0
+    if (dead && gone >= 1 && deadAt > 0) {
+      bloom()
+      deadAt = -1e12 // bloom once
+    }
+    const shellS = R * breathe * (1 - gone)
+    const sh = Transform.getMutable(starParts.shell)
+    sh.scale = Vector3.create(shellS, shellS, shellS)
+    sh.rotation = Quaternion.fromEulerDegrees(0, (now / 1000) * 4, 0)
+    const starS = R * (1 + 0.1 * gone)
+    Transform.getMutable(starParts.star).scale = Vector3.create(starS, starS, starS)
+    const light = LightSource.getMutable(glow)
+    light.color = dead ? Color3.create(1, 0.78, 0.4) : Color3.create(0.75, 0.35, 1)
+
+    // the rift turns to face its target and opens when it can be hurt
+    const target = b && b.faceId >= 0 ? drawnAt(b.faceId) : undefined
+    if (target) {
+      const want = Vector3.normalize(Vector3.subtract(V(target), V(C)))
+      faceDir = Vector3.normalize(Vector3.lerp(faceDir, want, Math.min(1, dt * 2.5)))
+    }
+    eyeOpen += ((b?.open ? 1 : 0) - eyeOpen) * Math.min(1, dt * 8)
+    const at = Vector3.add(V(C), Vector3.scale(faceDir, R * 1.02 * breathe))
+    const rot = Quaternion.lookRotation(faceDir)
+    const vis = dead ? 0 : 1
+    const rs = R * 0.55 * vis
+    Object.assign(Transform.getMutable(starParts.rim), { position: at, rotation: rot, scale: Vector3.create(rs, rs * (0.5 + 0.5 * eyeOpen), rs) })
+    Object.assign(Transform.getMutable(starParts.eye), {
+      position: Vector3.add(at, Vector3.scale(faceDir, 0.05)),
+      rotation: rot,
+      scale: Vector3.create(rs, rs * (0.06 + 0.94 * eyeOpen), rs)
+    })
+
+    // the corona: a faint haze, swelling while it inhales
+    const inhaling = now < inhaleUntil || !!b?.inhale
+    const cs = ARENA.coronaR * 2 * (inhaling ? 1.3 + 0.08 * Math.sin(now / 90) : 1)
+    Transform.getMutable(corona).scale = Vector3.create(cs, cs, cs)
+    const ca = dead ? 0.12 : inhaling ? 0.3 : 0.1
+    Material.setPbrMaterial(corona, {
+      albedoColor: dead ? Color4.create(1, 0.75, 0.3, ca) : Color4.create(0.7, 0.25, 1, ca),
+      emissiveColor: dead ? Color3.create(1, 0.7, 0.3) : Color3.create(0.6, 0.2, 1),
+      emissiveIntensity: inhaling ? 2 : 0.8,
+      transparencyMode: 2,
+      castShadows: false
+    })
+
+    // tendrils: reaching for where their target will be during a wind-up; holding on during a grab
+    let n = 0
+    tendrilLines.clear()
+    const draw = (a: Vec3, tip: Vec3, w: number, fighterId: number) => {
+      const e = tendril(n++)
+      const d = sub(tip, a)
+      const l = Math.max(0.1, dist(tip, a))
+      Object.assign(Transform.getMutable(e), {
+        position: V(a),
+        rotation: Quaternion.fromToRotation(up, V(norm(d))),
+        scale: Vector3.create(w, l, w)
+      })
+      tendrilLines.set(fighterId, { a, b: tip })
+    }
+    if (b && !dead) {
+      for (const w of b.windups) {
+        if (w.attack !== 'tendril') continue
+        const u = Math.max(0, Math.min(1, (sNow - w.at) / w.ms))
+        const base = surface(w.aim)
+        draw(base, add(base, scale(sub(w.aim, base), 0.15 + 0.85 * u * u)), 3 + 1.5 * Math.sin(now / 50), w.targetId)
+      }
+      for (const id of b.grabs) {
+        const p = drawnAt(id)
+        if (p) draw(surface(p), p, 3.5 + 0.6 * Math.sin(now / 80), id)
+      }
+    }
+    for (let i = n; i < tendrils.length; i++) Transform.getMutable(tendrils[i]).scale = Vector3.Zero()
+
+    // flares fly out and fade after six seconds
+    for (let i = flares.length - 1; i >= 0; i--) {
+      const f = flares[i]
+      const t = (sNow - f.at) / 1000
+      if (t > 6 || dead) {
+        engine.removeEntity(f.e)
+        flares.splice(i, 1)
+        continue
+      }
+      const p = add(f.origin, scale(f.dir, f.speed * Math.max(0, t)))
+      Transform.getMutable(f.e).position = V(p)
+    }
+  })
+}
+
+/** Where a flare is now (server time), for the pilot's own hit check. */
+export const flareAt = (f: Flare, sNow: number) => add(f.origin, scale(f.dir, f.speed * Math.max(0, (sNow - f.at) / 1000)))

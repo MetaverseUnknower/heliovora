@@ -269,3 +269,21 @@ squadron in about the same.
 - Sound.
 - The exact formation.
 - The turret arc.
+
+## Amendment (user, Nov 28): darkness, radar, waking it, and the blinding light
+
+- **Darkness (user).** Space is pitch black at first: a black dome around the arena hides the sky. Each fighter has a
+  headlight that lights what is in front of it; wingmates show as small running lights.
+- **Radar (user).** A round HUD radar shows the star eater (a big faint blip), wingmates, and, once it is awake,
+  incoming tendrils and flares. On the first flight out it is the only way to find the star eater.
+- **Waking it (user).** The star eater sits dormant: a black crust, nothing glowing, seen only in your headlight. It
+  does not attack until someone shoots it. The first hit wakes it: the violet veins light up, it roars, the fight
+  begins.
+- **Cracks of starlight (user).** As its health falls, the gold cracks in its crust widen and more starlight pours out,
+  so the arena brightens as you win. That light blinds:
+  - **Glare:** facing the cracks washes your screen out, more the weaker it is. Glare only hides things (my call:
+    the monster gets no bonus from it; looking into the light is your risk).
+  - **Shafts:** from phase 2 (one shaft) and phase 3 (two), beams of light sweep slowly out of the cracks. A shaft
+    passing over a fighter blinds it, whiting out the screen for a moment, **and gives the monster an opening on it
+    (user)**: if it is between attacks, it lashes a tendril at the blinded fighter on a short wind-up.
+  - Winning burns the crust away entirely.
