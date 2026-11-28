@@ -9,13 +9,42 @@ import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bmesh, bpy
 from mathutils import Vector as V
-from waitlib import clear, export, mat, srgb
+import numpy as np
+from waitlib import clear, export, fbm, image, mat, srgb, strokes
 
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs', 'previews')
 PREVIEW = os.environ.get('PREVIEW') == '1'
 clear()
 scene = bpy.context.scene
-HULL = mat('Hull', srgb('#d9d2bf'), rough=.5, metal=.45, emit=.15, emit_color=srgb('#ece6d6'))
+# ---- a worn hull (playtest: "a little more worn down"): cream paint over panels, grime gathered in streaks, scratches
+# through to the metal, scorching; box-projected at 4 m to the image
+S = 1024
+rng = np.random.default_rng(3)
+paint = np.array(srgb('#d9d2bf'), np.float32)
+tex = np.ones((S, S, 3), np.float32) * paint
+# panel lines: an uneven grid of dark seams
+seams = np.zeros((S, S), np.float32)
+for k in range(0, S, 128):
+    seams[max(0, k - 2):k + 2, :] = 1
+    seams[:, max(0, k + int(rng.integers(-30, 30)) % S - 2):k + 2] = 1
+for _ in range(40):  # some panels split again
+    x, y = rng.integers(0, S, 2)
+    if rng.random() < .5: seams[y:y + 2, x:min(S, x + 128)] = 1
+    else: seams[y:min(S, y + 128), x:x + 2] = 1
+grime = np.clip((fbm(S, S, 6, 5, 11) - .45) * 2.2, 0, 1) * .55
+streak = np.clip(fbm(S, S, 3, 3, 23, aspect=6) - .5, 0, 1) * .6  # long streaks along the hull
+dirt = np.clip(grime + streak, 0, .75)
+tex = tex * (1 - dirt[..., None] * .7) + np.array(srgb('#4a4035'))[None, None] * dirt[..., None] * .7
+tex = tex * (1 - seams[..., None] * .55)
+segs = []
+for _ in range(260):  # scratches: short bright strokes through the paint to bare metal
+    x, y = rng.uniform(0, S, 2); a = rng.uniform(-.5, .5) + (np.pi / 2 if rng.random() < .3 else 0); l = rng.uniform(6, 40)
+    segs.append((x, y, x + np.cos(a) * l, y + np.sin(a) * l))
+scr = strokes(S, S, segs, 0.6)
+tex = tex * (1 - scr[..., None]) + np.array(srgb('#c9ccd0'))[None, None] * scr[..., None]
+scorch = np.clip((fbm(S, S, 4, 4, 41) - .6) * 3, 0, 1)
+tex = tex * (1 - scorch[..., None] * .5)
+HULL = mat('Hull', (1, 1, 1), image('fighter_hull', np.clip(tex, 0, 1)), rough=.6, metal=.4)
 TRIM = mat('Trim', srgb('#3fae5a'), rough=.4, metal=.1, emit=.4, emit_color=srgb('#3fae5a'))
 DARK = mat('Dark', srgb('#3a4048'), rough=.45, metal=.75, emit=.05, emit_color=srgb('#3a4048'))
 GLASS = mat('Glass', srgb('#0d3440'), rough=.05, metal=.3, emit=1.2, emit_color=srgb('#2fd8e8'))
@@ -23,7 +52,20 @@ GLOW = mat('Engine', srgb('#7ff6ff'), rough=.3, emit=8, emit_color=srgb('#5ff0ff
 MATS = [HULL, TRIM, DARK, GLASS, GLOW]
 
 
+def box_uv(bm, size=4.0):
+    """Box projection: each face takes the two axes across its normal, one image per `size` metres."""
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        n = f.normal
+        ax = max(range(3), key=lambda k: abs(n[k]))
+        a, b = [(1, 2), (0, 2), (0, 1)][ax]
+        for l in f.loops:
+            l[uv].uv = (l.vert.co[a] / size, l.vert.co[b] / size)
+
+
 def obj(name, bm, mats=MATS):
+    bm.normal_update()
+    box_uv(bm)
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
@@ -111,6 +153,26 @@ for s in (1, -1):
     # pipes along the hull's flanks
     for z in (-.15, .15):
         loft(bm, [(-1.8, s * .9, z, .05, .05), (2.2, s * .98, z, .05, .05)], sides=6, mi=2)
+# X-wings: two per side off each nacelle, one up and one down (playtest: "some x-wings and thrusters"), each with a
+# thruster pod and a cannon at its tip
+def wing(s, up):
+    t = bmesh.new()
+    slab(t, [(0, .5), (2.7, 1.3), (2.7, 2.7), (0, 3.0)], .09, 0)  # root on the nacelle, tapering out
+    a = math.radians(22 if up else -22)
+    for v in t.verts:
+        x, y, z = v.co
+        v.co = V((s * (1.75 + math.cos(a) * x) - s * math.sin(a) * 0 , y, math.sin(a) * x + z * math.cos(a)))
+    tm = bpy.data.meshes.new('wing')
+    t.to_mesh(tm)
+    t.free()
+    bm.from_mesh(tm)
+    tx, tz = s * (1.75 + math.cos(a) * 2.75), math.sin(a) * 2.75
+    loft(bm, [(.9, tx, tz, .05, .05), (1.1, tx, tz, .17, .17), (2.9, tx, tz, .17, .17), (3.0, tx, tz, .15, .15)], sides=8, mi=2)
+    loft(bm, [(2.98, tx, tz, .12, .12), (3.06, tx, tz, .1, .1)], sides=8, mi=4)  # its thruster's glow
+    loft(bm, [(-1.6, tx, tz, .04, .04), (1.0, tx, tz, .05, .05)], sides=6, mi=2)  # the cannon
+    box(bm, tx - .02, tx + .02, .6, 2.9, tz - .02 + (.1 if up else -.14), tz + (.14 if up else -.1), 1)  # a green stripe
+    return tx, tz
+TIPS = [wing(s, up) for s in (1, -1) for up in (True, False)]
 # the main thruster at the back of the hull
 loft(bm, [(3.68, 0, 0, .55, .34), (3.76, 0, 0, .5, .3)], sides=8, mi=4)
 # a fuel tank slung under the keel, and an antenna mast
@@ -136,8 +198,9 @@ xs = [v.co.x for v in o_hull.data.vertices]
 ys = [v.co.y for v in o_hull.data.vertices]
 zs = [v.co.z for v in o_hull.data.vertices]
 print('CHECK fighter length', round(max(ys) - min(ys), 2), 'span', round(max(xs) - min(xs), 2), 'height', round(max(zs) - min(zs), 2), 'nose y', round(min(ys), 2))
-assert 7.5 < max(ys) - min(ys) < 9 and min(ys) < -4 and 4.5 < max(xs) - min(xs) < 6
+assert 7.5 < max(ys) - min(ys) < 9 and min(ys) < -4 and 8 < max(xs) - min(xs) < 10
 print('CHECK tris', sum(len(p.vertices) - 2 for p in o_hull.data.polygons))
+print('CHECK wingtips', [(round(x, 2), round(z, 2)) for x, z in TIPS])
 TURRET_AT = (0, 1.2, .7)  # where the turret sits on the hull's top (Blender), behind the canopy; rig.ts TURRET_AT
 
 if PREVIEW:
