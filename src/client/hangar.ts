@@ -1,9 +1,10 @@
 // The carrier's hangar deck: where you arrive, read what's going on, and board. Each fighter has a PILOT and a
 // COPILOT pad; click one to board (click your own again to leave). A board over the bay counts down the launch.
-import { engine, Entity, GltfContainer, InputAction, LightSource, Material, MeshCollider, MeshRenderer, pointerEventsSystem, TextShape, Transform } from '@dcl/sdk/ecs'
+import { engine, Entity, GltfContainer, LightSource, Material, MeshCollider, MeshRenderer, TextShape, Transform } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { getPlayer } from '@dcl/sdk/players'
 import { BAY, HANGAR, HANGAR_SPOTS, SPAWN } from '../shared/formation'
+import { newPadWalk, Pad as PadSpot, padAt, padStep } from '../shared/pads'
 import { movePlayerTo } from '~system/RestrictedActions'
 import { getExplorerInformation } from '~system/Runtime'
 import { Seat } from '../shared/run'
@@ -16,7 +17,7 @@ import { FighterModel, makeFighter, placeFighter, TINTS } from './rig'
 const nameOf = (a: string) => (a ? getPlayer({ userId: a })?.name || a.slice(0, 6) : '')
 export const ARRIVAL_CARD =
   'THE HOLLOW\n\nSomething has eaten the light of a garden world’s star. It sleeps in the dark ahead.\nWake it. Burn it out.\n\n' +
-  'Click a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
+  'Walk onto a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
   'Mouse: point the ship   W / S: thrust / reverse   A / D: strafe   Space / Shift: up / down\n' +
   '3 / 4: roll   E: boost   F or click: fire   1: dodge   2: flip\n' +
   'You keep your momentum, and the star pulls: dive past it to slingshot.\n' +
@@ -24,7 +25,7 @@ export const ARRIVAL_CARD =
 
 export const ARRIVAL_CARD_PHONE =
   'THE HOLLOW\n\nSomething has eaten the light of a garden world\u2019s star. It sleeps in the dark ahead.\nWake it. Burn it out.\n\n' +
-  'Tap a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
+  'Walk onto a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
   'Steer: joystick (inverted: pull back to climb)\n' +
   'Fire: tap the right side or F   Boost: E   Dodge: jump\n' +
   'Dodge when a tendril reaches for you. Fire when its rift opens.'
@@ -43,11 +44,6 @@ function pad(fighter: number, seat: Seat, x: number, z: number) {
   const label = engine.addEntity()
   Transform.create(label, { position: Vector3.create(x, 2.2, z) })
   TextShape.create(label, { text: '', fontSize: 4, textColor: Color4.create(tint.r, tint.g, tint.b, 1) })
-  pointerEventsSystem.onPointerDown({ entity: e, opts: { button: InputAction.IA_POINTER, hoverText: seat === 'pilot' ? 'Board as pilot' : 'Board as copilot', maxDistance: 12 } }, () => {
-    const s = mySeat()
-    if (s && s.fighterId === fighter && s.seat === seat) send({ kind: 'leave' })
-    else send({ kind: 'board', fighter, seat })
-  })
   pads.push({ e, label, fighter, seat })
 }
 
@@ -103,6 +99,24 @@ export function setupHangar() {
   }).catch(() => {})
   hudState.cardUntil = Date.now() + 16000
   hudState.mode = 'hangar'
+
+  // walk onto a pad to claim its seat; step off it before launch to give it up (shared/pads.ts)
+  let walk = newPadWalk()
+  const padSpots: PadSpot[] = pads.map((p) => {
+    const t = Transform.get(p.e).position
+    return { fighter: p.fighter, seat: p.seat, x: t.x, z: t.z }
+  })
+  engine.addSystem(() => {
+    const me = Transform.getOrNull(engine.PlayerEntity)
+    const onDeck = hudState.mode === 'hangar' || hudState.mode === 'none'
+    if (me && onDeck) {
+      const s = mySeat()
+      const r = padStep(walk, padAt(me.position, padSpots), Date.now() / 1000, padSpots, s ? { fighter: s.fighterId, seat: s.seat } : null, runView()?.phase ?? 'waiting')
+      walk = r.state
+      if (r.intent?.kind === 'board') send({ kind: 'board', fighter: r.intent.fighter, seat: r.intent.seat })
+      else if (r.intent?.kind === 'leave') send({ kind: 'leave' })
+    } else walk = newPadWalk()
+  })
 
   engine.addSystem(() => {
     const rv = runView()
