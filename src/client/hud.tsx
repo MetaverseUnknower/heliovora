@@ -72,14 +72,17 @@ function Hud() {
       ) : null}
       {flying ? <Radar /> : null}
       {flying ? (
-        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '47%', left: '50%' }, width: 22, height: 22, margin: { left: -11, top: -11 } }}>
+        // dead centre, where the explorer's own crosshair sits (it hides itself under a scene camera): shots go exactly
+        // where the screen's centre points (aim.ts crosshairShot)
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '50%', left: '50%' }, width: 22, height: 22, margin: { left: -11, top: -11 } }}>
           <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 10, top: 0 }, width: 2, height: 22 }} uiBackground={{ color: reticle }} />
           <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 10 }, width: 22, height: 2 }} uiBackground={{ color: reticle }} />
         </UiEntity>
       ) : null}
       {flying && h.range.text ? (
-        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '51%' }, width: '100%', justifyContent: 'center' }}>
-          <Label value={h.range.text} fontSize={15} color={h.range.inRange ? Color4.create(0.4, 1, 0.9, 0.9) : Color4.create(1, 0.6, 0.25, 0.95)} />
+        // out of the middle (playtest): just above the radar on desktop, just under it on a phone
+        <UiEntity uiTransform={{ positionType: 'absolute', position: h.phone ? { right: 16, top: 84 + 180 + 6 } : { right: 24, bottom: 24 + 270 + 6 }, width: 270, height: 22, justifyContent: 'flex-end' }}>
+          <Label value={h.range.text} fontSize={15} textAlign="middle-right" uiTransform={{ width: "100%", height: "100%" }} color={h.range.inRange ? Color4.create(0.4, 1, 0.9, 0.9) : Color4.create(1, 0.6, 0.25, 0.95)} />
         </UiEntity>
       ) : null}
       {h.warn || h.held ? (
