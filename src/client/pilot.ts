@@ -9,6 +9,7 @@ import { boundary, Flight, forward, newFlight, pullAt, rolling, stepFlight } fro
 import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
 import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
 import { fire } from './guns'
+import { closestApproach } from '../shared/sweep'
 import { nextSeq } from '../shared/seq'
 import { sfx, SFX } from './audio'
 import { hudState } from './hudState'
@@ -128,7 +129,7 @@ export function setupPilot() {
     }
     const sNow = serverNow()
     for (const fl of flares)
-      if (!fl.hitMe && !rolling(f) && dist(flareAt(fl, sNow), f.pos) < 3) {
+      if (!fl.hitMe && !rolling(f) && closestApproach(before.pos, f.pos, flareAt(fl, sNow - dt * 1000), flareAt(fl, sNow)) < 3) {
         fl.hitMe = true
         send({ kind: 'hurt', amount: FLARE_DMG, cause: 'flare' })
       }

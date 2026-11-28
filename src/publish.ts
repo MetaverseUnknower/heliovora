@@ -38,7 +38,7 @@ export function createPublisher(sync: boolean) {
       last.f[i] = j
       const p = f.pose
       FighterState.createOrReplace(fighterE[i], {
-        id: f.id, pilot: f.pilot, copilot: f.copilot, hull: f.hull, state: f.state, downAt: f.downAt, held: f.held,
+        id: f.id, pilot: f.pilot, copilot: f.copilot, hull: f.hull, state: f.state, downAt: f.downAt, launchAt: f.launchAt, held: f.held,
         hasPose: !!p, x: p?.x ?? 0, y: p?.y ?? 0, z: p?.z ?? 0, yaw: p?.yaw ?? 0, pitch: p?.pitch ?? 0, bank: p?.bank ?? 0,
         seq: p?.seq ?? 0, t: p?.t ?? 0
       })

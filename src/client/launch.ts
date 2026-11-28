@@ -56,14 +56,16 @@ export function setupLaunch() {
     const fv = fighterViews()
     const seat = mySeat()
     const t = rv ? (serverNow() - rv.phaseAt) / 1000 : 0
+    // the squadron's launch takes LAUNCH_S; a latecomer's short one runs the same curve at double speed
+    const launchT = (f: { launchAt: number }) => (rv?.phase === 'launching' ? t : ((serverNow() - f.launchAt) / 1000) * 2)
 
     // every launching fighter flies its curve
     fv.forEach((f) => {
       if (!f) return
       if (!models[f.id]) models[f.id] = makeFighter(TINTS[f.id])
-      const launching = rv?.phase === 'launching' && f.state === 'launching'
+      const launching = f.state === 'launching' && (rv?.phase === 'launching' || rv?.phase === 'fighting')
       if (launching) {
-        const p = launchPath(f.id, t)
+        const p = launchPath(f.id, launchT(f))
         placeFighter(models[f.id], { ...p, bank: 0 })
         setDrawn(f.id, p)
       } else placeFighter(models[f.id], null)
@@ -71,7 +73,7 @@ export function setupLaunch() {
 
     // aboard a launching fighter: park, and watch the cutscene
     const mine = seat ? fv[seat.fighterId] : undefined
-    if (rv?.phase === 'launching' && mine?.state === 'launching') {
+    if (mine?.state === 'launching' && (rv?.phase === 'launching' || rv?.phase === 'fighting')) {
       if (!watching) {
         watching = true
         parkAvatar()
@@ -80,8 +82,9 @@ export function setupLaunch() {
         hudState.mode = 'watch'
         hudState.card = ''
       }
-      const u = t / LAUNCH_S
-      const p = launchPath(seat!.fighterId, t)
+      const lt = launchT(mine)
+      const u = lt / LAUNCH_S
+      const p = launchPath(seat!.fighterId, lt)
       if (u < 0.3) placeCamera({ x: MID, y: 9, z: HANGAR.z0 + 3 }, { x: MID, y: 3, z: BAY.z })
       else if (u < 0.62) placeCamera({ x: MID + 46, y: 22, z: BAY.z + 34 }, p)
       else {
@@ -94,7 +97,8 @@ export function setupLaunch() {
     // into the fight: in formation straight after the launch, from the bay mouth after a relaunch or a late launch
     const flying = mine?.state === 'flying'
     if (flying && seat?.seat === 'pilot' && !pilotState()) {
-      const fresh = watching && rv?.phase === 'fighting'
+      // straight out of a launch (the squadron's, or a latecomer's short one): in formation; after a relaunch: the bay
+      const fresh = watching
       // a copilot who takes the stick keeps flying from where the fighter is
       const was = copilotState() ? fleetPose(seat.fighterId) : null
       if (copilotState()) stopCopilot()

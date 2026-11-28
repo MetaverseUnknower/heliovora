@@ -22,6 +22,7 @@ export const FighterState = engine.defineComponent('hollowstar::FighterState', {
   hull: Schemas.Number,
   state: Schemas.String,
   downAt: Schemas.Number,
+  launchAt: Schemas.Number,
   held: Schemas.Boolean,
   hasPose: Schemas.Boolean,
   x: Schemas.Number,

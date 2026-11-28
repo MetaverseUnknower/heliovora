@@ -21,6 +21,7 @@ export type FighterView = {
   hull: number
   state: FighterStateName
   downAt: number
+  launchAt: number
   held: boolean
   pose: Pose | null
 }
@@ -48,7 +49,7 @@ export type RunEvent =
 export type HitTarget = 'core' | 'star' | { tendril: number }
 export type RunDeps = { now(): number; rnd(): number; send(to: string[] | 'all', ev: RunEvent): void; log(m: string): void }
 
-type Fighter = FighterView & { launchAt: number; vel: Vec3; rollingUntil: number; coronaAt: number }
+type Fighter = FighterView & { vel: Vec3; rollingUntil: number; coronaAt: number }
 
 export function createRun(deps: RunDeps) {
   const fresh = (id: number): Fighter => ({
@@ -275,7 +276,7 @@ export function createRun(deps: RunDeps) {
 
     runView: (): RunView => ({ ...view, crewCount: crewed().length }),
     fighterViews: (): FighterView[] =>
-      fighters.map(({ id, pilot, copilot, hull, state, downAt, held, pose }) => ({ id, pilot, copilot, hull, state, downAt, held, pose })),
+      fighters.map(({ id, pilot, copilot, hull, state, downAt, launchAt, held, pose }) => ({ id, pilot, copilot, hull, state, downAt, launchAt, held, pose })),
     bossView: (): BossView => ({
       hp: boss.hp,
       maxHp: boss.maxHp,

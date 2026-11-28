@@ -276,3 +276,11 @@ describe('review fixes', () => {
     expect(Number.isFinite(f(0).pose!.x)).toBe(true)
   })
 })
+
+describe('the latecomer’s short launch', () => {
+  it('shows when a fighter started launching', () => {
+    solo()
+    run.board('b', 1, 'pilot')
+    expect(f(1).launchAt).toBe(now)
+  })
+})
