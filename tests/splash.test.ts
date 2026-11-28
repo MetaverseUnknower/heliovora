@@ -68,9 +68,11 @@ describe('wrapPractice (endless space: fly off one edge, come back in at the oth
     expect(w.y).toBeCloseTo(C.y + 30)
     expect(dist(w, C)).toBeLessThan(ARENA.radius - 30)
   })
-  it('wraps the ceiling and floor too', () => {
-    expect(wrapPractice({ x: C.x, y: ARENA.ceilY - 5, z: C.z + 200 }).y).toBeLessThan(ARENA.floorY + 40)
-    expect(wrapPractice({ x: C.x, y: ARENA.floorY + 5, z: C.z + 200 }).y).toBeGreaterThan(ARENA.ceilY - 40)
+  it('never wraps up and down: flying low or high, you stay where you are (the floor and ceiling hold you)', () => {
+    const low = { x: C.x, y: ARENA.floorY + 5, z: C.z + 200 }
+    const high = { x: C.x, y: ARENA.ceilY - 5, z: C.z + 200 }
+    expect(wrapPractice(low)).toEqual(low)
+    expect(wrapPractice(high)).toEqual(high)
   })
 })
 
@@ -88,5 +90,21 @@ describe('the carrier ring (fly through it to finish practice)', () => {
     const side = (p: { x: number; y: number; z: number }) => ({ ...p, x: p.x + RING.r + 2 })
     expect(throughRing(side(a), side(b))).toBe(false)
     expect(throughRing(a, { ...a, z: a.z - 1 })).toBe(false) // not yet at it
+  })
+})
+
+describe('the way to the ring is never wrapped (playtest: "it keeps moving me before i can actually get to the carrier")', () => {
+  it('approaching the carrier from any angle, near the arena\'s edge, you stay put', () => {
+    for (const dx of [-200, -120, 0, 120, 200])
+      for (const dz of [-30, 10, 60, 120])
+        for (const dy of [-14, 0, 10]) {
+          // low (under the ring, down by the bay), level, or above; between the ring and the carrier too
+          const p = { x: RING.c.x + dx, y: RING.c.y + dy, z: RING.c.z + dz }
+          expect(wrapPractice(p)).toEqual(p)
+        }
+  })
+  it('still wraps at the arena\'s edge far from the carrier', () => {
+    const p = { x: C.x + ARENA.radius - 20, y: C.y, z: C.z + 100 }
+    expect(wrapPractice(p)).not.toEqual(p)
   })
 })

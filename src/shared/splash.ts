@@ -46,20 +46,23 @@ export function splashStep(s: SplashState, e: SplashEvent): SplashState {
 }
 
 /** Endless space for practice: near the arena's edge you come back in on the opposite side (same height, same
- *  heading), and the ceiling wraps to the floor and back; the arena's own push-back never gets a say. */
+ *  heading); the arena's own push-back never gets a say, except on the way to the carrier (below). */
 export function wrapPractice(p: Vec3): Vec3 {
   const C = ARENA.center
+  // never on the way to the carrier: it sits at the arena's edge, low, so its approach crossed both wraps (playtest:
+  // "it keeps moving me before i can actually get to the carrier"); there the arena's own push-back does the job
+  if (Math.hypot(p.x - RING.c.x, p.y - RING.c.y, p.z - RING.c.z) < RING_CLEAR) return p
   let q = p
   const d = Math.hypot(p.x - C.x, p.y - C.y, p.z - C.z)
   if (d > ARENA.radius - 30) q = { x: C.x - (p.x - C.x) * 0.94, y: p.y, z: C.z - (p.z - C.z) * 0.94 }
-  if (q.y > ARENA.ceilY - 15) q = { ...q, y: ARENA.floorY + 25 }
-  else if (q.y < ARENA.floorY + 15) q = { ...q, y: ARENA.ceilY - 25 }
+  // no vertical wrap: it threw anyone flying low (down by the bay) to the ceiling; the floor and ceiling hold you
   return q
 }
 
 /** The ring in front of the carrier's bay: fly through it to prove you're ready (playtest: "let them fly to the
  *  carrier during their flight as a way to prove they are ready"). Facing north, out over the dark. */
 export const RING = { c: { x: (BAY.x0 + BAY.x1) / 2, y: 30, z: BAY.z + 40 }, r: 12 }
+const RING_CLEAR = 260 // no wrapping this close to it
 
 /** Did the ship's path from a to b pass through the ring (either way)? */
 export function throughRing(a: Vec3, b: Vec3): boolean {
