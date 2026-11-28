@@ -15,20 +15,13 @@ import { send } from './net'
 import { FighterModel, makeFighter, placeFighter, TINTS } from './rig'
 
 const nameOf = (a: string) => (a ? getPlayer({ userId: a })?.name || a.slice(0, 6) : '')
-export const ARRIVAL_CARD =
-  'THE HOLLOW\n\nSomething has eaten the light of a garden world’s star. It sleeps in the dark ahead.\nWake it. Burn it out.\n\n' +
-  'Walk onto a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
-  'Mouse: point the ship   W / S: thrust / reverse   A / D: strafe\n' +
-  'Space / Shift: up / down   3 / 4: roll   E: boost\n' +
-  'F or click: fire   1: dodge   2: flip\n' +
-  'You keep your momentum, and the star pulls: dive past it to slingshot.\n' +
-  'Dodge when a tendril reaches for you. Fire when its rift opens.'
-
+// The controls: on desktop the controls panel (assets/images/controls.png, shown by the HUD while you're on the deck
+// without a seat); phones get this short card instead (the panel shows a keyboard). The backstory isn't told here
+// (it's in the video).
 export const ARRIVAL_CARD_PHONE =
-  'THE HOLLOW\n\nSomething has eaten the light of a garden world\u2019s star. It sleeps in the dark ahead.\nWake it. Burn it out.\n\n' +
   'Walk onto a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
   'Steer: joystick (inverted: pull back to climb)\n' +
-  'Fire: tap the right side or F   Boost: E   Dodge: jump\n' +
+  'Fire: the big button   Boost: E   Dodge: jump   Flip: 2\n' +
   'Dodge when a tendril reaches for you. Fire when its rift opens.'
 
 type Pad = { e: Entity; label: Entity; fighter: number; seat: Seat }
@@ -94,11 +87,11 @@ export function setupHangar() {
 
   // everyone starts on the deck, wherever the explorer put them
   movePlayerTo({ newRelativePosition: Vector3.create(SPAWN.x, SPAWN.y, SPAWN.z), cameraTarget: Vector3.create(SPAWN.x, 2, BAY.z) }).catch(() => {})
-  hudState.card = ARRIVAL_CARD
   getExplorerInformation({}).then((e) => {
-    if (e.platform === 'mobile') hudState.card = ARRIVAL_CARD_PHONE
+    if (e.platform !== 'mobile') return
+    hudState.card = ARRIVAL_CARD_PHONE
+    hudState.cardUntil = Date.now() + 16000
   }).catch(() => {})
-  hudState.cardUntil = Date.now() + 16000
   hudState.mode = 'hangar'
 
   // walk onto a pad to claim its seat; step off it before launch to give it up (shared/pads.ts)

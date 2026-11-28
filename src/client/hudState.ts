@@ -12,6 +12,7 @@ export const hudState = {
   bossAwake: false,
   worldSaved: false,
   warn: '',
+  seated: false, // aboard a fighter (hides the controls panel on the deck)
   range: { inRange: false, text: '' }, // the readout under the crosshair (shared/range.ts)
   warnTone: 'warn' as 'none' | 'danger' | 'warn' | 'go',
   // what's under the crosshair: a shot would land in the open rift, on the star, or nothing in reach

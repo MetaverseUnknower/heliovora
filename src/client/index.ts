@@ -39,6 +39,7 @@ export function startClient() {
   engine.addSystem(() => {
     const rv = runView()
     const seat = mySeat()
+    hudState.seated = !!seat
     const now = Date.now()
     // DEBUG: the first client boards pilot 0 by itself, a second rides along as its copilot
     if (DEBUG && rv && !seat && (rv.phase === 'waiting' || rv.phase === 'countdown' || rv.phase === 'fighting') && now - asked > 3000) {

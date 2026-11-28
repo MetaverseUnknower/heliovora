@@ -1,5 +1,6 @@
 // The HUD: hull, boost and roll, the carrier's reserve, the star's health, warnings, a centred card, the radar, and
 // the white of the star's light when it blinds you.
+import { engine, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { Color4 } from '@dcl/sdk/math'
 import ReactEcs, { Label, ReactEcsRenderer, UiEntity } from '@dcl/sdk/react-ecs'
 import { hudState as h } from './hudState'
@@ -42,6 +43,20 @@ function Radar() {
         )
       })}
     </UiEntity>
+  )
+}
+
+/** The controls panel (Unknower's image), on the deck while you have no seat: 2:1, sized to the screen, up top so the
+ *  pads stay in view below it. */
+function ControlsPanel() {
+  const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
+  const cw = canvas?.width ?? 1600
+  const w = Math.min(900, cw * 0.5)
+  return (
+    <UiEntity
+      uiTransform={{ positionType: 'absolute', position: { top: 70, left: (cw - w) / 2 }, width: w, height: w / 2 }}
+      uiBackground={{ texture: { src: 'assets/images/controls.png' }, textureMode: 'stretch' }}
+    />
   )
 }
 
@@ -101,6 +116,7 @@ function Hud() {
       {white > 0.01 ? (
         <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }} uiBackground={{ color: Color4.create(1, 0.97, 0.88, white) }} />
       ) : null}
+      {!h.phone && h.mode === 'hangar' && !h.seated ? <ControlsPanel /> : null}
       {h.card && now < h.cardUntil ? (
         <UiEntity
           uiTransform={{ positionType: 'absolute', position: { top: h.mode === 'watch' ? '58%' : '26%', left: '25%' }, width: '50%', height: 22 * (h.card.split('\n').length + 2) + 24, padding: 12 }}
