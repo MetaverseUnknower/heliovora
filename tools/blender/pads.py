@@ -105,6 +105,38 @@ def holo(tint):
     return t[None, None] * np.ones((h, w, 1), np.float32) * a[..., None], a  # premultiplied: faint parts give off little
 
 
+def beam_tex(tint):
+    """A beam of light: bright at its foot, fading as it rises; soft at its sides."""
+    h, w = 256, 32
+    t = np.array(hexs(tint), np.float32)
+    y = (np.arange(h, dtype=np.float32) + 0.5) / h  # 0 = the foot (uv v 0)
+    x = (np.arange(w, dtype=np.float32) + 0.5) / w
+    Y, X = np.meshgrid(y, x, indexing='ij')
+    a = (1 - Y) ** 1.6 * np.exp(-((X - 0.5) / 0.22) ** 2)
+    core = np.exp(-((X - 0.5) / 0.07) ** 2) * (1 - Y) ** 2.5
+    rgb = t * a[..., None] + (1 - t) * core[..., None] * 0.6  # a whiter core
+    return np.clip(rgb, 0, 1), np.clip(a + core * 0.3, 0, 1)
+
+
+def beams(name, m, n=14, r=1.43):
+    """Slim vertical beams round the pad's rim, of uneven heights; each two crossed panels, seen from anywhere."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new()
+    rnd = np.random.default_rng(3)
+    for k in range(n):
+        a = 2 * math.pi * (k + rnd.uniform(-0.25, 0.25)) / n
+        cx, cy = r * math.cos(a), r * math.sin(a)
+        top = H + rnd.uniform(1.4, 2.6)
+        w = rnd.uniform(0.05, 0.09)
+        for ang in (a, a + math.pi / 2):
+            dx, dy = -math.sin(ang) * w, math.cos(ang) * w
+            vs = [bm.verts.new(p) for p in ((cx - dx, cy - dy, H), (cx + dx, cy + dy, H), (cx + dx, cy + dy, top), (cx - dx, cy - dy, top))]
+            f = bm.faces.new(vs)
+            for loop, c in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+                loop[uv].uv = c
+    return obj(name, bm, m, two_sided=True)
+
+
 def obj(name, bm, m, two_sided=False):
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
@@ -185,9 +217,14 @@ def build(i, tint):
     lit = mat(f'PadDecalOn{i}', (1, 1, 1), image(f'pad_decal_on_{i}', rgb, a), rough=.4, emit=2.2, emit_img=True, blend=True)
     hrgb, ha = holo(tint)
     band_m = mat(f'PadBand{i}', (1, 1, 1), image(f'pad_band_{i}', hrgb, ha), rough=1, emit=1.6, emit_img=True, blend=True)
-    on = [quad('onDecal', R - 0.055, H + 0.004, lit), wall('onBand', 1.55, -10, 190, 0.95, 1.4, band_m)]
+    brgb, ba = beam_tex(tint)
+    beam_m = mat(f'PadBeam{i}', (1, 1, 1), image(f'pad_beam_{i}', brgb, ba), rough=1, emit=2.0, emit_img=True, blend=True)
+    on = [quad('onDecal', R - 0.055, H + 0.004, lit), beams('onBeams', beam_m)]
     export(f'pad_{i}_on.glb', on)
-    return on
+    # the hologram band on its own, so the game can turn it slowly round you (playtest: "slowly rotate around the pad")
+    band = [wall('onBand', 1.55, -10, 190, 0.95, 1.4, band_m)]
+    export(f'pad_{i}_band.glb', band)
+    return on + band
 
 
 if PREVIEW:

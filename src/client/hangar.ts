@@ -20,7 +20,7 @@ const nameOf = (a: string) => (a ? getPlayer({ userId: a })?.name || a.slice(0, 
 // The controls: on desktop the controls panel (assets/images/controls.png, shown by the HUD while you're on the deck
 // without a seat); phones get a short card (i18n phoneCard) instead. The backstory isn't told here (it's in the video).
 
-type Pad = { e: Entity; glow: Entity; label: Entity; tag: Entity; icon: Entity; iconOn: boolean | null; shown: boolean; fighter: number; seat: Seat }
+type Pad = { e: Entity; glow: Entity; band: Entity; label: Entity; tag: Entity; icon: Entity; iconOn: boolean | null; shown: boolean; fighter: number; seat: Seat }
 const parked: FighterModel[] = []
 const pads: Pad[] = []
 
@@ -34,6 +34,10 @@ function pad(fighter: number, seat: Seat, x: number, z: number) {
   const glow = engine.addEntity()
   Transform.create(glow, { parent: carrierRoot(), position: Vector3.create(x, 0, z), rotation: Quaternion.fromEulerDegrees(0, 180, 0), scale: Vector3.Zero() })
   GltfContainer.create(glow, { src: `assets/models/pad_${fighter}_on.glb` })
+  // the hologram band, turning slowly round you (playtest)
+  const band = engine.addEntity()
+  Transform.create(band, { parent: carrierRoot(), position: Vector3.create(x, 0, z), scale: Vector3.Zero() })
+  GltfContainer.create(band, { src: `assets/models/pad_${fighter}_band.glb` })
   // beside it, turned to whoever's looking: its icon (the seat, the turret: the playtest icon set) over its name and state
   const tag = engine.addEntity()
   Transform.create(tag, { parent: carrierRoot(), position: Vector3.create(x + (seat === 'pilot' ? -1.9 : 1.9), 1.4, z) })
@@ -44,7 +48,7 @@ function pad(fighter: number, seat: Seat, x: number, z: number) {
   const label = engine.addEntity()
   Transform.create(label, { parent: tag, position: Vector3.create(0, -0.12, 0) })
   TextShape.create(label, { text: '', fontSize: 2.3, textColor: Color4.create(tint.r, tint.g, tint.b, 1), outlineWidth: 0.12, outlineColor: Color3.create(0, 0, 0) })
-  pads.push({ e, glow, label, tag, icon, iconOn: null, shown: true, fighter, seat })
+  pads.push({ e, glow, band, label, tag, icon, iconOn: null, shown: true, fighter, seat })
 }
 
 export function setupHangar() {
@@ -147,6 +151,7 @@ export function setupHangar() {
         GltfContainer.createOrReplace(p.e, { src: `assets/models/pad_${p.fighter}${shown ? '' : '_off'}.glb` })
         if (!shown) {
           Transform.getMutable(p.glow).scale = Vector3.Zero()
+          Transform.getMutable(p.band).scale = Vector3.Zero()
           TextShape.getMutable(p.label).text = ''
           p.iconOn = null
           const tex = Material.Texture.Common({ src: `assets/images/icons/${p.seat}-white.png` })
@@ -166,6 +171,9 @@ export function setupHangar() {
       const want = lit ? Vector3.One() : Vector3.Zero()
       const g = Transform.getMutable(p.glow)
       if (!Vector3.equals(g.scale, want)) g.scale = want
+      const bt = Transform.getMutable(p.band)
+      if (!Vector3.equals(bt.scale, want)) bt.scale = want
+      if (lit) bt.rotation = Quaternion.fromEulerDegrees(0, 180 + ((now * 14 + p.fighter * 40) % 360), 0) // 14° a second
       if (p.iconOn !== lit) {
         p.iconOn = lit
         const tint = TINTS[p.fighter]
