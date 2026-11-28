@@ -39,6 +39,8 @@ export function setupAudio() {
   const drone = bed(S('star_bed'))
   const gold = bed(S('star_gold'))
   const engineBed = bed(A('engine_loop.wav'))
+  // on the carrier's deck: "The Unknown Awaits" (added by Unknower), fading out as you launch
+  const deckMusic = bed(A('The_Unknown_Awaits.mp3'))
   const burn = bed(S('fx_burn'))
   const alarm = bed(S('fx_lowhp'))
   let lastHull = 100
@@ -103,7 +105,9 @@ export function setupAudio() {
       const a = AudioSource.getMutable(e)
       a.volume = (a.volume ?? 0) + (want - (a.volume ?? 0)) * k
     }
-    fade(wind, awake || won ? 0 : 0.55)
+    const onDeck = hudState.mode === 'hangar' || hudState.mode === 'none'
+    fade(deckMusic, onDeck ? 0.5 : 0)
+    fade(wind, awake || won || onDeck ? 0 : 0.55)
     fade(drone, awake ? 0.45 + 0.3 * (1 - b!.hp / b!.maxHp) : 0)
     fade(gold, won ? 0.6 : 0)
     fade(engineBed, hudState.mode === 'pilot' || hudState.mode === 'copilot' ? 0.25 : 0)
