@@ -77,6 +77,11 @@ function Hud() {
           <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 10 }, width: 22, height: 2 }} uiBackground={{ color: reticle }} />
         </UiEntity>
       ) : null}
+      {flying && h.range.text ? (
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '51%' }, width: '100%', justifyContent: 'center' }}>
+          <Label value={h.range.text} fontSize={15} color={h.range.inRange ? Color4.create(0.4, 1, 0.9, 0.9) : Color4.create(1, 0.6, 0.25, 0.95)} />
+        </UiEntity>
+      ) : null}
       {h.warn || h.held ? (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '60%' }, width: '100%', justifyContent: 'center' }}>
           <Label value={h.warn || (h.phone ? 'CAUGHT! MASH JUMP TO BREAK FREE' : 'CAUGHT! MASH A / D TO BREAK FREE')} fontSize={h.warnTone === 'go' ? 24 : 22} color={h.held || h.warnTone === 'danger' ? Color4.create(1, 0.4, 0.9, 1) : h.warnTone === 'go' ? GOLD : Color4.create(1, 0.7, 0.3, 1)} />

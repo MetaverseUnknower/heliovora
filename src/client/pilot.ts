@@ -9,6 +9,7 @@ import { boundary, Flight, newFlight, rolling, stepFlight } from '../shared/flig
 import { DEBUG_BOT } from '../config'
 import { stickPitch } from '../shared/controls'
 import { pilotCue } from '../shared/cues'
+import { rangeReadout } from '../shared/range'
 import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, HIT_RANGE, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
 import { add, cross, dist, dot, norm, scale, sub, Vec3 } from '../shared/vec'
 import { aimAt, fire } from './guns'
@@ -202,6 +203,7 @@ export function setupPilot() {
     })
     hudState.warn = cue.text
     hudState.warnTone = cue.tone
+    hudState.range = rangeReadout(dist(f.pos, C))
     if (p.cam) hudState.aim = aimAt(add(f.pos, scale(f.fwd, 5)), p.cam.pos, p.cam.look, f.pos)
     const rv = runView()
     if (rv) hudState.reserve = rv.reserve
