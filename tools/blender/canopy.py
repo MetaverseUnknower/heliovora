@@ -7,7 +7,8 @@
 #   canopy_fronds_p1/p3.glb     great leaf-fronds lying over the plates at r ~1.0, curling at their tips
 #   canopy_trunks.glb           vascular trunks round the sphere at r ~1.03, branching filaments, nerve knots
 # The gold star sits inside (starView scales it to 0.92 of the radius under the canopy); everything stays inside
-# 1.05 of the radius, where a fighter counts as hitting the star. Textures are procedural for now (Unknower offered
+# 1.05 of the radius, where a fighter counts as hitting the star. Coloured after Unknower's documentary slides
+# (golden-green fronds, gold veins, grey-bronze mineral scales). Textures are procedural for now (Unknower offered
 # real ones: swap them into PLATE_TEX / FROND_TEX).
 # Run: npm run models -- canopy.py   (PREVIEW=1 also renders docs/previews/canopy_*.png)
 import math, os, random, sys
@@ -36,9 +37,10 @@ def plate_tex(S=512):
     rim = np.clip((d - 0.38) / 0.08, 0, 1) * np.clip((0.56 - d) / 0.06, 0, 1)
     n = fbm(S, S, 8, 4, 11)
     veins = np.clip(1 - np.abs(fbm(S, S, 5, 3, 12) - 0.5) * 22, 0, 1)
-    base = np.array(srgb('#1a1520'), np.float32)
-    rimc = np.array(srgb('#4a3560'), np.float32)
-    vein = np.array(srgb('#7a3fb0'), np.float32)
+    # the documentary slides' palette (Unknower's Heliovora art): grey-bronze mineral scales, gold-lit veins
+    base = np.array(srgb('#26241f'), np.float32)
+    rimc = np.array(srgb('#6b604a'), np.float32)
+    vein = np.array(srgb('#d89a2a'), np.float32)
     rgb = base[None, None] * (0.7 + 0.6 * n[..., None]) + rimc[None, None] * rim[..., None] * 0.8 + vein[None, None] * veins[..., None] * 0.5
     return np.clip(rgb, 0, 1)
 
@@ -49,9 +51,9 @@ def frond_tex(S=512):
     mid = np.exp(-((x - 0.5) / 0.018) ** 2)
     side = np.clip(1 - np.abs(((y * 14 + np.abs(x - 0.5) * 9) % 1) - 0.5) * 16, 0, 1) * (np.abs(x - 0.5) > 0.03)
     n = fbm(S, S, 6, 3, 21)
-    base = np.array(srgb('#18241c'), np.float32)
-    leaf = np.array(srgb('#2e2346'), np.float32)
-    vein = np.array(srgb('#8a5fd0'), np.float32)
+    base = np.array(srgb('#3d5418'), np.float32)  # golden-green fronds, gold midribs and veins (the slides)
+    leaf = np.array(srgb('#7a8a2a'), np.float32)
+    vein = np.array(srgb('#ffc045'), np.float32)
     rgb = base[None, None] * (0.6 + 0.8 * n[..., None]) + leaf[None, None] * np.abs(x - 0.5)[..., None] + vein[None, None] * (mid * 0.9 + side * 0.25)[..., None]
     return np.clip(rgb, 0, 1)
 
@@ -63,8 +65,8 @@ FROND = mat('CanopyFrond', (1, 1, 1), FROND_TEX, rough=.7, emit=0.3, emit_img=Tr
 FROND.use_backface_culling = False
 UNDER = mat('CanopyUnder', srgb('#0b0910'), rough=.8)  # the plates' undersides: dark, so the gold only shows in the gaps
 SEAM = mat('CanopySeam', srgb('#ffc860'), rough=.3, emit=7, emit_color=srgb('#ffb040'))  # plate edges lit by the star
-BARK = mat('CanopyBark', srgb('#211a26'), rough=.8, metal=.1)
-NERVE = mat('CanopyNerve', srgb('#b070ff'), rough=.4, emit=3, emit_color=srgb('#a060ff'))
+BARK = mat('CanopyBark', srgb('#3a3020'), rough=.8, metal=.1)
+NERVE = mat('CanopyNerve', srgb('#ffd070'), rough=.4, emit=3, emit_color=srgb('#ffb840'))
 
 
 def link(name, bm, mats):
