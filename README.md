@@ -65,13 +65,14 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
   most victories, and your own records: your victories, your best time and nine achievements, from winning without a
   scratch (UNTOUCHED) and opening a run with a shot into the rift (BULLSEYE) to whipping round the star faster than
   any engine and getting clear (SLINGSHOT). Earn one mid-fight and it's announced on the spot. Kept per wallet.
-- **Settings** (the deck's bar): music and cockpit-voice volume, and your language, remembered for your next visit.
+- **Settings** (the deck's bar): music and cockpit-voice volume, which way the mouse climbs, and your language
+  (LANGUAGE), remembered for your next visit.
 
 ## Controls
 
 | | Desktop | Phone |
 |---|---|---|
-| Point the ship | mouse (pitch inverted: pull back to climb) | joystick (inverted) |
+| Point the ship | mouse (pull back to climb; SETTINGS turns it to push up to climb) | joystick (inverted) |
 | Thrust / reverse | W / S | always on |
 | Roll left / right | A / D | — |
 | Strafe left / right | 1 / 3 | — |
