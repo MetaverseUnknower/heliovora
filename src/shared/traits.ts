@@ -11,6 +11,7 @@ export function traitPhrase(raw: string): string {
   let v = t.slice(0, i)
   const cat = t.slice(i + 1)
   if (cat === 'radiation' && v === 'none') return 'no radiation'
+  if (cat === 'atmosphere' && v === 'none') return 'no atmosphere' // production's species (staging had none)
   if (cat === 'moisture') return `${v} climate`
   if (cat === 'temperature') return v
   if (cat === 'gravity' && v === 'micro') return 'microgravity'
@@ -40,6 +41,7 @@ const TRAITS: Partial<Record<Lang, Record<string, string>>> = {
     "high gravity": "gravedad alta",
     "crushing gravity": "gravedad aplastante",
     "no radiation": "sin radiación",
+    "no atmosphere": "sin atmósfera",
     "low radiation": "radiación baja",
     "moderate radiation": "radiación moderada",
     "high radiation": "radiación alta",
@@ -71,6 +73,7 @@ const TRAITS: Partial<Record<Lang, Record<string, string>>> = {
     "high gravity": "gravidade alta",
     "crushing gravity": "gravidade esmagadora",
     "no radiation": "sem radiação",
+    "no atmosphere": "sem atmosfera",
     "low radiation": "radiação baixa",
     "moderate radiation": "radiação moderada",
     "high radiation": "radiação alta",
@@ -102,6 +105,7 @@ const TRAITS: Partial<Record<Lang, Record<string, string>>> = {
     "high gravity": "gravité forte",
     "crushing gravity": "gravité écrasante",
     "no radiation": "aucune radiation",
+    "no atmosphere": "sans atmosphère",
     "low radiation": "radiation faible",
     "moderate radiation": "radiation modérée",
     "high radiation": "radiation forte",
@@ -133,6 +137,7 @@ const TRAITS: Partial<Record<Lang, Record<string, string>>> = {
     "high gravity": "hohe Schwerkraft",
     "crushing gravity": "erdrückende Schwerkraft",
     "no radiation": "keine Strahlung",
+    "no atmosphere": "keine Atmosphäre",
     "low radiation": "geringe Strahlung",
     "moderate radiation": "mäßige Strahlung",
     "high radiation": "hohe Strahlung",
@@ -164,6 +169,7 @@ const TRAITS: Partial<Record<Lang, Record<string, string>>> = {
     "high gravity": "высокая гравитация",
     "crushing gravity": "сокрушительная гравитация",
     "no radiation": "без радиации",
+    "no atmosphere": "без атмосферы",
     "low radiation": "низкая радиация",
     "moderate radiation": "умеренная радиация",
     "high radiation": "высокая радиация",
@@ -195,6 +201,7 @@ const TRAITS: Partial<Record<Lang, Record<string, string>>> = {
     "high gravity": "高重力",
     "crushing gravity": "极强重力",
     "no radiation": "无辐射",
+    "no atmosphere": "无大气",
     "low radiation": "低辐射",
     "moderate radiation": "中等辐射",
     "high radiation": "高辐射",
@@ -226,6 +233,7 @@ const TRAITS: Partial<Record<Lang, Record<string, string>>> = {
     "high gravity": "高重力",
     "crushing gravity": "圧倒的な重力",
     "no radiation": "放射線なし",
+    "no atmosphere": "大気なし",
     "low radiation": "低放射線",
     "moderate radiation": "中程度の放射線",
     "high radiation": "高放射線",
@@ -257,6 +265,7 @@ const TRAITS: Partial<Record<Lang, Record<string, string>>> = {
     "high gravity": "고중력",
     "crushing gravity": "압도적인 중력",
     "no radiation": "방사선 없음",
+    "no atmosphere": "대기 없음",
     "low radiation": "낮은 방사선",
     "moderate radiation": "중간 방사선",
     "high radiation": "높은 방사선",
