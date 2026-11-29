@@ -5,6 +5,7 @@ import { ARENA } from '../shared/arena'
 import { chaseCam, Cam } from '../shared/camera'
 import { newTaps, onTaps, Taps } from '../shared/doubleTap'
 import { newFire, stepFire, FireState } from '../shared/fire'
+import { brokenOf, heatDps, tooCloseToStar } from '../shared/heat'
 import { boundary, Flight, newFlight, rolling, stepFlight, touchesStar } from '../shared/flight'
 import { DEBUG_BOT } from '../config'
 import { stickPitch } from '../shared/controls'
@@ -115,6 +116,9 @@ export function setupPilot() {
     if (p.crashedAt) {
       placeFighter(p.model, null)
       hudState.jets = null
+      // nothing left to warn about (playtest: "pull away" must never play after you've hit the star)
+      hudState.voice = { tendrilOnMe: false, tooClose: false, outOfBounds: false, inRange: false, firedOutOfRange: false }
+      hudState.warn = ''
       const v = boomView(myBoom.at ?? p.flight.pos, (now - p.crashedAt) / 1000)
       placeCamera(v.pos, v.look)
       if (now - p.starAt >= 500) {
@@ -171,7 +175,11 @@ export function setupPilot() {
     if (uTurn) sfx('fx_uturn', 0.7)
     // the corona's burn: from the edge of TOO CLOSE (0) to the corona itself (1)
     const dC = dist(f.pos, C)
-    hudState.burn = Math.max(0, Math.min(1, (ARENA.coronaR * 1.4 - dC) / (ARENA.coronaR * 0.4)))
+    // too close: sooner, and wherever its heat reaches (shared/heat.ts); the burn's crackle follows the heat itself
+    const broken = b && !b.dormant ? brokenOf(b.hp / b.maxHp) : 0
+    const closing = dot(f.vel, norm(sub(C, f.pos)))
+    const near = tooCloseToStar(dC, closing, broken)
+    hudState.burn = Math.max(Math.min(1, heatDps(dC, broken) / 8), Math.max(0, Math.min(1, (ARENA.coronaR * 1.4 - dC) / (ARENA.coronaR * 0.4))))
 
     // draw it; let the star know where it is; the chase camera follows, shaken by the star's roar
     const spin = rolling(f) ? (1 - f.rollT / 0.6) * 360 * f.rollDir : 0
@@ -233,14 +241,14 @@ export function setupPilot() {
     const cue = pilotCue({
       held, phone: hudState.phone,
       tendrilOnMe: !!b?.windups.some((w) => w.attack === 'tendril' && w.targetId === p!.id),
-      tooClose: dist(f.pos, C) < ARENA.coronaR * 1.4,
+      tooClose: near,
       outOfBounds: boundary(f.pos).warn,
       riftOpen: !!b?.open,
       inRange: dist(f.pos, C) <= HIT_RANGE
     })
     hudState.voice = {
       tendrilOnMe: !!b?.windups.some((w) => w.attack === 'tendril' && w.targetId === p!.id),
-      tooClose: dist(f.pos, C) < ARENA.coronaR * 1.4,
+      tooClose: near,
       outOfBounds: boundary(f.pos).warn,
       inRange: dist(f.pos, C) <= HIT_RANGE,
       firedOutOfRange: shot.shoot && dist(f.pos, C) > HIT_RANGE

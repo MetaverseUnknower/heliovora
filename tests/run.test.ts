@@ -358,6 +358,31 @@ describe('flying into the star (playtest: "if you fly directly into the star you
   })
 })
 
+describe('the star\'s heat (playtest: "getting hurt if I\'m close to the sun depending on how much it\'s broken out")', () => {
+  const near = () => {
+    const p0 = f(0).pose!
+    run.pose('a', { ...p0, x: ARENA.center.x, y: ARENA.center.y, z: ARENA.center.z - (ARENA.starR * 1.05 + 20), seq: 1e6, t: now })
+  }
+  it('a whole star (the canopy sealed) does not burn you, even close', () => {
+    solo()
+    run.hit('a', 'star', ARENA.center) // awake
+    now += 500
+    near()
+    const h = f(0).hull
+    for (let k = 0; k < 10; k++) { now += 100; run.tick() }
+    expect(f(0).hull).toBe(h)
+  })
+  it('a broken one does, close to it', () => {
+    solo()
+    run.debugHp(0.3)
+    now += 500
+    near()
+    const h = f(0).hull
+    for (let k = 0; k < 10; k++) { now += 100; run.tick() }
+    expect(f(0).hull).toBeLessThan(h - 2)
+  })
+})
+
 describe('kamikaze (playtest: "make it so kamikaze attacks do have an effect on the star ... based on velocity")', () => {
   // a fighter flying straight in at `speed`, as the server hears it, then hitting the star
   const ram = (speed: number, claimed = speed) => {

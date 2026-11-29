@@ -4,6 +4,7 @@ import { engine } from '@dcl/sdk/ecs'
 import { calloutStep, newCallouts } from '../shared/callouts'
 import { CALLOUT_LENGTHS } from '../shared/calloutLengths'
 import { play } from './audio'
+import { myBoom } from './explosion'
 import { hudState } from './hudState'
 import { bossView, fighterViews, mySeat, runView } from './me'
 
@@ -16,7 +17,7 @@ export function setupCallouts() {
     const rv = runView()
     const b = bossView()
     const pilot = seat?.seat === 'pilot'
-    const flying = mine?.state === 'flying' && rv?.phase === 'fighting'
+    const flying = mine?.state === 'flying' && rv?.phase === 'fighting' && Date.now() - myBoom.t0 >= 4000
     const v = hudState.voice
     const r = calloutStep(
       s,
@@ -32,7 +33,8 @@ export function setupCallouts() {
         inhale: !!b?.inhale,
         hull: mine?.hull ?? 100,
         starHp: b ? b.hp / b.maxHp : 1,
-        down: mine?.state === 'down',
+        // your own crash into the star counts the moment it happens (the server's down follows a beat later)
+        down: mine?.state === 'down' || (!!seat && Date.now() - myBoom.t0 < 4000),
         flying,
         reserve: rv?.reserve ?? 0
       },

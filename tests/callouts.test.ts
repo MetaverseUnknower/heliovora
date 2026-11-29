@@ -61,6 +61,13 @@ describe('cockpit callouts (playtest: "verbal callouts ... that sound like aeron
     const said = play([[0, { flying: false }], [1, { flying: false, riftOpen: true, inRange: true }]])
     expect(said).toEqual([])
   })
+  it('after you crash into the star, it never tells you to pull away: only that you are down', () => {
+    // you were too close, then you hit it: the warning still in the air is dropped
+    const said = play([[0, {}], [0.5, { tooClose: true }], [0.6, { tooClose: true, down: true, flying: false }], [4, { tooClose: true, down: true, flying: false }], [9, { tooClose: true, down: true, flying: false }]])
+    expect(said.map((x) => x[1]).filter((k) => k !== 'down').slice(1)).toEqual([])
+    expect(said.map((x) => x[1])).toContain('down')
+    expect(said.filter((x) => x[1] === 'tooClose').every((x) => x[0] < 0.6)).toBe(true)
+  })
   it('has a line for each, in order of urgency', () => {
     expect(CALLOUTS[0]).toBe('caught')
     expect(new Set(CALLOUTS).size).toBe(CALLOUTS.length)

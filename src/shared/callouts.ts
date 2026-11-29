@@ -77,13 +77,20 @@ export function calloutStep(s: Callouts, i: CalloutIn, now: number): { state: Ca
   }
   // what just started
   for (const k of Object.keys(c) as Callout[]) if (c[k] && !s.was[k]) queue(k)
-  if (i.down && !s.wasDown) queue('down')
+  // down (shot down, or into the star): that's all it says now; whatever it was saying is cut off and anything waiting
+  // dropped (playtest: "make sure the 'pull away, pull away' message never plays after I have already crashed")
+  let freeAt = s.freeAt
+  if (i.down && !s.wasDown) {
+    for (const k of Object.keys(pending) as Callout[]) delete pending[k]
+    queue('down')
+    freeAt = now
+  }
   if (i.flying && s.wasDown) {
     queue('relaunch')
     if (i.reserve <= 0) queue('lastSpare')
   }
   if (i.firedOutOfRange) queue('outOfRange')
-  const state: Callouts = { was: c, last, pending, freeAt: s.freeAt, wasDown: i.down || (s.wasDown && !i.flying) }
+  const state: Callouts = { was: c, last, pending, freeAt, wasDown: i.down || (s.wasDown && !i.flying) }
 
   // on the deck or watching: nothing's said, and nothing waits to be
   if (!i.flying && !i.down) return { state: { ...state, pending: {} } }
@@ -93,7 +100,7 @@ export function calloutStep(s: Callouts, i: CalloutIn, now: number): { state: Ca
     const stale = EVENTS.includes(k) ? now - pending[k]! > EVENT_TTL : !c[k]
     if (stale) delete pending[k]
   }
-  if (now < s.freeAt) return { state }
+  if (now < state.freeAt) return { state }
   const next = CALLOUTS.find((k) => pending[k] !== undefined)
   if (!next) return { state }
   delete pending[next]

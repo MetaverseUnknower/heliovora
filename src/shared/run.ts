@@ -4,6 +4,7 @@
 // the reserve is spent with nobody left flying. Then it resets for the next crew.
 import { ARENA } from './arena'
 import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, ramDamage, stepBoss, Target } from './boss'
+import { brokenOf, heatDps } from './heat'
 import { Pose } from './smooth'
 import {
   CORONA_DPS, COUNTDOWN_S, QUIET_MS, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
@@ -67,7 +68,7 @@ export function createRun(deps: RunDeps) {
   // what happened this run, logged as one line when it ends: the numbers playtest tuning works from
   const newStats = () => ({
     shots: {} as Record<string, number>, grabs: 0, struggles: 0, freed: { struggled: 0, shot: 0, timeout: 0, gone: 0 },
-    downs: 0, hurt: { flare: 0, corona: 0, held: 0, star: 0 }, dodges: 0, rammed: 0
+    downs: 0, hurt: { flare: 0, corona: 0, held: 0, star: 0, heat: 0 }, dodges: 0, rammed: 0
   })
   let stats = newStats()
   function summary(outcome: 'won' | 'lost' | 'abandoned') {
@@ -76,7 +77,7 @@ export function createRun(deps: RunDeps) {
       outcome, crew: view.crewCount,
       seconds: view.startedAt ? Math.round((deps.now() - view.startedAt) / 1000) : 0,
       hpLeft: Math.round((boss.hp / boss.maxHp) * 100) / 100, phase: boss.phase, sparesLeft: view.reserve,
-      ...stats, hurt: { flare: r1(stats.hurt.flare), corona: r1(stats.hurt.corona), held: r1(stats.hurt.held), star: r1(stats.hurt.star) }
+      ...stats, hurt: { flare: r1(stats.hurt.flare), corona: r1(stats.hurt.corona), held: r1(stats.hurt.held), star: r1(stats.hurt.star), heat: r1(stats.hurt.heat) }
     }))
   }
 
@@ -308,6 +309,14 @@ export function createRun(deps: RunDeps) {
               joined.add(f.pilot)
               boss = addCrew(boss, crewed().filter((x) => x.state !== 'hangar').length)
               view = { ...view, reserve: view.reserve + 1 }
+            }
+          }
+          // the star's heat, pouring out as its canopy breaks open (shared/heat.ts)
+          if (f.state === 'flying' && f.pose && !boss.dormant) {
+            const burn = heatDps(dist(f.pose, ARENA.center), brokenOf(boss.hp / boss.maxHp)) * dt
+            if (burn > 0) {
+              stats.hurt.heat += Math.min(burn, f.hull)
+              f.hull = Math.max(0, f.hull - burn)
             }
           }
           if (f.state === 'flying' && f.held) {
