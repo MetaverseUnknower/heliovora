@@ -4,6 +4,7 @@ import { EnvironmentFog, InputAction, Skybox, Sun, TouchScreenControls, engine, 
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA, PLANET } from '../shared/arena'
 import { hudState } from './hudState'
+import { haloLook, makeHalo, placeHalo } from './atmosphere'
 
 export const world = { planet: 0 as Entity, planetDim: 0 as Entity, sun: 0 as Entity, air: 0 as Entity }
 /** The garden world (shared PLANET): the model's radius is 90, so it's scaled to PLANET.r. */
@@ -57,10 +58,15 @@ export function buildArena() {
   GltfContainer.create(world.planetDim, { src: 'assets/models/dome.glb' }) // the dome's black ball: unlit, fogless
   // nothing in the dark lights it, so it carries its own: a faint haze now, its star's warm light once it's saved
   const R = 90 * PLANET_S
-  world.air = engine.addEntity()
-  Transform.create(world.air, { position: at, scale: Vector3.create(R * 2.25, R * 2.25, R * 2.25) })
-  MeshRenderer.setSphere(world.air)
-  airColour(false)
+  // its air (atmosphere.ts): a limb of haze round its outline (it was a milky see-through ball), placed each frame for
+  // the camera; it grows with the planet as it blooms
+  world.air = makeHalo(AIR_DEAD.color, AIR_DEAD.k)
+  let airR = R
+  engine.addSystem(() => {
+    const k = hudState.worldSaved ? Transform.get(world.planet).scale.x / PLANET_S : 1
+    airR = R * Math.max(1, k)
+    placeHalo(world.air, PLANET_AT, airR)
+  })
   world.sun = engine.addEntity()
   const toStar = Vector3.normalize(Vector3.subtract(Vector3.create(ARENA.center.x, ARENA.center.y, ARENA.center.z), at))
   Transform.create(world.sun, { position: Vector3.add(at, Vector3.scale(toStar, R * 2.2)) })
@@ -84,10 +90,12 @@ export function buildArena() {
   }
 }
 
+// the garden world's air: a faint grey-violet haze round a dead world; a bright green-blue limb once it blooms
+const AIR_DEAD = { color: Color3.create(0.45, 0.4, 0.6), k: 0.5 }
+const AIR_SAVED = { color: Color3.create(0.45, 1, 0.75), k: 1.6 }
 function airColour(saved: boolean) {
-  Material.setPbrMaterial(world.air, saved
-    ? { albedoColor: Color4.create(0.4, 1, 0.6, 0.22), emissiveColor: Color3.create(0.35, 1, 0.55), emissiveIntensity: 2, transparencyMode: 2, castShadows: false }
-    : { albedoColor: Color4.create(0.5, 0.45, 0.6, 0.12), emissiveColor: Color3.create(0.35, 0.3, 0.45), emissiveIntensity: 0.6, transparencyMode: 2, castShadows: false })
+  const a = saved ? AIR_SAVED : AIR_DEAD
+  haloLook(world.air, a.color, a.k)
 }
 
 /** The star is saved: the garden world turns green. */
