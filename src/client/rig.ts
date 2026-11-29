@@ -14,6 +14,11 @@ export const PARK = { x: 6, y: 0.5, z: 6 }
 const V = (p: Vec3) => Vector3.create(p.x, p.y, p.z)
 
 let boxBuilt = false
+// the box's first-person rule exists only while you're parked in it: entering a CameraModeArea locks the explorer's
+// camera input, and when the exit wasn't seen (you're teleported out) the lock stayed, so even its photo camera (C)
+// couldn't be closed (playtest: "there is really no way to close out of the Camera once I hit C?"; unity-explorer
+// EmitInWorldCameraInputSystem returns while !CameraInputChangeEnabled). Removing the component always releases it.
+const parkArea = engine.addEntity()
 export function parkAvatar() {
   if (!boxBuilt) {
     boxBuilt = true
@@ -31,16 +36,16 @@ export function parkAvatar() {
     wall(-2.1, 1.5, 0, 0.2, 3, 4)
     wall(0, 1.5, 2.1, 4, 3, 0.2)
     wall(0, 1.5, -2.1, 4, 3, 0.2)
-    const area = engine.addEntity()
-    Transform.create(area, { position: Vector3.create(PARK.x, 1.5, PARK.z) })
-    CameraModeArea.create(area, { area: Vector3.create(4, 3, 4), mode: CameraType.CT_FIRST_PERSON })
+    Transform.create(parkArea, { position: Vector3.create(PARK.x, 1.5, PARK.z) })
   }
+  CameraModeArea.createOrReplace(parkArea, { area: Vector3.create(4, 3, 4), mode: CameraType.CT_FIRST_PERSON })
   movePlayerTo({ newRelativePosition: V(PARK) }).catch(() => {})
   InputModifier.createOrReplace(engine.PlayerEntity, { mode: InputModifier.Mode.Standard({ disableAll: true }) })
 }
 
 export function unparkAvatar(to: Vec3, look: Vec3) {
   InputModifier.deleteFrom(engine.PlayerEntity)
+  CameraModeArea.deleteFrom(parkArea)
   movePlayerTo({ newRelativePosition: V(to), cameraTarget: V(look) }).catch(() => {})
 }
 
