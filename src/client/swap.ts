@@ -19,6 +19,13 @@ export function canSwap(): boolean {
   const f = fighterViews()[s.fighterId]
   return !!f && !!f.pilot && !!f.copilot && f.state === 'flying'
 }
+/** What the button says: ACCEPT SWAP when your crewmate has asked, REQUEST SENT once you have, else SWAP SEATS. */
+export function swapState(): 'accept' | 'sent' | 'ask' {
+  const now = Date.now()
+  if (now - theyAskedAt <= SWAP_MS) return 'accept'
+  if (now - askedAt <= SWAP_MS) return 'sent'
+  return 'ask'
+}
 export function requestSwap() {
   if (!canSwap()) return
   askedAt = Date.now()

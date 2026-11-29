@@ -8,7 +8,7 @@ import { t } from './lang'
 import { LANGS } from '../shared/i18n'
 import { leaveFighter } from './launch'
 import { settingsChanged } from './settings'
-import { canSwap, requestSwap } from './swap'
+import { canSwap, requestSwap, swapState } from './swap'
 import { Key } from '../shared/i18n'
 import { briefingFromDeck, deckBriefing, hasBriefing, splash, splashBack, splashBriefing, splashContinue, splashLang, splashPick, splashReplay } from './splash'
 import { practice } from './practice'
@@ -238,6 +238,13 @@ function Toast() {
 /** The deck's bar (playtest: "it should be Practice, Briefing, Settings, Language. where language can be expanded and
  *  changed rather than taking up so much space when we already saved their preference"): four buttons, one panel open
  *  at a time above them (SETTINGS: the volumes; LANGUAGE: the nine languages by name, the one you have lit). */
+/** SWAP SEATS as a tag team (playtest: "One person makes the request, the other accepts"): it reads SWAP SEATS, then
+ *  REQUEST SENT for the one who asked, and ACCEPT SWAP, lit, for their crewmate. */
+function SwapButton(props: { width: number; size: number }) {
+  const s = swapState()
+  return <Button text={t(s === 'accept' ? 'swapAccept' : s === 'sent' ? 'swapSent' : 'swapButton')} width={props.width} size={props.size} on={s === 'accept'} onClick={requestSwap} />
+}
+
 function DeckBar() {
   const btn = (key: string, text: string, open: boolean, bg: Color4, fg: Color4, onClick: () => void) => (
     <UiEntity
@@ -335,7 +342,7 @@ function Hud() {
       {(flying || h.mode === 'watch') && h.phone ? (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 12, top: 84 } }}>
           <Button text={t('leaveButton')} width={190} size={11} onClick={() => leaveFighter(3)} />
-          {canSwap() ? <Button text={t('swapButton')} width={190} size={11} onClick={requestSwap} /> : null}
+          {canSwap() ? <SwapButton width={190} size={11} /> : null}
         </UiEntity>
       ) : null}
       {flying ? (
@@ -366,7 +373,7 @@ function Hud() {
           <Label value={t('clickToSteer')} fontSize={20} color={Color4.create(0.6, 1, 0.95, 0.95)} />
           {/* the cursor's free, so this can be clicked: the way out (or hold Ctrl) */}
           <Button text={t('leaveButton')} width={300} size={16} onClick={() => leaveFighter(3)} />
-          {canSwap() ? <Button text={t('swapButton')} width={300} size={16} onClick={requestSwap} /> : null}
+          {canSwap() ? <SwapButton width={300} size={16} /> : null}
           <Label value={t('leaveHint')} fontSize={13} color={Color4.create(0.7, 0.85, 0.9, 0.9)} />
         </UiEntity>
       ) : null}
