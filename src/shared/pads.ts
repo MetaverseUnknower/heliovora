@@ -21,8 +21,13 @@ export function padAt(p: { x: number; y: number; z: number }, pads: Pad[]): numb
 }
 
 export function padStep(
-  s: PadWalk, pad: number, t: number, pads: Pad[], seat: { fighter: number; seat: 'pilot' | 'copilot' } | null, phase: string
+  s: PadWalk, pad: number, t: number, pads: Pad[], seat: { fighter: number; seat: 'pilot' | 'copilot' } | null, phase: string,
+  airborne = false
 ): { state: PadWalk; intent: PadIntent | null } {
+  // in the air (a jump, a double jump, a glide) you're not stepping off anything, however far you drift: only standing
+  // off your pad counts, timed from when you land (playtest: "i am still getting left behind on games if i jump"; the
+  // explorer's double jump and glide outlast PAD_LEAVE_S)
+  if (pad < 0 && airborne) return { state: { ...s, awaySince: null }, intent: null }
   const holds = (i: number) => i >= 0 && !!seat && pads[i].fighter === seat.fighter && pads[i].seat === seat.seat
   const beforeLaunch = phase === 'waiting' || phase === 'countdown'
   if (pad !== s.pad) {

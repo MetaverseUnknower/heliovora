@@ -46,3 +46,34 @@ describe('padStep (walk on to claim a seat, step off to give it up)', () => {
     expect(run([[0, 0], [1, 0]], { fighter: 0, seat: 'pilot' })).toEqual([])
   })
 })
+
+describe('in the air you keep your seat (playtest: "i am still getting left behind on games if i jump")', () => {
+  const pads = [{ fighter: 0, seat: 'pilot' as const, x: 0, z: 0 }]
+  const seat = { fighter: 0, seat: 'pilot' as const }
+  // frames: [t, on the pad?, in the air?]; returns whether a leave was sent
+  const left = (frames: [number, boolean, boolean][]) => {
+    let s = newPadWalk()
+    s = padStep(s, 0, 0, pads, seat, 'countdown', false).state
+    s = padStep(s, 0, 1, pads, seat, 'countdown', false).state // claimed, held
+    for (const [t, on, air] of frames) {
+      const r = padStep(s, on ? 0 : -1, t, pads, seat, 'countdown', air)
+      s = r.state
+      if (r.intent?.kind === 'leave') return true
+    }
+    return false
+  }
+  it('a long glide, drifting off the pad and back, keeps the seat', () => {
+    const frames: [number, boolean, boolean][] = []
+    for (let t = 1.1; t < 4; t += 0.1) frames.push([t, t < 1.4, true]) // off the pad, airborne, for 2.6 s
+    frames.push([4.05, true, false], [5, true, false]) // lands back on it
+    expect(left(frames)).toBe(false)
+  })
+  it('landing off it and standing there gives the seat up, timed from landing', () => {
+    const frames: [number, boolean, boolean][] = []
+    for (let t = 1.1; t < 3; t += 0.1) frames.push([t, false, true]) // drifting off in the air
+    frames.push([3, false, false], [3 + PAD_LEAVE_S - 0.1, false, false])
+    expect(left(frames)).toBe(false)
+    frames.push([3 + PAD_LEAVE_S + 0.05, false, false])
+    expect(left(frames)).toBe(true)
+  })
+})

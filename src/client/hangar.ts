@@ -171,18 +171,23 @@ export function setupHangar() {
 
   // walk onto a pad to claim its seat; step off it before launch to give it up (shared/pads.ts)
   let walk = newPadWalk()
+  // where your feet rest: drops at once to wherever you stand, creeps up slowly (0.25 m/s), so a jump or a glide reads
+  // as in the air throughout, and a step up onto something just catches up
+  let ground = Infinity
   const padSpots: PadSpot[] = pads.map((p) => {
     const t = Transform.get(p.e).position
     return { fighter: p.fighter, seat: p.seat, x: t.x, z: t.z }
   })
-  engine.addSystem(() => {
+  engine.addSystem((dt) => {
     const me = Transform.getOrNull(engine.PlayerEntity)
     const onDeck = hudState.mode === 'hangar' || hudState.mode === 'none'
+    if (me) ground = Math.min(me.position.y, ground === Infinity ? me.position.y : ground + 0.25 * dt)
     if (me && onDeck) {
+      const airborne = me.position.y > ground + 0.3
       const s = mySeat()
       // a hidden pad (a copilot's, no pilot yet) is just floor
       const at = padAt(me.position, padSpots)
-      const r = padStep(walk, at >= 0 && pads[at].shown ? at : -1, Date.now() / 1000, padSpots, s ? { fighter: s.fighterId, seat: s.seat } : null, runView()?.phase ?? 'waiting')
+      const r = padStep(walk, at >= 0 && pads[at].shown ? at : -1, Date.now() / 1000, padSpots, s ? { fighter: s.fighterId, seat: s.seat } : null, runView()?.phase ?? 'waiting', airborne)
       walk = r.state
       if (r.intent?.kind === 'board') send({ kind: 'board', fighter: r.intent.fighter, seat: r.intent.seat })
       else if (r.intent?.kind === 'leave') send({ kind: 'leave' })

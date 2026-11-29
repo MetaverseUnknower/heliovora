@@ -136,14 +136,23 @@ def beams(name, m):
         for k in range(3):
             ang = a + k * math.pi / 3
             dx, dy = -math.sin(ang) * w, math.cos(ang) * w
-            vs = [bm.verts.new(p) for p in ((cx - dx, cy - dy, H), (cx + dx, cy + dy, H), (cx + dx, cy + dy, top), (cx - dx, cy - dy, top))]
-            f = bm.faces.new(vs)
-            for loop, c in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-                loop[uv].uv = c
+            corners = ((cx - dx, cy - dy, H), (cx + dx, cy + dy, H), (cx + dx, cy + dy, top), (cx - dx, cy - dy, top))
+            # front and back as real faces: the explorer drew these one-sided whatever the material said (playtest:
+            # "i still see some beams that disappear based on my angle")
+            for order in ((0, 1, 2, 3), (1, 0, 3, 2)):
+                vs = [bm.verts.new(corners[i]) for i in order]
+                f = bm.faces.new(vs)
+                for loop, i in zip(f.loops, order):
+                    loop[uv].uv = ((0, 0), (1, 0), (1, 1), (0, 1))[i]
     # check: each beam's foot on a rim light (the decal's dots at 0.975 of DECAL_R)
     feet = [V((sum(v.co.x for v in f.verts) / 4, sum(v.co.y for v in f.verts) / 4, 0)) for f in bm.faces]
     worst = max(min((ft - V((r * math.cos(a), r * math.sin(a), 0))).length for a in RIM_LIGHTS) for ft in feet)
-    print('CHECK beams', len(feet) // 3, 'on rim lights, worst foot off by', round(worst, 4), 'm')
+    bm.normal_update()
+    # every panel has a twin facing the other way
+    ns = [f.normal.copy() for f in bm.faces]
+    unpaired = sum(1 for i in range(0, len(ns), 2) if ns[i].dot(ns[i + 1]) > -0.99)
+    print('CHECK beams', len(feet) // 6, 'on rim lights, worst foot off by', round(worst, 4), 'm; faces', len(ns), 'unpaired', unpaired)
+    assert unpaired == 0
     assert worst < 0.01
     return obj(name, bm, m, two_sided=True)
 
@@ -268,7 +277,10 @@ if PREVIEW:
             o.hide_render = True
     scene.render.filepath = os.path.join(DOCS, 'pad_ready.png')
     bpy.ops.render.render(write_still=True)
-else:
-    for i, t in enumerate(TINTS):
-        for o in build(i, t):
-            bpy.data.objects.remove(o)
+# every pad is built and exported either way (a PREVIEW run once exported only the green one, and the other four kept
+# their old beams: playtest "i still see some beams that disappear based on my angle")
+for i, t in enumerate(TINTS):
+    if PREVIEW and i == 2:
+        continue  # built above, for the preview
+    for o in build(i, t):
+        bpy.data.objects.remove(o)
