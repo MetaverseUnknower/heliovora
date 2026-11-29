@@ -3,7 +3,7 @@ import { CALLOUTS, CalloutIn, calloutStep, newCallouts } from '../src/shared/cal
 import { CALLOUT_LENGTHS } from '../src/shared/calloutLengths'
 
 const quiet: CalloutIn = {
-  tendrilOnMe: false, held: false, wingmateHeld: false, tooClose: false, outOfBounds: false, firedOutOfRange: false,
+  tendrilOnMe: false, inArc: false, held: false, wingmateHeld: false, tooClose: false, outOfBounds: false, firedOutOfRange: false,
   inRange: false, riftOpen: false, inhale: false, hull: 100, starHp: 1, down: false, flying: true, reserve: 3
 }
 
@@ -60,6 +60,14 @@ describe('cockpit callouts (playtest: "verbal callouts ... that sound like aeron
   it('says nothing while you are not flying (on the deck, watching)', () => {
     const said = play([[0, { flying: false }], [1, { flying: false, riftOpen: true, inRange: true }]])
     expect(said).toEqual([])
+  })
+  it('flying into a plasma arc: PLASMA, BREAK OFF, ahead of the corona warning (playtest: the arcs burn)', () => {
+    const said = play([[0, {}], [0.5, { inArc: true, tooClose: true }], [0.6, { inArc: true, tooClose: true }]])
+    expect(said[0][1]).toBe('plasma')
+  })
+  it('a tendril catching you still comes first', () => {
+    const said = play([[0, {}], [0.5, { inArc: true, held: true }]])
+    expect(said[0][1]).toBe('caught')
   })
   it('after you crash into the star, it never tells you to pull away: only that you are down', () => {
     // you were too close, then you hit it: the warning still in the air is dropped

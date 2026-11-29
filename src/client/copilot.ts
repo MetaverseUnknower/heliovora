@@ -35,6 +35,7 @@ export function stopCopilot() {
   c = null
   hudState.warn = ''
   hudState.burn = 0
+  hudState.inArc = false
   view.at = view.cam = view.look = null
 }
 
@@ -79,7 +80,8 @@ export function setupCopilot() {
     const b = bossView()
     const awake = !!b && !b.dormant
     const dStar = Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z)
-    hudState.burn = awake && b!.phase >= 2 && inAnArc(p) ? 1 : burnLevel(dStar, awake ? brokenOf(b!.hp / b!.maxHp) : 0)
+    hudState.inArc = awake && b!.phase >= 2 && inAnArc(p)
+    hudState.burn = hudState.inArc ? 1 : burnLevel(dStar, awake ? brokenOf(b!.hp / b!.maxHp) : 0)
     const held = !!bossView()?.grabs.includes(c.id)
     hudState.held = false
     hudState.warn = held ? say('pilotCaught') : bossView()?.open ? say('riftFire') : ''

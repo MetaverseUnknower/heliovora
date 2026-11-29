@@ -23,6 +23,7 @@ export function setupCallouts() {
       s,
       {
         tendrilOnMe: pilot && v.tendrilOnMe,
+        inArc: flying && hudState.inArc,
         held: !!mine?.held,
         wingmateHeld: fv.some((f) => f && f.id !== mine?.id && f.held && f.state === 'flying'),
         tooClose: pilot && v.tooClose,

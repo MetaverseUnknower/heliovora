@@ -7,13 +7,14 @@ import { CALLOUT_LENGTHS } from './calloutLengths'
 
 /** Every line, most urgent first. */
 export const CALLOUTS = [
-  'caught', 'tendril', 'hullCritical', 'down', 'wingmate', 'tooClose', 'inhale', 'boundary', 'riftOpen', 'starCritical',
+  'caught', 'tendril', 'plasma', 'hullCritical', 'down', 'wingmate', 'tooClose', 'inhale', 'boundary', 'riftOpen', 'starCritical',
   'hullDamage', 'outOfRange', 'relaunch', 'lastSpare', 'inRange'
 ] as const
 export type Callout = (typeof CALLOUTS)[number]
 
 export type CalloutIn = {
   tendrilOnMe: boolean // a tendril is winding up at you
+  inArc: boolean // inside a plasma arc (it burns fast: plasmaArcs.ts)
   held: boolean // a tendril has you
   wingmateHeld: boolean // it has someone else
   tooClose: boolean // inside the corona's reach
@@ -31,7 +32,7 @@ export type CalloutIn = {
 
 /** Seconds before the same line can be said again. */
 const COOLDOWN: Record<Callout, number> = {
-  caught: 10, tendril: 6, hullCritical: 20, down: 5, wingmate: 12, tooClose: 10, inhale: 12, boundary: 10, riftOpen: 8,
+  caught: 10, tendril: 6, plasma: 8, hullCritical: 20, down: 5, wingmate: 12, tooClose: 10, inhale: 12, boundary: 10, riftOpen: 8,
   starCritical: 60, hullDamage: 20, outOfRange: 10, relaunch: 5, lastSpare: 30, inRange: 25
 }
 /** A breath after each line before the next: lines wait out the one before (its longest recording, calloutLengths.ts). */
@@ -55,6 +56,7 @@ function conditions(i: CalloutIn): Conditions {
   return {
     caught: i.held,
     tendril: i.tendrilOnMe && !i.held,
+    plasma: i.inArc && !i.held,
     hullCritical: i.hull < 30 && i.hull > 0,
     wingmate: i.wingmateHeld && !i.held,
     tooClose: i.tooClose,

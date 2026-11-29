@@ -2,6 +2,7 @@
 export const CALLOUT_LENGTHS: Record<string, number> = {
   'caught': 3.72,
   'tendril': 4.28,
+  'plasma': 3.57,
   'hullCritical': 3.21,
   'down': 1.55,
   'wingmate': 1.73,

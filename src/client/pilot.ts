@@ -78,6 +78,7 @@ export function stopPilot() {
   setDrawn(p.id, null)
   hudState.warn = ''
   hudState.burn = 0
+  hudState.inArc = false
   hudState.jets = null
   hudState.turning = 0
   hudState.held = false
@@ -223,6 +224,7 @@ export function setupPilot() {
     }
     // a plasma arc burns while you're in it (the dodge roll doesn't help: steer round it); the haze and crackle surge
     const inArcNow = !!b && !b.dormant && b.phase >= 2 && inAnArc(f.pos)
+    hudState.inArc = inArcNow
     if (inArcNow) {
       hudState.burn = 1
       if (now - p.arcAt >= 250) {
