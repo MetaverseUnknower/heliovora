@@ -6,6 +6,3 @@ main.crdt
 __pycache__/
 .DS_Store
 art-src/briefing/frames/
-art-src/documentary/Heliovora_Slides/
-art-src/documentary/frames/
-art-src/documentary/*.mp4
