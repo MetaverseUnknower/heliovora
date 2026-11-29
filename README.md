@@ -1,4 +1,4 @@
-# Hollow Star
+# Heliovora
 
 A Galaxy Gardeners boss fight for the **GAME OVER 2026** Decentraland game jam.
 

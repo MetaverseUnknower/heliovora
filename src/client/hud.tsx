@@ -94,7 +94,7 @@ function Splash() {
   if (st.stage === 'language')
     return (
       <UiEntity uiTransform={{ ...full, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-        <Label value="HOLLOW STAR" fontSize={h.phone ? 40 : 64} color={GOLD_HI} uiTransform={{ height: h.phone ? 56 : 84 }} />
+        <Label value="HELIOVORA" fontSize={h.phone ? 40 : 64} color={GOLD_HI} uiTransform={{ height: h.phone ? 56 : 84 }} />
         <Label value={t('chooseLanguage')} fontSize={18} color={Color4.create(0.75, 0.9, 1, 1)} uiTransform={{ height: 40, margin: { bottom: 12 } }} />
         <UiEntity uiTransform={{ width: Math.min(cw - 32, 760), flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
           {LANGS.map((l) => (

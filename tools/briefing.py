@@ -127,7 +127,7 @@ def main(lang):
             if i == 0 and f < 3 * FPS:  # the title over the opening
                 d = ImageDraw.Draw(img)
                 a = int(255 * min(1, f / 12, (3 * FPS - f) / 12))
-                d.text((W / 2, 70), 'HOLLOW STAR', font=font('en', 64), fill=GOLD + (a,), anchor='mm', stroke_width=3, stroke_fill=(0, 0, 0, a))
+                d.text((W / 2, 70), 'HELIOVORA', font=font('en', 64), fill=GOLD + (a,), anchor='mm', stroke_width=3, stroke_fill=(0, 0, 0, a))
             cur = [s for st, s in sents if st <= t]
             if cur and t <= L + 0.2:
                 caption(img, lang, cur[-1])

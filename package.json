@@ -1,8 +1,8 @@
 {
-  "name": "hollow-star",
+  "name": "heliovora",
   "version": "0.1.0",
   "private": true,
-  "description": "Galaxy Gardeners: Hollow Star, a boss fight around a possessed star",
+  "description": "Galaxy Gardeners: Heliovora, a boss fight against a living canopy grown around a star",
   "scripts": {
     "start": "tools/preview.sh",
     "build": "sdk-commands build",
