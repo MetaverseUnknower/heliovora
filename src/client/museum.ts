@@ -56,11 +56,34 @@ function model(parent: Entity, src: string, x: number, y: number, z: number, s: 
   return e
 }
 
-/** A specimen's label, fixed and facing the way you come at its specimen (`yaw` as a panel's: 0 faces -z); not a
- *  billboard (playtest: "the specimen labels should not be billboards, they should just be legible from one angle
- *  that makes sense"). */
+/** A specimen's plaque: a dark board with a cyan edge on a post just in front of its exhibit, tilted back toward you,
+ *  its text on the board (playtest: over the plinth's glowing ring the label couldn't be read). `yaw` as a panel's
+ *  (0 faces -z): the way you come at the specimen. Fixed, not a billboard. */
 function tag(parent: Entity, x: number, y: number, z: number, yaw: number, text: string, size: number) {
-  label(parent, x, y, z, yaw, text, size, Color4.create(0.85, 0.95, 1, 1))
+  const rot = Quaternion.fromEulerDegrees(0, yaw, 0)
+  const face = Vector3.rotate(Vector3.create(0, 0, -1), rot) // toward the reader
+  const lines = text.split('\n')
+  const w = Math.max(1.2, Math.max(...lines.map((l) => l.length)) * size * 0.075 + 0.3)
+  const h = lines.length * size * 0.17 + 0.25
+  const post = engine.addEntity()
+  Transform.create(post, { parent, position: Vector3.create(x, 0.45, z), scale: Vector3.create(0.08, 0.9, 0.08) })
+  MeshRenderer.setBox(post)
+  Material.setPbrMaterial(post, { albedoColor: Color4.create(0.12, 0.13, 0.15, 1), metallic: 0.7, roughness: 0.4 })
+  const tilt = Quaternion.multiply(rot, Quaternion.fromEulerDegrees(35, 0, 0)) // top away from the reader, like a lectern
+  const boardAt = Vector3.create(x, 0.9 + h * 0.35, z)
+  const board = engine.addEntity()
+  Transform.create(board, { parent, position: boardAt, rotation: tilt, scale: Vector3.create(w, h, 0.04) })
+  MeshRenderer.setBox(board)
+  Material.setPbrMaterial(board, { albedoColor: Color4.create(0.04, 0.05, 0.06, 1), metallic: 0.5, roughness: 0.5 })
+  const edge = engine.addEntity()
+  Transform.create(edge, { parent, position: boardAt, rotation: tilt, scale: Vector3.create(w + 0.06, h + 0.06, 0.02) })
+  MeshRenderer.setBox(edge)
+  Material.setPbrMaterial(edge, { albedoColor: Color4.create(0.3, 1, 0.92, 1), emissiveColor: Color3.create(0.3, 1, 0.92), emissiveIntensity: 1.2 })
+  const t = engine.addEntity()
+  const front = Vector3.rotate(Vector3.create(0, 0, -0.03), tilt)
+  Transform.create(t, { parent, position: Vector3.add(boardAt, front), rotation: tilt })
+  TextShape.create(t, { text, fontSize: size, textColor: Color4.create(0.88, 0.96, 1, 1), width: w - 0.2, textWrapping: false })
+  void face
 }
 
 export function setupMuseum() {
@@ -100,10 +123,10 @@ export function setupMuseum() {
     { e: model(r, 'canopy_trunks', C.x, C.y, C.z, 1.15), tilt: Quaternion.fromEulerDegrees(31, 0, -21), rate: 19 }
   ]
   void sun
-  tag(r, C.x - 1.75, 1.35, C.z, 90, 'MODEL: A MATURE ENCLOSURE\nplates, fronds and trunks round a living star', 0.9)
+  tag(r, C.x - 2.4, 0, C.z, 90, 'MODEL: A MATURE ENCLOSURE\nplates, fronds and trunks round a living star', 0.9)
   model(r, 'tendril', 557, 0.85, 9.5, 2.2, true)
   glass(r, 557, 2.4, 9.5, 3.8, 3.1, 2.8)
-  tag(r, 557, 1.15, 11.0, 180, 'SPECIMEN: TENDRIL\na reflex that becomes a weapon', 0.8)
+  tag(r, 557, 0, 11.6, 180, 'SPECIMEN: TENDRIL\na reflex that becomes a weapon', 0.8)
   const cases: [string, number, number, string][] = [
     ['core_eye', 0.7, MUSEUM.walls[0], 'SPECIMEN: RIFT TISSUE\nvented when the canopy overheats'],
     ['flare', 0.5, MUSEUM.walls[1], 'SPECIMEN: A CAPTURED FLARE']
@@ -121,7 +144,7 @@ export function setupMuseum() {
       }
     } else model(r, src, MUSEUM.wx1 + 1.5, 1.6, z, s, true)
     glass(r, MUSEUM.wx1 + 1.5, 1.55, z, 1.7, 1.3, 1.7)
-    tag(r, MUSEUM.wx1 + 2.45, 1.15, z, -90, text, 0.7)
+    tag(r, MUSEUM.wx1 + 3.0, 0, z, -90, text, 0.7)
   }
   // the sign over the doorway, both sides
   label(r, MUSEUM.door.x0 - 0.1, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, 90, 'XENOBOTANY ARCHIVE', 2.6)

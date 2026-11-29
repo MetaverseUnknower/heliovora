@@ -124,13 +124,13 @@ def plates(phase):
     rnd = random.Random(5)
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new()
-    gap = {1: -1.6, 2: 0.55, 3: 1.8}[phase]  # degrees between plates: negative overlaps (sealed)
-    bands = 9
+    gap = {1: -1.2, 2: 0.45, 3: 1.4}[phase]  # degrees between plates: negative overlaps (sealed)
+    bands = 16  # (was 9: more, smaller plates read as overlapping scales; playtest "more intricate")
     for b in range(bands):
         lat0 = -90 + b * 180 / bands
         lat1 = lat0 + 180 / bands
         mid = math.radians((lat0 + lat1) / 2)
-        count = max(3, round(18 * math.cos(mid)))
+        count = max(4, round(32 * math.cos(mid)))
         off = rnd.uniform(0, 360 / count)
         for c in range(count):
             lon0 = off + c * 360 / count
@@ -145,7 +145,7 @@ def plates(phase):
                     lift, tilt = rnd.uniform(0.02, 0.05), math.radians(rnd.uniform(6, 16))  # prised loose
             g = gap if abs(lat0) < 80 or phase > 1 else -3  # the polar caps close up
             plate(bm, uv, math.radians(lat0 + g / 2), math.radians(lat1 - g / 2),
-                  math.radians(lon0 + g / 2), math.radians(lon1 - g / 2), r, lift, tilt)
+                  math.radians(lon0 + g / 2), math.radians(lon1 - g / 2), r, lift, tilt, n=3)
     # sealed, the plates' edges are dark too: no light gets out (the gold edges showed where staggered plates overlap)
     return link(f'plates{phase}', bm, [PLATE, UNDER, SEAM if phase > 1 else UNDER])
 
@@ -154,11 +154,12 @@ def plates(phase):
 def frond(bm, uv, c, d, length, width, r):
     """A great leaf lying on the sphere along d from c, widest in the middle, its tip curling outward."""
     b = c.cross(d).normalized()
-    ns, nt = 14, 4
+    ns, nt = 33, 4
     rows = []
     for i in range(ns + 1):
         s = i / ns
-        w = width * math.sin(math.pi * min(1, s * 1.15)) ** 0.7 + 0.004
+        # serrated edges, like the slides' fronds
+        w = (width * math.sin(math.pi * min(1, s * 1.15)) ** 0.7 + 0.004) * (1 - 0.22 * abs(math.sin(s * math.pi * 11)))
         row = []
         for j in range(nt + 1):
             t = j / nt * 2 - 1
@@ -177,15 +178,16 @@ def fronds(phase):
     rnd = random.Random(9)
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new()
-    n = 30 if phase == 1 else 14
-    for k in range(30):
+    N = 64
+    n = N if phase == 1 else 28
+    for k in range(N):
         # spread over the sphere (a golden spiral), each pointing a different way
-        z = 1 - 2 * (k + 0.5) / 30
+        z = 1 - 2 * (k + 0.5) / N
         a = k * 2.39996
         c = V((math.sqrt(1 - z * z) * math.cos(a), math.sqrt(1 - z * z) * math.sin(a), z))
         tang = c.cross(V((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized()).normalized()
         if k < n:
-            frond(bm, uv, c, tang, rnd.uniform(0.75, 1.05), rnd.uniform(0.16, 0.24), R_FROND + 0.004 * (k % 4))
+            frond(bm, uv, c, tang, rnd.uniform(0.45, 0.75), rnd.uniform(0.09, 0.15), R_FROND + 0.004 * (k % 4))
     return link(f'fronds{phase}', bm, [FROND])
 
 
@@ -211,19 +213,23 @@ def trunks():
     def arc(c, d, span, r, steps):
         return [(c * math.cos(span * s) + d * math.sin(span * s)).normalized() * r for s in np.linspace(0, 1, steps)]
 
-    for k in range(7):  # great vascular trunks
+    for k in range(14):  # great vascular trunks
         c = V((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized()
         d = c.cross(V((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))).normalized()
         span = math.radians(rnd.uniform(140, 260))
         pts = arc(c, d, span, R_TRUNK, 60)
         tube(bm, pts, 0.014)
-        for f in range(5):  # filaments branching off
+        for f in range(8):  # filaments branching off
             p = pts[rnd.randrange(5, 55)]
             d2 = p.normalized().cross(V((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))).normalized()
             tube(bm, arc(p.normalized(), d2, math.radians(rnd.uniform(15, 35)), R_TRUNK - 0.005, 12), 0.006)
-        for q in range(4):  # nerve knots along it
+        for q in range(6):  # nerve knots along it
             p = pts[rnd.randrange(4, 56)]
             bmesh.ops.create_icosphere(knots, subdivisions=1, radius=0.022, matrix=Matrix.Translation(p))
+    for k in range(70):  # a web of fine veins over the plates
+        c = V((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized()
+        d = c.cross(V((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))).normalized()
+        tube(bm, arc(c, d, math.radians(rnd.uniform(20, 60)), R_TRUNK - 0.012, 10), 0.0045)
     t = link('trunks', bm, [BARK])
     kn = link('knots', knots, [NERVE])
     return [t, kn]
