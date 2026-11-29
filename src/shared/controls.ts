@@ -9,3 +9,15 @@ export function stickPitch(mouseDy: number, keyUp: number, m: number): number {
 export function mouseLook(dx: number, dy: number, locked: boolean): { dx: number; dy: number } {
   return locked ? { dx, dy } : { dx: 0, dy: 0 }
 }
+
+/** Hold Ctrl this long to leave your fighter and go back to the carrier (playtest: once aboard there was no way out). */
+export const HOLD_LEAVE_S = 1.5
+export type Hold = { since: number | null; fired: boolean }
+export const newHold = (): Hold => ({ since: null, fired: false })
+/** Fires once when the key has been held HOLD_LEAVE_S; letting go resets it. */
+export function holdStep(s: Hold, held: boolean, t: number): { state: Hold; fire: boolean } {
+  if (!held) return { state: newHold(), fire: false }
+  const since = s.since ?? t
+  if (!s.fired && t - since >= HOLD_LEAVE_S) return { state: { since, fired: true }, fire: true }
+  return { state: { since, fired: s.fired }, fire: false }
+}

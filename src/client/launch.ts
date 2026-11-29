@@ -2,7 +2,8 @@
 // the bay into formation, and anyone aboard watches it through a short sequence of shots: the deck, the fighters
 // dropping out of the bay, then the V with the dark star ahead. Then control hands over in formation. Shot down, you
 // relaunch from the bay mouth. Won or lost, a card says so; then everyone is back on the deck.
-import { engine, Transform } from '@dcl/sdk/ecs'
+import { engine, inputSystem, InputAction, Transform } from '@dcl/sdk/ecs'
+import { holdStep, newHold } from '../shared/controls'
 import { getPlayer } from '@dcl/sdk/players'
 import { ARENA } from '../shared/arena'
 import { BAY, formationSlot, HANGAR, HANGAR_SPOTS, launchPath, LEAD, onDeck, SPAWN } from '../shared/formation'
@@ -18,7 +19,7 @@ import { fleetPose } from './fleet'
 import { hudState } from './hudState'
 import { t } from './lang'
 import { fighterViews, mySeat, phaseAge, runView, seenAt } from './me'
-import { onEvent } from './net'
+import { onEvent, send } from './net'
 import { pilotState, startPilot, stopPilot } from './pilot'
 import { setDrawn } from './positions'
 import { FighterModel, makeFighter, parkAvatar, placeCamera, placeFighter, TINTS, unparkAvatar, useCamera } from './rig'
@@ -33,7 +34,22 @@ let lastDeckReturn = 0
 const nameOf = (a: string) => getPlayer({ userId: a })?.name || a.slice(0, 6)
 const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`
 
+/** Leave your fighter and go back to the carrier: hold Ctrl (the explorer's walk key, nothing in a fighter), or the
+ *  HUD's button (playtest: "i cannot seem to get out of the camera once i go in"). The server frees the seat and the
+ *  system below puts you back on the deck. */
+export function leaveFighter() {
+  if (mySeat()) send({ kind: 'leave' })
+}
+
 export function setupLaunch() {
+  let hold = newHold()
+  engine.addSystem(() => {
+    const aboard = !!mySeat() && (hudState.mode === 'pilot' || hudState.mode === 'copilot' || hudState.mode === 'watch')
+    const r = holdStep(hold, aboard && inputSystem.isPressed(InputAction.IA_WALK), Date.now() / 1000)
+    hold = r.state
+    if (r.fire) leaveFighter()
+  })
+
   onEvent((e: RunEvent) => {
     if (e.kind === 'won') {
       wonAt = Date.now()

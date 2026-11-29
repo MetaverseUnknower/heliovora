@@ -6,6 +6,7 @@ import ReactEcs, { Label, ReactEcsRenderer, UiEntity } from '@dcl/sdk/react-ecs'
 import { hudState as h } from './hudState'
 import { t } from './lang'
 import { LANGS } from '../shared/i18n'
+import { leaveFighter } from './launch'
 import { hasBriefing, splash, splashBack, splashBriefing, splashContinue, splashLang, splashPick, splashReplay } from './splash'
 import { practice } from './practice'
 import { keyboardFor } from '../shared/keyboard'
@@ -257,8 +258,11 @@ function Hud() {
       ) : null}
       {flying && h.cursorFree && !h.phone && !h.warn && !h.held ? (
         // the cursor's free, so the mouse isn't steering: say why the ship isn't answering it (input.ts mouseLook)
-        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: BANNER_TOP + 34 * bannerLines + 4 }, width: '100%', justifyContent: 'center' }}>
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: BANNER_TOP + 34 * bannerLines + 4 }, width: '100%', flexDirection: 'column', alignItems: 'center' }}>
           <Label value={t('clickToSteer')} fontSize={20} color={Color4.create(0.6, 1, 0.95, 0.95)} />
+          {/* the cursor's free, so this can be clicked: the way out (or hold Ctrl) */}
+          <Button text={t('leaveButton')} width={300} size={16} onClick={leaveFighter} />
+          <Label value={t('leaveHint')} fontSize={13} color={Color4.create(0.7, 0.85, 0.9, 0.9)} />
         </UiEntity>
       ) : null}
       {h.warn || h.held ? (
