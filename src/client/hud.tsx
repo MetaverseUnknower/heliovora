@@ -9,6 +9,7 @@ import { LANGS } from '../shared/i18n'
 import { leaveFighter } from './launch'
 import { settingsChanged } from './settings'
 import { canSwap, requestSwap, swapState } from './swap'
+import { controlsFor } from '../shared/controlsList'
 import { Key } from '../shared/i18n'
 import { briefingFromDeck, deckBriefing, hasBriefing, splash, splashBack, splashBriefing, splashContinue, splashLang, splashPick, splashReplay } from './splash'
 import { practice } from './practice'
@@ -221,7 +222,7 @@ function Toast() {
   const c = h.toasts[0]
   const mine = c.mine
   return (
-    <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 110, right: 24 }, width: mine ? 500 : 380, flexDirection: 'row' }}>
+    <UiEntity uiTransform={{ positionType: 'absolute', position: { top: h.mode === 'pilot' || h.mode === 'copilot' ? 230 : 110, right: 24 }, width: mine ? 500 : 380, flexDirection: 'row' }}>
       <UiEntity uiTransform={{ width: 6, height: '100%' }} uiBackground={{ color: mine ? GOLD : Color4.create(0.35, 0.95, 1, 1) }} />
       <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', padding: { left: 10, right: 14, top: 8, bottom: 8 }, flexGrow: 1 }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.92) }}>
       <UiEntity uiTransform={{ width: mine ? 92 : 60, height: mine ? 92 : 60, flexShrink: 0, margin: { right: 12 } }} uiBackground={{ textureMode: 'stretch', texture: { src: `assets/images/badges/${c.id}.png` } }} />
@@ -259,13 +260,56 @@ function DeckBar() {
   const current = LANGS.find((l) => l.code === h.lang)?.label ?? ''
   return (
     <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 110 : 24 }, width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
-      {btn('practice', t('practice'), false, Color4.create(0.45, 0.25, 0.05, 0.9), GOLD_HI, () => { h.settingsOpen = false; h.langOpen = false; splashReplay() })}
-      {hasBriefing(h.lang) ? btn('briefing', t('briefing'), false, Color4.create(0.05, 0.3, 0.32, 0.9), Color4.create(0.6, 1, 0.95, 1), () => { h.settingsOpen = false; h.langOpen = false; deckBriefing() }) : null}
-      {btn('settings', t('settings'), h.settingsOpen, Color4.create(0.05, 0.1, 0.14, 0.85), Color4.create(0.85, 0.95, 1, 1), () => { h.settingsOpen = !h.settingsOpen; h.langOpen = false })}
-      {btn('language', `${t('language')} · ${current}`, h.langOpen, Color4.create(0.05, 0.1, 0.14, 0.85), Color4.create(0.85, 0.95, 1, 1), () => { h.langOpen = !h.langOpen; h.settingsOpen = false })}
+      {btn('practice', t('practice'), false, Color4.create(0.45, 0.25, 0.05, 0.9), GOLD_HI, () => { h.settingsOpen = false; h.langOpen = false; h.controlsOpen = false; splashReplay() })}
+      {hasBriefing(h.lang) ? btn('briefing', t('briefing'), false, Color4.create(0.05, 0.3, 0.32, 0.9), Color4.create(0.6, 1, 0.95, 1), () => { h.settingsOpen = false; h.langOpen = false; h.controlsOpen = false; deckBriefing() }) : null}
+      {btn('controls', t('controls'), h.controlsOpen, Color4.create(0.05, 0.1, 0.14, 0.85), Color4.create(0.85, 0.95, 1, 1), () => { h.controlsOpen = !h.controlsOpen; h.settingsOpen = false; h.langOpen = false })}
+      {btn('settings', t('settings'), h.settingsOpen, Color4.create(0.05, 0.1, 0.14, 0.85), Color4.create(0.85, 0.95, 1, 1), () => { h.settingsOpen = !h.settingsOpen; h.langOpen = false; h.controlsOpen = false })}
+      {btn('language', `${t('language')} · ${current}`, h.langOpen, Color4.create(0.05, 0.1, 0.14, 0.85), Color4.create(0.85, 0.95, 1, 1), () => { h.langOpen = !h.langOpen; h.settingsOpen = false; h.controlsOpen = false })}
     </UiEntity>
   )
 }
+/** The deck's CONTROLS panel (playtest: "a 'controls' tab that just shows the controls in the person's selected
+ *  language"): the keyboard picture practice uses, in their language, beside the pilot's controls and the copilot's. */
+function ControlsPanel() {
+  const kb = keyboardFor(h.lang)
+  const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
+  const kw = Math.min(((canvas?.width ?? 1600) - 120) * 0.45, 600)
+  const rows = (seat: 'pilot' | 'copilot') =>
+    controlsFor(h.lang, seat).map((r, i) => (
+      <UiEntity key={`${seat}${i}`} uiTransform={{ flexDirection: 'row', height: 22 }}>
+        <Label value={r.keys} fontSize={14} color={GOLD_HI} textAlign="middle-right" uiTransform={{ width: 150, margin: { right: 12 } }} />
+        <Label value={r.action} fontSize={14} color={Color4.create(0.88, 0.95, 1, 1)} textAlign="middle-left" uiTransform={{ width: 300 }} />
+      </UiEntity>
+    ))
+  return (
+    <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 160 : 70 }, width: '100%', justifyContent: 'center' }}>
+      <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', padding: 14 }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.94) }}>
+        <UiEntity uiTransform={{ width: kw, height: (kw * KEYBOARD_SIZE.h) / KEYBOARD_SIZE.w, margin: { right: 16 } }} uiBackground={{ textureMode: 'stretch', texture: { src: kb.image } }} />
+        <UiEntity uiTransform={{ flexDirection: 'column' }}>
+          <Label value={t('pilot')} fontSize={16} color={GOLD_HI} textAlign="middle-left" uiTransform={{ height: 26, margin: { left: 162 } }} />
+          {rows('pilot')}
+          <Label value={t('copilot')} fontSize={16} color={GOLD_HI} textAlign="middle-left" uiTransform={{ height: 26, margin: { left: 162, top: 8 } }} />
+          {rows('copilot')}
+        </UiEntity>
+      </UiEntity>
+    </UiEntity>
+  )
+}
+/** A small reminder of the controls, top right, only while flying (playtest: "the top right reminder should only be
+ *  there during the flight"); desktop only (phones have their buttons on screen). */
+function ControlsReminder() {
+  return (
+    <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 12, right: 16 }, flexDirection: 'column', padding: { top: 6, bottom: 6, left: 10, right: 10 } }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.55) }}>
+      {controlsFor(h.lang, h.mode === 'copilot' ? 'copilot' : 'pilot').map((r, i) => (
+        <UiEntity key={`r${i}`} uiTransform={{ flexDirection: 'row', height: 16 }}>
+          <Label value={r.keys} fontSize={11} color={GOLD_HI} textAlign="middle-right" uiTransform={{ width: 96, margin: { right: 8 } }} />
+          <Label value={r.action} fontSize={11} color={Color4.create(0.85, 0.93, 1, 0.9)} textAlign="middle-left" uiTransform={{ width: 210 }} />
+        </UiEntity>
+      ))}
+    </UiEntity>
+  )
+}
+
 function LanguagePanel() {
   return (
     <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 160 : 70 }, width: '100%', justifyContent: 'center' }}>
@@ -399,6 +443,8 @@ function Hud() {
       ) : null}
       {h.mode === 'hangar' && !h.seated ? <DeckBar /> : null}
       {h.mode === 'hangar' && !h.seated && h.langOpen ? <LanguagePanel /> : null}
+      {h.mode === 'hangar' && !h.seated && h.controlsOpen ? <ControlsPanel /> : null}
+      {(h.mode === 'pilot' || h.mode === 'copilot') && !h.phone ? <ControlsReminder /> : null}
       {h.mode === 'hangar' && !h.seated && h.settingsOpen ? <SettingsPanel /> : null}
       {h.mode === 'splash' ? <Splash /> : null}
       {(h.card || h.cardKey) && now < h.cardUntil ? (
