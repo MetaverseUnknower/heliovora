@@ -75,8 +75,7 @@ def decal(tint, on):
         dash = band(0.55, 0.025) * (((ANG + 4) % 30) < 10)
         add(dash.astype(np.float32), t * 0.9, 1)
     # cyan lights set in the rim
-    for k in range(8):
-        a = math.radians(22.5 + k * 45)
+    for a in [math.radians(22.5 + k * 45) for k in range(8)]:  # beams() rises from each (RIM_LIGHTS)
         cx, cy = 0.975 * math.cos(a), 0.975 * math.sin(a)
         d = np.hypot((U - cx) * 1.0, (W - cy) * 1.0)
         dot = np.clip((0.018 - d) / 0.004 + 0.5, 0, 1)
@@ -118,22 +117,34 @@ def beam_tex(tint):
     return np.clip(rgb, 0, 1), np.clip(a + core * 0.3, 0, 1)
 
 
-def beams(name, m, n=14, r=1.43):
-    """Slim vertical beams round the pad's rim, of uneven heights; each two crossed panels, seen from anywhere."""
+DECAL_R = R - 0.055  # the decals' half-width: the rim lights sit at 0.975 of it
+RIM_LIGHTS = [math.radians(22.5 + k * 45) for k in range(8)]  # the decal's cyan rim lights (keep in step with decal())
+
+
+def beams(name, m):
+    """A beam of light rising from each of the rim's eight lights (playtest: "make these uplights visible from all angles
+    and make them match up with the lights around the pad"), of uneven heights; each three panels 60 degrees apart, so
+    from any side at least two face you and it reads as a round shaft."""
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new()
     rnd = np.random.default_rng(3)
-    for k in range(n):
-        a = 2 * math.pi * (k + rnd.uniform(-0.25, 0.25)) / n
+    r = 0.975 * DECAL_R
+    for a in RIM_LIGHTS:
         cx, cy = r * math.cos(a), r * math.sin(a)
-        top = H + rnd.uniform(1.4, 2.6)
-        w = rnd.uniform(0.05, 0.09)
-        for ang in (a, a + math.pi / 2):
+        top = H + rnd.uniform(1.6, 2.6)
+        w = 0.075
+        for k in range(3):
+            ang = a + k * math.pi / 3
             dx, dy = -math.sin(ang) * w, math.cos(ang) * w
             vs = [bm.verts.new(p) for p in ((cx - dx, cy - dy, H), (cx + dx, cy + dy, H), (cx + dx, cy + dy, top), (cx - dx, cy - dy, top))]
             f = bm.faces.new(vs)
             for loop, c in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
                 loop[uv].uv = c
+    # check: each beam's foot on a rim light (the decal's dots at 0.975 of DECAL_R)
+    feet = [V((sum(v.co.x for v in f.verts) / 4, sum(v.co.y for v in f.verts) / 4, 0)) for f in bm.faces]
+    worst = max(min((ft - V((r * math.cos(a), r * math.sin(a), 0))).length for a in RIM_LIGHTS) for ft in feet)
+    print('CHECK beams', len(feet) // 3, 'on rim lights, worst foot off by', round(worst, 4), 'm')
+    assert worst < 0.01
     return obj(name, bm, m, two_sided=True)
 
 
@@ -196,7 +207,7 @@ def plate(fname, decal_m):
     parts = [
         cyl('padSkirt', R, R - 0.05, 0, H - 0.015, SKIRT),  # a bevelled edge up to the top
         cyl('padTop', R - 0.05, R - 0.06, H - 0.015, H, PLATE),
-        quad('padDecal', R - 0.055, H + 0.002, decal_m),
+        quad('padDecal', DECAL_R, H + 0.002, decal_m),
     ]
     col = cyl('pad_collider', R, R, 0, H, SKIRT, seg=16)
     export(fname, parts + [col])
@@ -219,7 +230,7 @@ def build(i, tint):
     band_m = mat(f'PadBand{i}', (1, 1, 1), image(f'pad_band_{i}', hrgb, ha), rough=1, emit=1.6, emit_img=True, blend=True)
     brgb, ba = beam_tex(tint)
     beam_m = mat(f'PadBeam{i}', (1, 1, 1), image(f'pad_beam_{i}', brgb, ba), rough=1, emit=2.0, emit_img=True, blend=True)
-    on = [quad('onDecal', R - 0.055, H + 0.004, lit), beams('onBeams', beam_m)]
+    on = [quad('onDecal', DECAL_R, H + 0.004, lit), beams('onBeams', beam_m)]
     export(f'pad_{i}_on.glb', on)
     # the hologram band on its own, so the game can turn it slowly round you (playtest: "slowly rotate around the pad")
     band = [wall('onBand', 1.55, -10, 190, 0.95, 1.4, band_m)]
