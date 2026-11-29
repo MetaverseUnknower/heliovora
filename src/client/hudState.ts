@@ -18,6 +18,7 @@ export const hudState = {
   musicLevel: 6, // the player's settings (shared/settings.ts), 0..10
   voiceLevel: 6,
   settingsOpen: false,
+  langOpen: false, // the deck bar's LANGUAGE panel
   leaveHold: 0, // 0..1 through the hold-Ctrl-to-leave (the countdown banner)
   videoState: -1, // the briefing video's state as the explorer reports it (VideoState; -1 none yet)
   inArc: false, // my fighter is inside a plasma arc (pilot or copilot): the cockpit calls it

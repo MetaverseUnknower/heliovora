@@ -185,7 +185,7 @@ function Splash() {
 }
 
 /** The deck's SETTINGS panel (playtest: "persistent settings for this and the language that people can set on the
- *  carrier"): music and callout volume, 0..10; the language is the bar's buttons. Saved for you (client/settings.ts). */
+ *  carrier"): music and callout volume, 0..10; the language is the bar's LANGUAGE panel. Saved for you (client/settings.ts). */
 function SettingsPanel() {
   const row = (label: string, level: number, set: (n: number) => void) => (
     <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', margin: { bottom: 8 } }}>
@@ -231,46 +231,49 @@ function Toast() {
   )
 }
 
-function LanguagePicker() {
+/** The deck's bar (playtest: "it should be Practice, Briefing, Settings, Language. where language can be expanded and
+ *  changed rather than taking up so much space when we already saved their preference"): four buttons, one panel open
+ *  at a time above them (SETTINGS: the volumes; LANGUAGE: the nine languages by name, the one you have lit). */
+function DeckBar() {
+  const btn = (key: string, text: string, open: boolean, bg: Color4, fg: Color4, onClick: () => void) => (
+    <UiEntity
+      key={key}
+      uiTransform={{ height: 30, width: 150, margin: { left: 4, right: 4 }, justifyContent: 'center', alignItems: 'center' }}
+      uiBackground={{ color: open ? Color4.create(0.2, 0.9, 0.85, 0.95) : bg }}
+      onMouseDown={onClick}
+    >
+      <Label value={text} fontSize={13} color={open ? Color4.create(0.02, 0.05, 0.08, 1) : fg} />
+    </UiEntity>
+  )
+  const current = LANGS.find((l) => l.code === h.lang)?.label ?? ''
   return (
     <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 110 : 24 }, width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
-      <Label value={t('language')} fontSize={13} color={Color4.create(0.7, 0.85, 0.95, 1)} uiTransform={{ height: 28, margin: { right: 8 } }} />
-      <UiEntity
-        uiTransform={{ height: 28, width: 120, margin: { left: 3, right: 14 }, justifyContent: 'center', alignItems: 'center' }}
-        uiBackground={{ color: Color4.create(0.45, 0.25, 0.05, 0.9) }}
-        onMouseDown={splashReplay}
-      >
-        <Label value={t('practice')} fontSize={13} color={GOLD_HI} />
+      {btn('practice', t('practice'), false, Color4.create(0.45, 0.25, 0.05, 0.9), GOLD_HI, () => { h.settingsOpen = false; h.langOpen = false; splashReplay() })}
+      {hasBriefing(h.lang) ? btn('briefing', t('briefing'), false, Color4.create(0.05, 0.3, 0.32, 0.9), Color4.create(0.6, 1, 0.95, 1), () => { h.settingsOpen = false; h.langOpen = false; deckBriefing() }) : null}
+      {btn('settings', t('settings'), h.settingsOpen, Color4.create(0.05, 0.1, 0.14, 0.85), Color4.create(0.85, 0.95, 1, 1), () => { h.settingsOpen = !h.settingsOpen; h.langOpen = false })}
+      {btn('language', `${t('language')} · ${current}`, h.langOpen, Color4.create(0.05, 0.1, 0.14, 0.85), Color4.create(0.85, 0.95, 1, 1), () => { h.langOpen = !h.langOpen; h.settingsOpen = false })}
+    </UiEntity>
+  )
+}
+function LanguagePanel() {
+  return (
+    <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 160 : 70 }, width: '100%', justifyContent: 'center' }}>
+      <UiEntity uiTransform={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', width: 560, padding: 12 }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.92) }}>
+        {LANGS.map((l) => (
+          <UiEntity
+            key={l.code}
+            uiTransform={{ height: 34, width: 168, margin: 4, justifyContent: 'center', alignItems: 'center' }}
+            uiBackground={{ color: h.lang === l.code ? Color4.create(0.2, 0.9, 0.85, 0.9) : Color4.create(0.05, 0.1, 0.14, 0.9) }}
+            onMouseDown={() => {
+              h.lang = l.code
+              settingsChanged()
+              h.langOpen = false
+            }}
+          >
+            <Label value={l.name} fontSize={15} color={h.lang === l.code ? Color4.create(0.02, 0.05, 0.08, 1) : Color4.create(0.85, 0.95, 1, 1)} />
+          </UiEntity>
+        ))}
       </UiEntity>
-      <UiEntity
-        uiTransform={{ height: 28, width: 120, margin: { left: 3, right: 3 }, justifyContent: 'center', alignItems: 'center' }}
-        uiBackground={{ color: h.settingsOpen ? Color4.create(0.2, 0.9, 0.85, 0.9) : Color4.create(0.05, 0.1, 0.14, 0.8) }}
-        onMouseDown={() => { h.settingsOpen = !h.settingsOpen }}
-      >
-        <Label value={t('settings')} fontSize={13} color={h.settingsOpen ? Color4.create(0.02, 0.05, 0.08, 1) : Color4.create(0.85, 0.95, 1, 1)} />
-      </UiEntity>
-      {hasBriefing(h.lang) ? (
-        <UiEntity
-          uiTransform={{ height: 28, width: 120, margin: { left: 3, right: 14 }, justifyContent: 'center', alignItems: 'center' }}
-          uiBackground={{ color: Color4.create(0.05, 0.3, 0.32, 0.9) }}
-          onMouseDown={deckBriefing}
-        >
-          <Label value={t('briefing')} fontSize={13} color={Color4.create(0.6, 1, 0.95, 1)} />
-        </UiEntity>
-      ) : null}
-      {LANGS.map((l) => (
-        <UiEntity
-          key={l.code}
-          uiTransform={{ height: 28, width: l.label.length > 2 ? 64 : 40, margin: { left: 3, right: 3 }, justifyContent: 'center', alignItems: 'center' }}
-          uiBackground={{ color: h.lang === l.code ? Color4.create(0.2, 0.9, 0.85, 0.9) : Color4.create(0.05, 0.1, 0.14, 0.8) }}
-          onMouseDown={() => {
-            h.lang = l.code
-            settingsChanged()
-          }}
-        >
-          <Label value={l.label} fontSize={13} color={h.lang === l.code ? Color4.create(0.02, 0.05, 0.08, 1) : Color4.create(0.85, 0.95, 1, 1)} />
-        </UiEntity>
-      ))}
     </UiEntity>
   )
 }
@@ -381,7 +384,8 @@ function Hud() {
       {white > 0.01 ? (
         <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }} uiBackground={{ color: Color4.create(1, 0.97, 0.88, white) }} />
       ) : null}
-      {h.mode === 'hangar' && !h.seated ? <LanguagePicker /> : null}
+      {h.mode === 'hangar' && !h.seated ? <DeckBar /> : null}
+      {h.mode === 'hangar' && !h.seated && h.langOpen ? <LanguagePanel /> : null}
       {h.mode === 'hangar' && !h.seated && h.settingsOpen ? <SettingsPanel /> : null}
       {h.mode === 'splash' ? <Splash /> : null}
       {(h.card || h.cardKey) && now < h.cardUntil ? (
