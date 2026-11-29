@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addFastest, addWins, BOARD_SIZE, topWins , addMine, fastestLines, winsLines, WALL_LINE } from '../src/shared/leaderboard'
+import { addFastest, addWins, BOARD_SIZE, topWins , addMine, fitTo, mss } from '../src/shared/leaderboard'
 
 describe('leaderboards', () => {
   it('fastest victories: quickest first, kept to the top ten', () => {
@@ -35,14 +35,14 @@ describe('your own record (playtest: "let the player view their own records" on 
   })
 })
 
-describe('the records wall\'s lines', () => {
-  it('ranks the fastest victories as m:ss with their crews, cut to fit the board', () => {
-    const lines = fastestLines([{ s: 222.5, crew: ['Ana', 'Bo'] }, { s: 61, crew: ['A very long pilot name indeed', 'Another long one', 'Third'] }])
-    expect(lines[0]).toBe('1.  3:42  Ana, Bo')
-    expect(lines[1].startsWith('2.  1:01  A very long pilot name')).toBe(true)
-    expect(lines[1].length).toBeLessThanOrEqual(WALL_LINE)
+describe('the records wall\'s columns', () => {
+  it('cuts text to fit a column, CJK characters counting double', () => {
+    expect(fitTo('Ana, Bo', 20)).toBe('Ana, Bo')
+    expect(fitTo('A very long pilot name indeed', 10)).toBe('A very lo…')
+    expect(fitTo('一二三四五六', 6)).toBe('一二…')
   })
-  it('ranks the most victories', () => {
-    expect(winsLines([{ name: 'Ana', n: 7 }])).toEqual(['1.  Ana  ·  7'])
+  it('writes times as m:ss', () => {
+    expect(mss(222.5)).toBe('3:42')
+    expect(mss(61)).toBe('1:01')
   })
 })

@@ -21,9 +21,19 @@ export function addMine(m: Mine | undefined, s: number): Mine {
   return { wins: (m?.wins ?? 0) + 1, best: m?.best ? Math.min(m.best, t) : t }
 }
 
-// the records wall in the hangar (client/recordsWall.ts): one line per place, cut to fit its boards
-export const WALL_LINE = 34
+// the records wall in the hangar (client/recordsWall.ts)
 export const mss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-const fit = (l: string) => ([...l].length > WALL_LINE ? [...l].slice(0, WALL_LINE - 1).join('') + '…' : l)
-export const fastestLines = (f: Fastest) => f.map((e, i) => fit(`${i + 1}.  ${mss(e.s)}  ${e.crew.join(', ')}`))
-export const winsLines = (w: { name: string; n: number }[]) => w.map((e, i) => fit(`${i + 1}.  ${e.name}  ·  ${e.n}`))
+const wide = (c: string) => (/[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(c) ? 2 : 1)
+/** Cut to fit a column `n` Latin characters wide (CJK ones count double), ending in … when cut. */
+export function fitTo(s: string, n: number): string {
+  const cs = [...s]
+  if (cs.reduce((w, c) => w + wide(c), 0) <= n) return s
+  let out = ''
+  let w = 0
+  for (const c of cs) {
+    if (w + wide(c) > n - 1) break
+    out += c
+    w += wide(c)
+  }
+  return out + '…'
+}
