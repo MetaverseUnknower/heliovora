@@ -1,5 +1,6 @@
-# Key art (the scene thumbnail): the possessed star, crust cracking, its rift eye open, and the five painted fighters
-# coming in, on the game's own starry sky. Imports the exported GLBs, so it always matches the game.
+# Key art (the scene thumbnail): the Heliovora, its near-black canopy torn open over the gold star, ultraviolet fronds,
+# plasma arcs looping out of the cracks, its rift eye open, and the five painted fighters coming in, on the game's own
+# starry sky. Imports the exported GLBs, so it always matches the game.
 # Run: /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/keyart.py -- OUT.png
 import math, os, sys
 import bpy
@@ -21,10 +22,20 @@ def load(name, loc=(0, 0, 0), scale=1.0, rot=(0, 0, 0)):
     root.location, root.scale, root.rotation_euler = loc, (scale, scale, scale), rot
     return root
 
-# the star: gold underneath, the cracked crust over it, the rift and its eye facing the camera (Blender -Y)
+# the star: gold underneath (just inside the canopy, as in the game), the canopy's three layers cracking (phase 2: the
+# black crust, gold seams and ultraviolet fronds read best), the
+# rift and its eye facing the camera (Blender -Y)
 R = 9.0
-load('star', (0, 0, 0), R)
-load('star_shell_p3', (0, 0, 0), R * 1.0)
+load('star', (0, 0, 0), R * 0.92)
+for layer, tilt in (('canopy_plates_p2', (0.3, 0.1, 0.4)), ('canopy_fronds_p1', (-0.2, 0.5, 1.1)), ('canopy_trunks', (0.6, -0.3, 2.0))):
+    load(layer, (0, 0, 0), R, tilt)
+# plasma arcs looping out of the cracks (src/client/plasmaArcs.ts; spans 14-36 m on a 41 m star), round the limb
+for d, spin, span in (((-0.8, -0.2, 0.55), 0.4, 0.75), ((0.75, -0.25, 0.6), 1.9, 0.9), ((0.95, -0.1, -0.3), 0.8, 0.7), ((-0.9, -0.15, -0.4), 2.6, 0.65), ((0.1, 0.1, 1), 1.2, 0.85)):
+    n = V(d).normalized()
+    root = load('plasma_arc', tuple(n * R), R * span)
+    root.rotation_mode = 'QUATERNION'
+    from mathutils import Quaternion as Q
+    root.rotation_quaternion = V((0, 0, 1)).rotation_difference(n) @ Q(V((0, 0, 1)), spin)
 load('core_rim', (0, -R * 1.03, 0.6), R * 0.55, (math.radians(-6), 0, 0))
 load('core_eye', (0, -R * 1.04, 0.6), R * 0.55, (math.radians(-6), 0, 0))
 # the squadron, coming in on the star from the lower left and right (glTF fighters face scene +z = Blender -Y)
