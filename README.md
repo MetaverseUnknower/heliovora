@@ -2,6 +2,8 @@
 
 A Galaxy Gardeners boss fight for the **GAME OVER 2026** Decentraland game jam.
 
+**Play:** [heliovora.dcl.eth](https://decentraland.org/play/?realm=heliovora.dcl.eth) · **Source:** [github.com/MetaverseUnknower/heliovora](https://github.com/MetaverseUnknower/heliovora)
+
 Gardeners grow their gardens by starlight. A Heliovora, a living canopy that swallows starlight, has grown around the
 star that lights a garden world. Cut off from its light, the gardens are dying in the dark, but their
 seeds are still alive, waiting for the light. You start on the carrier Seedbearer's hangar deck, crew one of five
