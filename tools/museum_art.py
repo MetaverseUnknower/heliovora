@@ -1,7 +1,7 @@
 """The Xenobotany Archive's art (the museum aboard the Seedbearer, museum.py / src/client/museum.ts):
   assets/images/museum/slide_NN.jpg   Unknower's 40 Heliovora slides as wall exhibits (1024 × 576; chapter cards without
                                       their "04 / 08", as in the documentary)
-  assets/images/museum/outbreak.jpg   the outbreak map for the east wall: a galaxy, tilted, its stars going dark in waves
+  assets/images/museum/outbreak_0..2.jpg   the outbreak map for the east wall, in three tiles: a galaxy, tilted, its stars going dark in waves
                                       along the arms from a suspected origin, the seeds' drift, lost garden worlds, this
                                       system and the Seedbearer
   src/shared/museumSlides.ts          each slide's title and chapter (from the slides' manifest)
@@ -128,7 +128,11 @@ def outbreak():
     d.line([(44, ly + 62), (58, ly + 76)], fill=(220, 90, 90), width=2)
     d.text((74, ly + 60), 'LOST GARDEN WORLD', font=small(20), fill=(220, 225, 235))
     d.text((40, H - 34), 'Positions approximate. Most seeds never reach another star. Enough do.', font=small(18), fill=(150, 165, 175))
-    img.save(os.path.join(OUT, 'outbreak.jpg'), quality=88, optimize=True)
+    # in three 800 px tiles, left to right: a World sends every scene texture through Decentraland's converter, which
+    # caps it at 1024 px (metamorph), so the whole 2400 px map arrived 1024 wide; client/museum.ts hangs them as one
+    W3 = img.width // 3
+    for k in range(3):
+        img.crop((k * W3, 0, (k + 1) * W3, img.height)).save(os.path.join(OUT, f'outbreak_{k}.jpg'), quality=90, optimize=True)
     print('map', img.size, len(enclosed), 'enclosed stars')
 
 

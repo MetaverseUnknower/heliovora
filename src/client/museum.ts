@@ -3,7 +3,7 @@
 // the documentary on the west wall (heard only inside), and specimens: a model enclosure turning round its star, a
 // tendril in a tank, rift tissue and a captured flare in cases. It rides the carrier with the hangar.
 import {
-  Billboard, BillboardMode, engine, Entity, GltfContainer, LightSource, Material, MaterialTransparencyMode, MeshRenderer, TextShape, Transform, VideoPlayer
+  Billboard, BillboardMode, engine, TextureWrapMode, Entity, GltfContainer, LightSource, Material, MaterialTransparencyMode, MeshRenderer, TextShape, Transform, VideoPlayer
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { documentaryFor } from '../shared/briefings'
@@ -135,7 +135,22 @@ export function setupMuseum() {
 
   // the outbreak map across the east wall
   // (yaw 0 faces -z, so 90 faces -x: back into the room from the east wall)
-  panel(r, MAP.x, MAP.y, MAP.z, MAP.w, MAP.h, 90, IMG + 'outbreak.jpg', 1)
+  // in three tiles (a World caps each texture at 1024 px: tools/museum_art.py), one frame round them; facing into the
+  // room (yaw 90) a picture's left edge is toward +z, so the first tile hangs at that end
+  for (const k of [0, 1, 2]) {
+    const pic = engine.addEntity()
+    const z = MAP.z + MAP.w / 3 - (k * MAP.w) / 3
+    Transform.create(pic, { parent: r, position: Vector3.create(MAP.x - 0.04, MAP.y, z), rotation: Quaternion.fromEulerDegrees(0, 90, 0), scale: Vector3.create(MAP.w / 3, MAP.h, 1) })
+    MeshRenderer.setPlane(pic)
+    // clamped at its edges: repeating, each tile's edge blended with its far side, a seam where they meet
+    const tex = Material.Texture.Common({ src: `${IMG}outbreak_${k}.jpg`, wrapMode: TextureWrapMode.TWM_CLAMP })
+    Material.setPbrMaterial(pic, { texture: tex, emissiveTexture: tex, emissiveColor: Color3.White(), emissiveIntensity: 1, roughness: 1, castShadows: false })
+  }
+  // one frame round the three
+  const mapFrame = engine.addEntity()
+  Transform.create(mapFrame, { parent: r, position: Vector3.create(MAP.x, MAP.y, MAP.z), rotation: Quaternion.fromEulerDegrees(0, 90, 0), scale: Vector3.create(MAP.w + 0.24, MAP.h + 0.24, 0.06) })
+  MeshRenderer.setBox(mapFrame)
+  Material.setPbrMaterial(mapFrame, { albedoColor: Color4.create(0.08, 0.09, 0.1, 1), metallic: 0.6, roughness: 0.4 })
 
   // the documentary on the west wall: heard only in here (streamed: briefings.ts DOCUMENTARIES)
   const screen = panel(r, SCREEN.x, SCREEN.y, SCREEN.z, SCREEN.w, SCREEN.h, -90, IMG + 'slide_00.jpg', 0.6)
