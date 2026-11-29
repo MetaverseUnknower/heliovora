@@ -6,7 +6,7 @@ import { Lang } from './i18n'
 export const BRIEFING_VIDEOS: Partial<Record<Lang, string>> = {
   // made by tools/briefing.py. The English ships in the scene; the translations stream from Galaxy Gardeners' media
   // storage (tools/upload_media.cjs, the host allowed in scene.json). v3: the short briefing (about a minute) with its infographics
-  en: 'assets/videos/briefing_en.mp4',
+  en: 'assets/videos/briefing_en_v3.mp4', // versioned: the preview names files by path, so a new cut under the old name played the cached old one
   es: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_es_v3.mp4',
   pt: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_pt_v3.mp4',
   fr: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_fr_v3.mp4',
