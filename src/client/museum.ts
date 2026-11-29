@@ -6,7 +6,7 @@ import {
   Billboard, BillboardMode, engine, Entity, GltfContainer, LightSource, Material, MaterialTransparencyMode, MeshRenderer, TextShape, Transform, VideoPlayer
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
-import { DOCUMENTARY_VIDEO } from '../shared/briefings'
+import { documentaryFor } from '../shared/briefings'
 import { MAP, MUSEUM, inMuseum, SCREEN, SHIFT, slidePlaces } from '../shared/museum'
 
 const X = (x: number) => x + SHIFT
@@ -137,12 +137,18 @@ export function setupMuseum() {
   // (yaw 0 faces -z, so 90 faces -x: back into the room from the east wall)
   panel(r, MAP.x, MAP.y, MAP.z, MAP.w, MAP.h, 90, IMG + 'outbreak.jpg', 1)
 
-  // the documentary on the west wall: heard only in here (a poster until it's hosted: briefings.ts DOCUMENTARY_VIDEO)
+  // the documentary on the west wall: heard only in here (streamed: briefings.ts DOCUMENTARIES)
   const screen = panel(r, SCREEN.x, SCREEN.y, SCREEN.z, SCREEN.w, SCREEN.h, -90, IMG + 'slide_00.jpg', 0.6)
   tlabel(r, SCREEN.x + 0.1, SCREEN.y + SCREEN.h / 2 + 0.6, SCREEN.z, -90, () => t('musDoc'), 2.6)
-  if (DOCUMENTARY_VIDEO) {
-    VideoPlayer.create(screen, { src: DOCUMENTARY_VIDEO, playing: true, loop: true, volume: 0 })
+  if (documentaryFor(hudState.lang)) {
+    VideoPlayer.create(screen, { src: documentaryFor(hudState.lang), playing: true, loop: true, volume: 0 })
     Material.setBasicMaterial(screen, { texture: Material.Texture.Video({ videoPlayerEntity: screen }) })
+    // in the player's language, once it's voiced in it (briefings.ts DOCUMENTARIES)
+    engine.addSystem(() => {
+      const want = documentaryFor(hudState.lang)
+      const v = VideoPlayer.getMutableOrNull(screen)
+      if (v && want && v.src !== want) v.src = want
+    })
   } else tlabel(r, SCREEN.x + 0.1, SCREEN.y - SCREEN.h / 2 - 0.5, SCREEN.z, -90, () => t('musSoon'), 1.8, Color4.create(1, 0.8, 0.4, 1))
 
   // the specimens
@@ -196,7 +202,7 @@ export function setupMuseum() {
     }
     void dt
     // the documentary's sound only inside the museum
-    if (DOCUMENTARY_VIDEO) {
+    if (documentaryFor(hudState.lang)) {
       const me = Transform.getOrNull(engine.PlayerEntity)
       const want = me && inMuseum(me.position) ? 0.9 : 0
       const v = VideoPlayer.getMutableOrNull(screen)

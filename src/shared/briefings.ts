@@ -9,6 +9,13 @@ export const BRIEFING_VIDEOS: Partial<Record<Lang, string>> = {
   en: 'assets/videos/briefing_en.mp4'
 }
 
-/** The Heliovora documentary (../Heliovora-Documentary), on the museum's screen: it's long (~400 MB), so it streams from
- *  a URL. Until it's hosted the screen shows its title slide and COMING SOON. */
-export const DOCUMENTARY_VIDEO = ''
+/** The Heliovora documentary (../Heliovora-Documentary), on the museum's screen, one cut per language: too big for the
+ *  World's storage (the English is 19 min, 80 MB), so it streams from Galaxy Gardeners' media storage
+ *  (tools/upload_media.cjs; the host is in scene.json allowedMediaHostnames). Names are versioned: a new cut gets a
+ *  new name. A language not yet voiced plays the English. */
+export const DOCUMENTARIES: Partial<Record<Lang, string>> = {
+  en: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_en_v1.mp4'
+}
+export const documentaryFor = (lang: Lang) => DOCUMENTARIES[lang] ?? DOCUMENTARIES.en ?? ''
+/** Where they stream from (scene.json allowedMediaHostnames must list it). */
+export const MEDIA_HOST = 'd3leg80cqp7dv1.cloudfront.net'

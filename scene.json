@@ -9264,5 +9264,11 @@
     "miniMapConfig": {
       "visible": false
     }
-  }
+  },
+  "requiredPermissions": [
+    "ALLOW_MEDIA_HOSTNAMES"
+  ],
+  "allowedMediaHostnames": [
+    "d3leg80cqp7dv1.cloudfront.net"
+  ]
 }
