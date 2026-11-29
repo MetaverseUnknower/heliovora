@@ -3,189 +3,287 @@ export type ShowcaseSpecies = { file: string; name: string; rarity: string; trai
 export const SHOWCASE_SPECIES: ShowcaseSpecies[] = [
  {
   "file": "species_00.jpg",
-  "name": "Heliopistiluma",
-  "rarity": "uncommon",
+  "name": "Golden Protolilyensis",
+  "rarity": "legendary",
   "traits": [
-   "iron rich soil",
-   "standard gravity",
-   "dry moisture",
-   "none radiation",
-   "thin atmosphere",
+   "crystalline soil",
+   "high gravity",
+   "arid moisture",
+   "extreme radiation",
+   "dense atmosphere",
    "warm temperature"
   ],
-  "discoverer": "Gardener"
+  "discoverer": "EmpressTrash"
  },
  {
   "file": "species_01.jpg",
-  "name": "Winter Chrysosepalata",
-  "rarity": "legendary",
+  "name": "Pale Aerocalyxora",
+  "rarity": "rare",
   "traits": [
-   "crystalline soil",
-   "micro gravity",
+   "calcium soil",
+   "standard gravity",
    "humid moisture",
    "high radiation",
-   "toxic atmosphere",
+   "standard atmosphere",
    "cold temperature"
   ],
-  "discoverer": "unknower"
+  "discoverer": "Skat"
  },
  {
   "file": "species_02.jpg",
-  "name": "Garden Vitrocarpelora",
+  "name": "Ice Hydrostarixa",
+  "rarity": "mythic",
+  "traits": [
+   "silicon soil",
+   "low gravity",
+   "arid moisture",
+   "low radiation",
+   "none atmosphere",
+   "frozen temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_03.jpg",
+  "name": "Silver Geocorollaixa",
+  "rarity": "rare",
+  "traits": [
+   "calcium soil",
+   "micro gravity",
+   "moderate moisture",
+   "high radiation",
+   "thin atmosphere",
+   "cold temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_04.jpg",
+  "name": "Verdant Neostamenalis",
+  "rarity": "rare",
+  "traits": [
+   "calcium soil",
+   "micro gravity",
+   "oceanic moisture",
+   "high radiation",
+   "dense atmosphere",
+   "temperate temperature"
+  ],
+  "discoverer": "Nomis"
+ },
+ {
+  "file": "species_05.jpg",
+  "name": "Verdant Xenopetalora",
+  "rarity": "common",
+  "traits": [
+   "calcium soil",
+   "low gravity",
+   "humid moisture",
+   "none radiation",
+   "thin atmosphere",
+   "temperate temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_06.jpg",
+  "name": "Pale Umbrabellsixa",
   "rarity": "uncommon",
   "traits": [
    "iron rich soil",
    "high gravity",
-   "oceanic moisture",
+   "humid moisture",
    "none radiation",
    "standard atmosphere",
-   "temperate temperature"
+   "cold temperature"
   ],
-  "discoverer": "Slay"
- },
- {
-  "file": "species_03.jpg",
-  "name": "Fair Pyroorchisata",
-  "rarity": "common",
-  "traits": [
-   "organic soil",
-   "high gravity",
-   "arid moisture",
-   "moderate radiation",
-   "standard atmosphere",
-   "temperate temperature"
-  ],
-  "discoverer": "Unknower"
- },
- {
-  "file": "species_04.jpg",
-  "name": "Radiant Heliofernosa",
-  "rarity": "legendary",
-  "traits": [
-   "crystalline soil",
-   "micro gravity",
-   "arid moisture",
-   "moderate radiation",
-   "toxic atmosphere",
-   "warm temperature"
-  ],
-  "discoverer": "unknower"
- },
- {
-  "file": "species_05.jpg",
-  "name": "Sun Chrysofernuma",
-  "rarity": "common",
-  "traits": [
-   "organic soil",
-   "low gravity",
-   "humid moisture",
-   "low radiation",
-   "dense atmosphere",
-   "warm temperature"
-  ],
-  "discoverer": "unknower"
- },
- {
-  "file": "species_06.jpg",
-  "name": "Verdant Chrysofernixa",
-  "rarity": "common",
-  "traits": [
-   "calcium soil",
-   "low gravity",
-   "humid moisture",
-   "high radiation",
-   "standard atmosphere",
-   "temperate temperature"
-  ],
-  "discoverer": "Unknower"
+  "discoverer": "Pibcw"
  },
  {
   "file": "species_07.jpg",
-  "name": "Winter Xenocrownalis",
-  "rarity": "uncommon",
-  "traits": [
-   "silicon soil",
-   "standard gravity",
-   "humid moisture",
-   "low radiation",
-   "thin atmosphere",
-   "cold temperature"
-  ],
-  "discoverer": "Vyrxii"
- },
- {
-  "file": "species_08.jpg",
-  "name": "Winter Neostigmaora",
+  "name": "Sun Umbrafrondora",
   "rarity": "rare",
   "traits": [
-   "calcium soil",
+   "silicon soil",
    "low gravity",
    "oceanic moisture",
-   "high radiation",
-   "dense atmosphere",
-   "cold temperature"
-  ],
-  "discoverer": "Gardener"
- },
- {
-  "file": "species_09.jpg",
-  "name": "Garden Hydrofrondensis",
-  "rarity": "rare",
-  "traits": [
-   "calcium soil",
-   "low gravity",
-   "humid moisture",
-   "extreme radiation",
-   "standard atmosphere",
-   "temperate temperature"
-  ],
-  "discoverer": "unknower"
- },
- {
-  "file": "species_10.jpg",
-  "name": "Winter Astrobellsula",
-  "rarity": "rare",
-  "traits": [
-   "calcium soil",
-   "standard gravity",
-   "humid moisture",
-   "extreme radiation",
-   "dense atmosphere",
-   "cold temperature"
-  ],
-  "discoverer": "unknower"
- },
- {
-  "file": "species_11.jpg",
-  "name": "Fair Umbralilyina",
-  "rarity": "common",
-  "traits": [
-   "silicon soil",
-   "high gravity",
-   "humid moisture",
    "moderate radiation",
-   "dense atmosphere",
-   "temperate temperature"
-  ],
-  "discoverer": "MaryVana"
- },
- {
-  "file": "species_12.jpg",
-  "name": "Sun Astrofloraica",
-  "rarity": "uncommon",
-  "traits": [
-   "silicon soil",
-   "high gravity",
-   "dry moisture",
-   "low radiation",
    "thin atmosphere",
    "warm temperature"
   ],
-  "discoverer": "Gardener"
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_08.jpg",
+  "name": "Garden Astrofrondata",
+  "rarity": "common",
+  "traits": [
+   "calcium soil",
+   "micro gravity",
+   "moderate moisture",
+   "low radiation",
+   "standard atmosphere",
+   "temperate temperature"
+  ],
+  "discoverer": "BaaliElf"
+ },
+ {
+  "file": "species_09.jpg",
+  "name": "Silver Heliocrownalis",
+  "rarity": "legendary",
+  "traits": [
+   "crystalline soil",
+   "low gravity",
+   "arid moisture",
+   "extreme radiation",
+   "thin atmosphere",
+   "cold temperature"
+  ],
+  "discoverer": "Skat"
+ },
+ {
+  "file": "species_10.jpg",
+  "name": "Winter Umbracarpelina",
+  "rarity": "rare",
+  "traits": [
+   "organic soil",
+   "standard gravity",
+   "oceanic moisture",
+   "extreme radiation",
+   "standard atmosphere",
+   "cold temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_11.jpg",
+  "name": "Fair Cryofernula",
+  "rarity": "legendary",
+  "traits": [
+   "iron rich soil",
+   "low gravity",
+   "moderate moisture",
+   "extreme radiation",
+   "thin atmosphere",
+   "temperate temperature"
+  ],
+  "discoverer": "Nomis"
+ },
+ {
+  "file": "species_12.jpg",
+  "name": "Fair Exoovuleata",
+  "rarity": "common",
+  "traits": [
+   "organic soil",
+   "high gravity",
+   "oceanic moisture",
+   "moderate radiation",
+   "standard atmosphere",
+   "temperate temperature"
+  ],
+  "discoverer": "Grafkaal"
  },
  {
   "file": "species_13.jpg",
-  "name": "Winter Chrysoantherexa",
+  "name": "Sun Protocarpelata",
+  "rarity": "common",
+  "traits": [
+   "calcium soil",
+   "high gravity",
+   "humid moisture",
+   "none radiation",
+   "dense atmosphere",
+   "warm temperature"
+  ],
+  "discoverer": "Deloris"
+ },
+ {
+  "file": "species_14.jpg",
+  "name": "Molten Vitrolotusensis",
+  "rarity": "legendary",
+  "traits": [
+   "crystalline soil",
+   "standard gravity",
+   "arid moisture",
+   "moderate radiation",
+   "dense atmosphere",
+   "scorching temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_15.jpg",
+  "name": "Blaze Geoovuleixa",
+  "rarity": "legendary",
+  "traits": [
+   "iron rich soil",
+   "high gravity",
+   "oceanic moisture",
+   "extreme radiation",
+   "thin atmosphere",
+   "scorching temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_16.jpg",
+  "name": "Ember Chrysofrondiana",
+  "rarity": "legendary",
+  "traits": [
+   "crystalline soil",
+   "crushing gravity",
+   "moderate moisture",
+   "high radiation",
+   "dense atmosphere",
+   "scorching temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_17.jpg",
+  "name": "Blaze Aerofernosa",
+  "rarity": "rare",
+  "traits": [
+   "silicon soil",
+   "standard gravity",
+   "arid moisture",
+   "high radiation",
+   "toxic atmosphere",
+   "scorching temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_18.jpg",
+  "name": "Garden Cryofernaria",
+  "rarity": "uncommon",
+  "traits": [
+   "calcium soil",
+   "standard gravity",
+   "oceanic moisture",
+   "high radiation",
+   "toxic atmosphere",
+   "temperate temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_19.jpg",
+  "name": "Ember Vitrolotusuma",
+  "rarity": "legendary",
+  "traits": [
+   "silicon soil",
+   "high gravity",
+   "arid moisture",
+   "high radiation",
+   "thin atmosphere",
+   "scorching temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_20.jpg",
+  "name": "Verdant Cosmorosaalis",
   "rarity": "common",
   "traits": [
    "organic soil",
@@ -193,209 +291,167 @@ export const SHOWCASE_SPECIES: ShowcaseSpecies[] = [
    "humid moisture",
    "none radiation",
    "standard atmosphere",
-   "cold temperature"
+   "temperate temperature"
   ],
-  "discoverer": "quibbler"
+  "discoverer": "Grafkaal"
  },
  {
-  "file": "species_14.jpg",
-  "name": "Verdant Exofloraixa",
-  "rarity": "common",
+  "file": "species_21.jpg",
+  "name": "Molten Aureobractexa",
+  "rarity": "legendary",
+  "traits": [
+   "iron rich soil",
+   "low gravity",
+   "arid moisture",
+   "high radiation",
+   "toxic atmosphere",
+   "scorching temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_22.jpg",
+  "name": "Verdant Astrosepalalis",
+  "rarity": "uncommon",
+  "traits": [
+   "calcium soil",
+   "high gravity",
+   "dry moisture",
+   "low radiation",
+   "dense atmosphere",
+   "temperate temperature"
+  ],
+  "discoverer": "RishiGirl"
+ },
+ {
+  "file": "species_23.jpg",
+  "name": "Pale Chrysofrondensis",
+  "rarity": "rare",
+  "traits": [
+   "silicon soil",
+   "low gravity",
+   "dry moisture",
+   "moderate radiation",
+   "thin atmosphere",
+   "cold temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_24.jpg",
+  "name": "Molten Ferrolilyuma",
+  "rarity": "legendary",
+  "traits": [
+   "crystalline soil",
+   "high gravity",
+   "arid moisture",
+   "moderate radiation",
+   "dense atmosphere",
+   "scorching temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_25.jpg",
+  "name": "Winter Heliopetalella",
+  "rarity": "legendary",
+  "traits": [
+   "crystalline soil",
+   "standard gravity",
+   "arid moisture",
+   "extreme radiation",
+   "dense atmosphere",
+   "cold temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_26.jpg",
+  "name": "Ice Lumocrownixa",
+  "rarity": "rare",
   "traits": [
    "silicon soil",
    "standard gravity",
    "moderate moisture",
-   "high radiation",
-   "standard atmosphere",
-   "temperate temperature"
-  ],
-  "discoverer": "quibbler"
- },
- {
-  "file": "species_15.jpg",
-  "name": "Silver Astrobloomosa",
-  "rarity": "common",
-  "traits": [
-   "calcium soil",
-   "low gravity",
-   "humid moisture",
-   "moderate radiation",
-   "standard atmosphere",
-   "cold temperature"
-  ],
-  "discoverer": "quibbler"
- },
- {
-  "file": "species_16.jpg",
-  "name": "Golden Geoorchisula",
-  "rarity": "rare",
-  "traits": [
-   "calcium soil",
-   "low gravity",
-   "dry moisture",
-   "moderate radiation",
-   "thin atmosphere",
-   "warm temperature"
-  ],
-  "discoverer": "unknower"
- },
- {
-  "file": "species_17.jpg",
-  "name": "Desert Neorosaiana",
-  "rarity": "uncommon",
-  "traits": [
-   "crystalline soil",
-   "micro gravity",
-   "arid moisture",
-   "extreme radiation",
-   "standard atmosphere",
-   "warm temperature"
-  ],
-  "discoverer": "Gardener"
- },
- {
-  "file": "species_18.jpg",
-  "name": "Radiant Isolilyula",
-  "rarity": "common",
-  "traits": [
-   "calcium soil",
-   "standard gravity",
-   "dry moisture",
-   "low radiation",
-   "standard atmosphere",
-   "warm temperature"
-  ],
-  "discoverer": "L1LAC"
- },
- {
-  "file": "species_19.jpg",
-  "name": "Fair Cosmofrondula",
-  "rarity": "common",
-  "traits": [
-   "organic soil",
-   "high gravity",
-   "humid moisture",
-   "none radiation",
-   "standard atmosphere",
-   "temperate temperature"
-  ],
-  "discoverer": "unknower-test2"
- },
- {
-  "file": "species_20.jpg",
-  "name": "Golden Isoorchisaria",
-  "rarity": "rare",
-  "traits": [
-   "iron rich soil",
-   "crushing gravity",
-   "humid moisture",
-   "high radiation",
-   "dense atmosphere",
-   "warm temperature"
-  ],
-  "discoverer": "unknower-test3"
- },
- {
-  "file": "species_21.jpg",
-  "name": "Verdant Chrysopistilensis",
-  "rarity": "uncommon",
-  "traits": [
-   "calcium soil",
-   "low gravity",
-   "humid moisture",
-   "high radiation",
-   "dense atmosphere",
-   "temperate temperature"
-  ],
-  "discoverer": "unknower"
- },
- {
-  "file": "species_22.jpg",
-  "name": "Sun Heliolilyalis",
-  "rarity": "common",
-  "traits": [
-   "silicon soil",
-   "low gravity",
-   "humid moisture",
    "none radiation",
    "thin atmosphere",
-   "warm temperature"
+   "frozen temperature"
   ],
-  "discoverer": "pixel"
- },
- {
-  "file": "species_23.jpg",
-  "name": "Garden Vitrosepalixa",
-  "rarity": "common",
-  "traits": [
-   "organic soil",
-   "high gravity",
-   "humid moisture",
-   "moderate radiation",
-   "standard atmosphere",
-   "temperate temperature"
-  ],
-  "discoverer": "Hoàng"
- },
- {
-  "file": "species_24.jpg",
-  "name": "Silver Heliopetalula",
-  "rarity": "common",
-  "traits": [
-   "calcium soil",
-   "low gravity",
-   "oceanic moisture",
-   "none radiation",
-   "standard atmosphere",
-   "cold temperature"
-  ],
-  "discoverer": "pixel"
- },
- {
-  "file": "species_25.jpg",
-  "name": "Miasma Umbraantherata",
-  "rarity": "mythic",
-  "traits": [
-   "iron rich soil",
-   "crushing gravity",
-   "oceanic moisture",
-   "extreme radiation",
-   "toxic atmosphere",
-   "warm temperature"
-  ],
-  "discoverer": "Gardener"
- },
- {
-  "file": "species_26.jpg",
-  "name": "Cosmosepalalis",
-  "rarity": "common",
-  "traits": [
-   "calcium soil",
-   "standard gravity",
-   "humid moisture",
-   "low radiation",
-   "standard atmosphere",
-   "temperate temperature"
-  ],
-  "discoverer": "Gardener"
+  "discoverer": "Grafkaal"
  },
  {
   "file": "species_27.jpg",
-  "name": "Ember Geoovuleora",
-  "rarity": "rare",
+  "name": "Silver Aureoirisexa",
+  "rarity": "mythic",
   "traits": [
-   "organic soil",
+   "silicon soil",
    "micro gravity",
-   "arid moisture",
-   "moderate radiation",
+   "dry moisture",
+   "high radiation",
    "thin atmosphere",
-   "scorching temperature"
+   "cold temperature"
   ],
-  "discoverer": "unknower"
+  "discoverer": "Grafkaal"
  },
  {
   "file": "species_28.jpg",
-  "name": "Winter Geocrownaria",
+  "name": "Glacial Cryostarora",
+  "rarity": "legendary",
+  "traits": [
+   "iron rich soil",
+   "micro gravity",
+   "humid moisture",
+   "none radiation",
+   "toxic atmosphere",
+   "frozen temperature"
+  ],
+  "discoverer": "Nomis"
+ },
+ {
+  "file": "species_29.jpg",
+  "name": "Pale Neorosaora",
+  "rarity": "legendary",
+  "traits": [
+   "silicon soil",
+   "low gravity",
+   "arid moisture",
+   "none radiation",
+   "thin atmosphere",
+   "cold temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_30.jpg",
+  "name": "Sun Aerosepalexa",
+  "rarity": "rare",
+  "traits": [
+   "calcium soil",
+   "low gravity",
+   "oceanic moisture",
+   "extreme radiation",
+   "standard atmosphere",
+   "warm temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_31.jpg",
+  "name": "Winter Lumoflorauma",
+  "rarity": "uncommon",
+  "traits": [
+   "silicon soil",
+   "micro gravity",
+   "dry moisture",
+   "moderate radiation",
+   "thin atmosphere",
+   "cold temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_32.jpg",
+  "name": "Pale Geoorchisalis",
   "rarity": "common",
   "traits": [
    "organic soil",
@@ -405,62 +461,104 @@ export const SHOWCASE_SPECIES: ShowcaseSpecies[] = [
    "standard atmosphere",
    "cold temperature"
   ],
-  "discoverer": "quibbler"
+  "discoverer": "Grafkaal"
  },
  {
-  "file": "species_29.jpg",
-  "name": "Crystal Ferrostigmaula",
-  "rarity": "rare",
-  "traits": [
-   "iron rich soil",
-   "crushing gravity",
-   "dry moisture",
-   "moderate radiation",
-   "dense atmosphere",
-   "frozen temperature"
-  ],
-  "discoverer": "Gardener"
- },
- {
-  "file": "species_30.jpg",
-  "name": "Garden Aureofloraata",
-  "rarity": "common",
-  "traits": [
-   "calcium soil",
-   "low gravity",
-   "humid moisture",
-   "none radiation",
-   "dense atmosphere",
-   "temperate temperature"
-  ],
-  "discoverer": "Gardener"
- },
- {
-  "file": "species_31.jpg",
-  "name": "Garden Geoovuleella",
-  "rarity": "common",
-  "traits": [
-   "organic soil",
-   "standard gravity",
-   "oceanic moisture",
-   "high radiation",
-   "dense atmosphere",
-   "temperate temperature"
-  ],
-  "discoverer": "unknower"
- },
- {
-  "file": "species_32.jpg",
-  "name": "Winter Exofrondexa",
+  "file": "species_33.jpg",
+  "name": "Fair Umbrabractora",
   "rarity": "uncommon",
   "traits": [
    "calcium soil",
-   "low gravity",
+   "micro gravity",
+   "dry moisture",
+   "low radiation",
+   "standard atmosphere",
+   "temperate temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_34.jpg",
+  "name": "Verdant Astrorosaina",
+  "rarity": "common",
+  "traits": [
+   "organic soil",
+   "high gravity",
+   "moderate moisture",
+   "low radiation",
+   "dense atmosphere",
+   "temperate temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_35.jpg",
+  "name": "Garden Chrysocalyxosa",
+  "rarity": "common",
+  "traits": [
+   "crystalline soil",
+   "standard gravity",
+   "dry moisture",
+   "low radiation",
+   "dense atmosphere",
+   "temperate temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_36.jpg",
+  "name": "Garden Vitrorosaata",
+  "rarity": "common",
+  "traits": [
+   "iron rich soil",
+   "standard gravity",
+   "moderate moisture",
+   "moderate radiation",
+   "standard atmosphere",
+   "temperate temperature"
+  ],
+  "discoverer": "Unknower"
+ },
+ {
+  "file": "species_37.jpg",
+  "name": "Pale Ferropetaluma",
+  "rarity": "rare",
+  "traits": [
+   "calcium soil",
+   "high gravity",
    "oceanic moisture",
-   "none radiation",
+   "low radiation",
+   "standard atmosphere",
+   "cold temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_38.jpg",
+  "name": "Golden Vitrostamenica",
+  "rarity": "rare",
+  "traits": [
+   "calcium soil",
+   "high gravity",
+   "oceanic moisture",
+   "moderate radiation",
+   "standard atmosphere",
+   "warm temperature"
+  ],
+  "discoverer": "Grafkaal"
+ },
+ {
+  "file": "species_39.jpg",
+  "name": "Winter Geolilyaria",
+  "rarity": "common",
+  "traits": [
+   "silicon soil",
+   "standard gravity",
+   "dry moisture",
+   "low radiation",
    "dense atmosphere",
    "cold temperature"
   ],
-  "discoverer": "Unknower"
+  "discoverer": "Skat"
  }
 ]
