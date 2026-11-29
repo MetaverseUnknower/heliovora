@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ARENA } from '../src/shared/arena'
-import { GROW_FROM, grownRadius, PLANET_R, practicePlanet, practiceStart, PRACTICE_ORBIT_S, PRACTICE_SKY_T0, touchdownDistance } from '../src/shared/practiceSky'
+import { GROW_FROM, grownRadius, haloFade, PLANET_R, silhouetteRadius, practicePlanet, practiceStart, PRACTICE_ORBIT_S, PRACTICE_SKY_T0, touchdownDistance } from '../src/shared/practiceSky'
 import { newFlight, stepFlight } from '../src/shared/flight'
 import { dist } from '../src/shared/vec'
 
@@ -68,5 +68,18 @@ describe('the planet grows as you approach (LIV-243: "the planet grows bigger as
     const touch = touchdownDistance()
     expect(touch - at(touch)).toBeCloseTo(0, 1)
     expect(210 - at(touch)).toBeGreaterThan(ARENA.starR * 1.2)
+  })
+})
+
+describe('the planet\'s atmosphere halo (LIV-243: the air you descend into, seen from space as a glowing limb)', () => {
+  it('sized to the planet\'s outline as you see it: the radius from afar, wider up close (perspective)', () => {
+    expect(silhouetteRadius(24, 2400)).toBeCloseTo(24, 0)
+    // at d = 2r the outline on the plane through its centre is r / cos(30°)
+    expect(silhouetteRadius(50, 100)).toBeCloseTo(50 / Math.cos(Math.PI / 6), 3)
+  })
+  it('fades out as you sink into the air (it\'s around you now, not ahead of you)', () => {
+    expect(haloFade(200)).toBe(1)
+    expect(haloFade(5)).toBeLessThan(0.3)
+    expect(haloFade(0)).toBe(0)
   })
 })

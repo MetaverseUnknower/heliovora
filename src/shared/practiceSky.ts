@@ -55,3 +55,15 @@ export function practiceStart(): { pos: Vec3; vel: Vec3; yaw: number } {
   const v = Math.sqrt(g * START_R)
   return { pos: { x: C.x, y: C.y, z: C.z - START_R }, vel: { x: -v, y: 0, z: 0 }, yaw: 270 }
 }
+
+/** Where a sphere of radius r, seen from d away, outlines on the plane through its centre facing you: the tangent
+ *  cone's radius there, r·d/√(d²−r²) (its radius from afar, wider up close). The atmosphere halo is sized to it. */
+export function silhouetteRadius(r: number, d: number): number {
+  return (r * d) / Math.sqrt(Math.max(1e-6, d * d - r * r))
+}
+
+/** The halo's strength by altitude (m): full from 40 m up, gone at the surface, where the air is around you. */
+export function haloFade(alt: number): number {
+  const k = Math.max(0, Math.min(1, alt / 40))
+  return k * k * (3 - 2 * k)
+}

@@ -3,7 +3,7 @@
 // thrusters and sounds, but no gravity, nothing to hit, and nothing sent to the server. It also tells the HUD which
 // keys to light (shared/keyboard.ts) and what you're doing.
 import { Color3 } from '@dcl/sdk/math'
-import { engine, Entity, GltfContainer, inputSystem, InputAction, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
+import { Billboard, BillboardMode, engine, Entity, GltfContainer, inputSystem, InputAction, Material, MaterialTransparencyMode, MeshRenderer, Transform } from '@dcl/sdk/ecs'
 import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA } from '../shared/arena'
 import { chaseCam, Cam } from '../shared/camera'
@@ -14,7 +14,7 @@ import { stickPitch } from '../shared/controls'
 import { Key } from '../shared/i18n'
 import { jetLevels } from '../shared/jets'
 import { Action, litActions } from '../shared/keyboard'
-import { grownRadius, practicePlanet, practiceStart, PRACTICE_SKY_T0 } from '../shared/practiceSky'
+import { grownRadius, haloFade, practicePlanet, silhouetteRadius, practiceStart, PRACTICE_SKY_T0 } from '../shared/practiceSky'
 import { RING, throughRing, wrapPractice } from '../shared/splash'
 import { TURN_RATE } from '../shared/tuning'
 import { add, dist, scale, Vec3 } from '../shared/vec'
@@ -73,6 +73,7 @@ function showRing(on: boolean) {
 
 // the practice sky's planet (shared/practiceSky.ts): it circles the sun, and pulls
 let planet: Entity | null = null
+let halo: Entity | null = null
 let skyT0 = 0
 const PLANET_MODEL_R = 90 // planet_terrestrial.glb's radius
 /** The planet as it is now, grown by how near the ship is (LIV-243; shared/practiceSky.ts grownRadius): what you see
@@ -87,9 +88,22 @@ function showPlanet(t: number | null, ship?: Vec3) {
     Transform.create(planet, { scale: Vector3.Zero() })
     GltfContainer.create(planet, { src: 'assets/models/planet_terrestrial.glb' })
   }
+  if (!halo) {
+    // its atmosphere (LIV-243): a glowing limb of air round its outline, a disc that always faces you
+    halo = engine.addEntity()
+    Transform.create(halo, { scale: Vector3.Zero() })
+    MeshRenderer.setPlane(halo)
+    const tex = Material.Texture.Common({ src: 'assets/images/atmosphere_halo.png' })
+    Material.setPbrMaterial(halo, {
+      texture: tex, emissiveTexture: tex, emissiveColor: Color3.create(0.5, 0.85, 1), emissiveIntensity: 1.1,
+      transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND, castShadows: false
+    })
+    Billboard.create(halo, { billboardMode: BillboardMode.BM_ALL })
+  }
   const tr = Transform.getMutable(planet)
   if (t === null) {
     tr.scale = Vector3.Zero()
+    Transform.getMutable(halo).scale = Vector3.Zero()
     view.planet = null
     return
   }
@@ -99,6 +113,17 @@ function showPlanet(t: number | null, ship?: Vec3) {
   tr.position = Vector3.create(b.c.x, b.c.y, b.c.z)
   tr.scale = Vector3.create(k, k, k)
   tr.rotation = Quaternion.fromEulerDegrees(0, t * 6, 0)
+  // the halo: sized to the planet's outline from where the camera is (perspective), fading as you sink into the air;
+  // its texture puts the outline at 1/1.18 of the disc's radius
+  const camAt = Transform.getOrNull(engine.CameraEntity)?.position
+  const h = Transform.getMutable(halo!)
+  if (camAt) {
+    const d = dist(camAt, b.c)
+    const fade = haloFade(d - b.r)
+    const sz = fade > 0.01 && d > b.r * 1.001 ? 2 * 1.18 * Math.min(silhouetteRadius(b.r, d), b.r * 6) * (0.85 + 0.15 * fade) : 0
+    h.position = Vector3.create(b.c.x, b.c.y, b.c.z)
+    h.scale = Vector3.create(sz, sz, sz)
+  } else h.scale = Vector3.Zero()
 }
 
 export function startPractice() {
