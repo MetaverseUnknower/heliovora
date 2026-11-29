@@ -3,7 +3,7 @@
 // The deck's Practice button brings you back.
 import { engine, Entity, InputModifier, Material, MeshRenderer, Transform, VideoPlayer, videoEventsSystem } from '@dcl/sdk/ecs'
 import { Quaternion, Vector3 } from '@dcl/sdk/math'
-import { BRIEFING_VIDEOS } from '../shared/briefings'
+import { BRIEFING_SECONDS, BRIEFING_VIDEOS } from '../shared/briefings'
 import { Lang } from '../shared/i18n'
 import { splashOrbit, splashStep, SplashEvent, SplashState } from '../shared/splash'
 import { hudState } from './hudState'
@@ -18,6 +18,7 @@ export const splash = { state: { stage: 'done', lang: 'en' } as SplashState, vid
 /** Called when training ends and you're back on the deck (hangar.ts puts you outside the booth you used). */
 export const onTrainingDone = { cb: () => {} }
 let t0 = Date.now()
+let briefingStarted = 0
 // the briefing's screen: this far in front of the camera, this tall (16:9), filling about half the view's height
 const SCREEN_D = 6
 const SCREEN_H = 3.4
@@ -31,6 +32,7 @@ function go(e: SplashEvent) {
   const url = BRIEFING_VIDEOS[splash.state.lang]
   const watching = now === 'briefing' && !!url
   hudState.videoState = -1
+  briefingStarted = Date.now()
   if (watching) VideoPlayer.createOrReplace(splash.video, { src: url!, playing: true, loop: false, volume: 1, spatial: false })
   else if (VideoPlayer.has(splash.video)) VideoPlayer.deleteFrom(splash.video)
   hudState.video = watching
@@ -124,6 +126,12 @@ export function setupSplash() {
   engine.addSystem(() => {
     // the orbit behind the language screen and the briefing; practice drives its own chase camera
     if (hudState.mode !== 'splash' || splash.state.stage === 'practice') return
+    // the briefing over (its running time, and 3 s for it to start streaming and a breath): on to the carrier, as the button would
+    const len = BRIEFING_SECONDS[splash.state.lang]
+    if (splash.state.stage === 'briefing' && hudState.video && len && Date.now() - briefingStarted > (len + 3) * 1000) {
+      go({ kind: 'continue' })
+      return
+    }
     const { pos, look } = splashOrbit((Date.now() - t0) / 1000)
     placeCamera(pos, look)
     // the briefing plays on a screen in the world, just in front of the camera (playtest: its state stayed -1: the

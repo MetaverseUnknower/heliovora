@@ -24,6 +24,12 @@ export const BRIEFING_VIDEOS: Partial<Record<Lang, string>> = {
  *  World's storage (the English is 19 min, 80 MB), so it streams from Galaxy Gardeners' media storage
  *  (tools/upload_media.cjs; the host is in scene.json allowedMediaHostnames). Names are versioned: a new cut gets a
  *  new name. A language not yet voiced plays the English. */
+/** Each briefing's running time (s), from its cut: when it's over you're taken to the carrier (the explorer sends this
+ *  video player no 'ended' event). Keep in step with the uploaded cuts. */
+export const BRIEFING_SECONDS: Partial<Record<Lang, number>> = {
+  en: 60.7, es: 70.3, pt: 69.9, fr: 64.5, de: 69.2, ru: 66.4, zh: 69.8, ja: 70.6, ko: 63.8
+}
+
 export const DOCUMENTARIES: Partial<Record<Lang, string>> = {
   en: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_en_v1.mp4',
   es: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_es_v1.mp4',

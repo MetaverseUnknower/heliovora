@@ -89,3 +89,14 @@ describe('scene.json asks for what the explorer enforces (unity-explorer Restric
     if (src.includes('openExternalUrl')) expect(scene.requiredPermissions).toContain('OPEN_EXTERNAL_LINK')
   })
 })
+
+describe('every briefing has its running time (the screen moves on to the carrier when it ends)', () => {
+  it('one per briefing video, a sensible length', async () => {
+    const { BRIEFING_SECONDS, BRIEFING_VIDEOS } = await import('../src/shared/briefings')
+    for (const lang of Object.keys(BRIEFING_VIDEOS)) {
+      const s = (BRIEFING_SECONDS as Record<string, number>)[lang]
+      expect(s).toBeGreaterThan(30)
+      expect(s).toBeLessThan(120)
+    }
+  })
+})
