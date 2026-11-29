@@ -7,7 +7,7 @@ import {
   Transform
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
-import { openExternalUrl } from '~system/RestrictedActions'
+import { changeRealm, openExternalUrl } from '~system/RestrictedActions'
 import { ARENA } from '../shared/arena'
 import { MUSEUM, SHIFT, SHOWCASE, SHOWCASE_BANNER, speciesPlaces } from '../shared/museum'
 
@@ -18,6 +18,7 @@ import { carrierRoot } from './carrier'
 import { label, panel } from './museum'
 
 const GAME_URL = 'https://galaxygardeners.app'
+const WORLD = 'galaxygardeners.dcl.eth'
 const RARITY: Record<string, Color4> = {
   common: Color4.create(0.88, 0.92, 0.96, 1),
   uncommon: Color4.create(0.45, 1, 0.55, 1),
@@ -63,7 +64,25 @@ export function setupShowcase() {
   pointerEventsSystem.onPointerDown({ entity: link, opts: { button: InputAction.IA_POINTER, hoverText: 'Play Galaxy Gardeners', maxDistance: 30 } }, () => {
     openExternalUrl({ url: GAME_URL }).catch(() => {})
   })
-  label(r, b.x + 0.1, 1.2, b.z, -90, 'CLICK TO PLAY  ·  galaxygardeners.app', 1.4, Color4.create(0.4, 1, 0.92, 1))
+  // under it, two ways there (playtest: "the galaxy gardeners link should have a link to the app's website and also a
+  // link to the decentraland world"): the website on the left as you face it (+z), the World on the right
+  button(b.x, 0.95, b.z + 2.25, 'PLAY ON THE WEB', 'galaxygardeners.app', 'Open galaxygardeners.app', () => {
+    openExternalUrl({ url: GAME_URL }).catch(() => {})
+  })
+  button(b.x, 0.95, b.z - 2.25, 'VISIT IN DECENTRALAND', WORLD, 'Go to the Galaxy Gardeners World', () => {
+    changeRealm({ realm: WORLD, message: 'Galaxy Gardeners, in Decentraland' }).catch(() => {})
+  })
+
+  function button(x: number, y: number, z: number, title: string, sub: string, hover: string, go: () => void) {
+    const plate = engine.addEntity()
+    Transform.create(plate, { parent: r, position: Vector3.create(x + 0.06, y, z), rotation: Quaternion.fromEulerDegrees(0, -90, 0), scale: Vector3.create(4.1, 1.15, 0.08) })
+    MeshRenderer.setBox(plate)
+    MeshCollider.setBox(plate)
+    Material.setPbrMaterial(plate, { albedoColor: Color4.create(0.03, 0.16, 0.16, 1), emissiveColor: Color3.create(0.1, 0.55, 0.5), emissiveIntensity: 0.6, castShadows: false })
+    pointerEventsSystem.onPointerDown({ entity: plate, opts: { button: InputAction.IA_POINTER, hoverText: hover, maxDistance: 30 } }, go)
+    label(r, x + 0.14, y + 0.17, z, -90, title, 1.35, Color4.create(1, 0.88, 0.5, 1))
+    label(r, x + 0.14, y - 0.24, z, -90, sub, 0.95, Color4.create(0.55, 1, 0.92, 1))
+  }
 
   // by the doorway: what this is
   label(r, SHOWCASE.x1 - 0.1, 5.5, 35, 90, 'SPECIES SHOWCASE', 3.2, Color4.create(0.4, 1, 0.92, 1))
