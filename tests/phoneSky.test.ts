@@ -1,49 +1,56 @@
 import { describe, expect, it } from 'vitest'
-import { phoneSkyPlanes, SKY_INSET } from '../src/shared/phoneSky'
+import { phoneSkyPlanes, PHONE_SKY_TOP, PIECE_M, SKY_INSET } from '../src/shared/phoneSky'
 
-// on phones the inside of the World's box is lined with stars: everything outside it (and the explorer's sky and
-// ground beyond) is hidden, so each plane must sit just inside the scene's bounds
-describe('phone sky planes', () => {
-  const planes = phoneSkyPlanes(1024, 330, 160)
-  it('six: a floor, a ceiling and four walls', () => {
-    expect(planes.length).toBe(6)
-  })
-  it('all inside the scene (it hides anything outside 0..1024 and 0..330)', () => {
+// on phones the inside of the World's box is lined with stars; an older phone explorer caps a World at 240 m and hides
+// any mesh that crosses its bounds whole (playtest: only the floor showed), so every piece stays inside and small
+const top = PHONE_SKY_TOP
+const half = (p: { rot: { x: number; y: number } }, s: { x: number; y: number }) =>
+  p.rot.x === 90 ? { x: s.x / 2, y: 0, z: s.y / 2 } : Math.abs(p.rot.y) === 90 ? { x: 0, y: s.y / 2, z: s.x / 2 } : { x: s.x / 2, y: s.y / 2, z: 0 }
+const extent = (p: ReturnType<typeof phoneSkyPlanes>[number]) => {
+  const h = half(p, p.scale)
+  return { x0: p.pos.x - h.x, x1: p.pos.x + h.x, y0: p.pos.y - h.y, y1: p.pos.y + h.y, z0: p.pos.z - h.z, z1: p.pos.z + h.z }
+}
+const area = (ps: ReturnType<typeof phoneSkyPlanes>) => ps.reduce((s, p) => s + p.scale.x * p.scale.y, 0)
+
+describe('phone sky pieces', () => {
+  const planes = phoneSkyPlanes(1024, top, 160)
+  it('stay under the old 240 m cap and inside the scene', () => {
+    expect(top).toBeLessThan(240)
     for (const p of planes) {
-      expect(p.pos.x).toBeGreaterThan(0)
-      expect(p.pos.x).toBeLessThan(1024)
-      expect(p.pos.z).toBeGreaterThan(0)
-      expect(p.pos.z).toBeLessThan(1024)
-      expect(p.pos.y).toBeGreaterThan(0)
-      expect(p.pos.y).toBeLessThan(330)
+      const e = extent(p)
+      expect(e.y0).toBeGreaterThanOrEqual(0)
+      expect(e.y1).toBeLessThanOrEqual(top + 1e-6)
+      expect(e.x0).toBeGreaterThanOrEqual(0)
+      expect(e.x1).toBeLessThanOrEqual(1024)
+      expect(e.z0).toBeGreaterThanOrEqual(0)
+      expect(e.z1).toBeLessThanOrEqual(1024)
     }
   })
-  it('the floor covers the ground, the ceiling the sky', () => {
-    const ys = planes.map((p) => p.pos.y).sort((a, b) => a - b)
-    expect(ys[0]).toBe(SKY_INSET)
-    expect(ys[5]).toBe(330 - SKY_INSET)
+  it('none bigger than PIECE_M', () => {
+    for (const p of planes) {
+      expect(p.scale.x).toBeLessThanOrEqual(PIECE_M + 1e-6)
+      expect(p.scale.y).toBeLessThanOrEqual(PIECE_M + 1e-6)
+    }
   })
-  it('tiles a 160 m starfield across each', () => {
-    const floor = planes[0]
-    expect(floor.repeat.u).toBeCloseTo(1024 / 160)
+  it('cover the floor, the ceiling and four walls completely', () => {
+    expect(area(planes)).toBeCloseTo(2 * 1024 * 1024 + 4 * 1024 * top, 3)
+    const ys = planes.map((p) => p.pos.y)
+    expect(Math.min(...ys)).toBe(SKY_INSET)
+    expect(Math.max(...ys)).toBe(top - SKY_INSET)
   })
 })
 
 describe('the floor around the carrier deck', () => {
   const hole = { x0: 466, x1: 600, z0: 2, z1: 52 }
-  const planes = phoneSkyPlanes(1024, 330, 160, hole)
-  const floors = planes.filter((p) => p.pos.y === SKY_INSET)
+  const floors = phoneSkyPlanes(1024, top, 160, hole).filter((p) => p.pos.y === SKY_INSET)
   const covers = (x: number, z: number) =>
     floors.some((p) => Math.abs(x - p.pos.x) <= p.scale.x / 2 && Math.abs(z - p.pos.z) <= p.scale.y / 2)
   it('leaves the deck open', () => {
-    expect(covers(512, 10)).toBe(false) // the spawn
-    expect(covers(575, 30)).toBe(false) // the museum
+    expect(covers(512, 10)).toBe(false)
+    expect(covers(575, 30)).toBe(false)
   })
-  it('covers everything else', () => {
+  it('covers everything else, once', () => {
     for (const [x, z] of [[10, 10], [512, 1], [512, 60], [400, 30], [700, 30], [1000, 1000]]) expect(covers(x, z)).toBe(true)
-  })
-  it('the floor pieces cover the whole ground but the hole, once', () => {
-    const area = floors.reduce((s, p) => s + p.scale.x * p.scale.y, 0)
-    expect(area).toBeCloseTo(1024 * 1024 - (600 - 466) * (52 - 2))
+    expect(area(floors)).toBeCloseTo(1024 * 1024 - (600 - 466) * (52 - 2), 3)
   })
 })

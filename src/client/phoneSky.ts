@@ -1,8 +1,8 @@
 // The phone's starfield (shared/phoneSky.ts): built once the explorer says it's a phone.
 import { engine, Entity, Material, MeshRenderer, TextureWrapMode, Transform } from '@dcl/sdk/ecs'
 import { Quaternion, Vector3 } from '@dcl/sdk/math'
-import { ARENA, WORLD_HEIGHT } from '../shared/arena'
-import { phoneSkyPlanes, Rect, skyFloor, SKY_INSET, SkyPlane } from '../shared/phoneSky'
+import { ARENA } from '../shared/arena'
+import { PHONE_SKY_TOP, phoneSkyPlanes, Rect, skyFloor, SKY_INSET, SkyPlane } from '../shared/phoneSky'
 import { HANGAR } from '../shared/formation'
 import { MUSEUM } from '../shared/museum'
 import { carrierMode } from './carrier'
@@ -12,7 +12,7 @@ const TILE_M = 160
 /** The deck and the museum stand on the ground (tools/blender/hangar.py's deck box, museum.py's room): left open. */
 const DECK: Rect = { x0: HANGAR.x0 - 6, x1: MUSEUM.x1, z0: HANGAR.z0 - 2, z1: HANGAR.z1 + 4 }
 
-let patch: Entity | undefined
+let patches: { e: Entity; scale: Vector3 }[] = []
 let patchShown = true
 
 export function setupPhoneSky() {
@@ -29,15 +29,15 @@ export function setupPhoneSky() {
       Material.setBasicMaterial(e, { texture })
       return e
     }
-    phoneSkyPlanes(ARENA.sceneMax, WORLD_HEIGHT, TILE_M, DECK).forEach(add)
+    phoneSkyPlanes(ARENA.sceneMax, PHONE_SKY_TOP, TILE_M, DECK).forEach(add)
     // while the carrier is away (it leaves once you're out), the deck's ground is covered too
-    patch = add(skyFloor(DECK, SKY_INSET, TILE_M))
+    patches = skyFloor(DECK, SKY_INSET, TILE_M).map((p) => ({ e: add(p), scale: Vector3.create(p.scale.x, p.scale.y, 1) }))
   })
   engine.addSystem(() => {
-    if (patch === undefined) return
+    if (!patches.length) return
     const away = carrierMode() !== 'home'
     if (away === patchShown) return
     patchShown = away
-    Transform.getMutable(patch).scale = away ? Vector3.create(DECK.x1 - DECK.x0, DECK.z1 - DECK.z0, 1) : Vector3.Zero()
+    for (const p of patches) Transform.getMutable(p.e).scale = away ? p.scale : Vector3.Zero()
   })
 }
