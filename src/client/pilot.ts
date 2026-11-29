@@ -22,6 +22,7 @@ import { hudState } from './hudState'
 import { FrameInput, readInput } from './input'
 import { bossView, runView } from './me'
 import { carrierMode } from './carrier'
+import { boomView, crashHere, myBoom } from './explosion'
 import { send } from './net'
 import { setDrawn } from './positions'
 import { FighterModel, makeFighter, parkAvatar, placeCamera, placeFighter, setJets, TINTS, useCamera } from './rig'
@@ -45,6 +46,7 @@ type Pilot = {
   sentAt: number
   coronaAt: number
   starAt: number
+  crashedAt: number // when it touched the star: blown up here and now, waiting for the server to agree
   model: FighterModel
 }
 let p: Pilot | null = null
@@ -62,7 +64,7 @@ export function startPilot(id: number, at = startSpot(id)) {
   useCamera(true)
   p = {
     id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), boosting: false, jets: 0, seq: nextSeq(true),
-    sentAt: 0, coronaAt: 0, starAt: 0, model: models[id]
+    sentAt: 0, coronaAt: 0, starAt: 0, crashedAt: 0, model: models[id]
   }
   hudState.mode = 'pilot'
 }
@@ -108,6 +110,19 @@ export function setupPilot() {
   engine.addSystem((dt) => {
     if (!p || dt <= 0) return
     const now = Date.now()
+    // gone into the star: the ship's in pieces (explosion.ts crashHere), the controls dead; watch the blast and keep
+    // telling the server until it agrees and the fighter's down
+    if (p.crashedAt) {
+      placeFighter(p.model, null)
+      hudState.jets = null
+      const v = boomView(myBoom.at ?? p.flight.pos, (now - p.crashedAt) / 1000)
+      placeCamera(v.pos, v.look)
+      if (now - p.starAt >= 500) {
+        p.starAt = now
+        send({ kind: 'hurt', amount: 0, cause: 'star' })
+      }
+      return
+    }
     const i = DEBUG_BOT ? botInput(p.flight) : readInput(hudState.phone)
     const b = bossView()
     const held = !!b?.grabs.includes(p.id)
@@ -184,8 +199,10 @@ export function setupPilot() {
     }
 
     // flying into the star itself: you're gone (playtest: "you should just perish immediately")
-    if (touchesStar(f.pos) && now - p.starAt >= 500) {
+    if (touchesStar(f.pos)) {
       p.starAt = now
+      p.crashedAt = now
+      crashHere(f.pos)
       send({ kind: 'hurt', amount: 0, cause: 'star' })
     }
     // what hurts it: the corona, and flares that reach it while it isn't rolling

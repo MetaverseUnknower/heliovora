@@ -85,11 +85,29 @@ export function explode(at: Vec3, k = 1) {
 
 const ease = (u: number) => 1 - (1 - u) * (1 - u)
 
+/** Your own fighter just touched the star: blow up now, without waiting for the server (playtest: "make the explosion
+ *  more instant when you hit the surface"); its down event, when it comes, is then skipped (it's this one). */
+export function crashHere(at: Vec3) {
+  explode(at, 1)
+  starFx.shake = 2.2
+  myBoom.at = at
+  myBoom.t0 = Date.now()
+}
+
+/** The camera watching your blast: drawing back from it, `since` seconds in (pilot.ts, then launch.ts once down). */
+export function boomView(at: Vec3, since: number): { pos: Vec3; look: Vec3 } {
+  const out = norm(sub(at, ARENA.center))
+  const back = 45 + since * 18
+  return { pos: { x: at.x + out.x * back, y: at.y + out.y * back + 12 + since * 4, z: at.z + out.z * back }, look: at }
+}
+
 export function setupExplosions() {
   onEvent((e: RunEvent) => {
     if (e.kind !== 'down') return
     const at = e.at ?? drawnAt(e.fighterId)
     if (!at) return
+    // your own crash already went up the moment you touched the star (crashHere)
+    if (e.star && mySeat()?.fighterId === e.fighterId && Date.now() - myBoom.t0 < 5000) return
     explode(at, e.star ? 1 : 0.4)
     // the pilot (and copilot) who went in feel it
     if (mySeat()?.fighterId === e.fighterId) {
