@@ -7,8 +7,8 @@
 #   canopy_fronds_p1/p3.glb     great leaf-fronds lying over the plates at r ~1.0, curling at their tips
 #   canopy_trunks.glb           vascular trunks round the sphere at r ~1.03, branching filaments, nerve knots
 # The gold star sits inside (starView scales it to 0.92 of the radius under the canopy); everything stays inside
-# 1.05 of the radius, where a fighter counts as hitting the star. Coloured after Unknower's documentary slides
-# (golden-green fronds, gold veins, grey-bronze mineral scales). Textures are procedural for now (Unknower offered
+# 1.05 of the radius, where a fighter counts as hitting the star. A near-black crust, fronds and nerve knots glowing in
+# ultraviolet, gold only where the star's light breaks through (playtest). Textures are procedural for now (Unknower offered
 # real ones: swap them into PLATE_TEX / FROND_TEX).
 # Run: npm run models -- canopy.py   (PREVIEW=1 also renders docs/previews/canopy_*.png)
 import math, os, random, sys
@@ -37,10 +37,11 @@ def plate_tex(S=512):
     rim = np.clip((d - 0.38) / 0.08, 0, 1) * np.clip((0.56 - d) / 0.06, 0, 1)
     n = fbm(S, S, 8, 4, 11)
     veins = np.clip(1 - np.abs(fbm(S, S, 5, 3, 12) - 0.5) * 22, 0, 1)
-    # the documentary slides' palette (Unknower's Heliovora art): grey-bronze mineral scales, gold-lit veins
-    base = np.array(srgb('#26241f'), np.float32)
-    rimc = np.array(srgb('#6b604a'), np.float32)
-    vein = np.array(srgb('#d89a2a'), np.float32)
+    # a near-black crust (playtest: "make the 'crust' of the Heliovora more black"): scales barely rimmed, faint
+    # ultraviolet veins
+    base = np.array(srgb('#09080c'), np.float32)
+    rimc = np.array(srgb('#1d1a26'), np.float32)
+    vein = np.array(srgb('#5a2a9a'), np.float32)
     rgb = base[None, None] * (0.7 + 0.6 * n[..., None]) + rimc[None, None] * rim[..., None] * 0.8 + vein[None, None] * veins[..., None] * 0.5
     return np.clip(rgb, 0, 1)
 
@@ -51,9 +52,11 @@ def frond_tex(S=512):
     mid = np.exp(-((x - 0.5) / 0.018) ** 2)
     side = np.clip(1 - np.abs(((y * 14 + np.abs(x - 0.5) * 9) % 1) - 0.5) * 16, 0, 1) * (np.abs(x - 0.5) > 0.03)
     n = fbm(S, S, 6, 3, 21)
-    base = np.array(srgb('#3d5418'), np.float32)  # golden-green fronds, gold midribs and veins (the slides)
-    leaf = np.array(srgb('#7a8a2a'), np.float32)
-    vein = np.array(srgb('#ffc045'), np.float32)
+    # fronds glowing in ultraviolet, like blacklight (playtest: "make the glowing leaves seem to glow in ultraviolet"):
+    # deep violet leaves, bright UV midribs and veins
+    base = np.array(srgb('#22073f'), np.float32)
+    leaf = np.array(srgb('#5b16b0'), np.float32)
+    vein = np.array(srgb('#d58bff'), np.float32)
     rgb = base[None, None] * (0.6 + 0.8 * n[..., None]) + leaf[None, None] * np.abs(x - 0.5)[..., None] + vein[None, None] * (mid * 0.9 + side * 0.25)[..., None]
     return np.clip(rgb, 0, 1)
 
@@ -61,13 +64,13 @@ def frond_tex(S=512):
 PLATE_TEX = image('canopy_plate', plate_tex())
 FROND_TEX = image('canopy_frond', frond_tex())
 # lit from within (its own glow): in the fight only the star inside lights it, and its outer faces read as black
-PLATE = mat('CanopyPlate', (1, 1, 1), PLATE_TEX, rough=.55, metal=.3, emit=0.85, emit_img=True)
-FROND = mat('CanopyFrond', (1, 1, 1), FROND_TEX, rough=.7, emit=0.9, emit_img=True)
+PLATE = mat('CanopyPlate', (1, 1, 1), PLATE_TEX, rough=.4, metal=.5, emit=0.6, emit_img=True)
+FROND = mat('CanopyFrond', (1, 1, 1), FROND_TEX, rough=.7, emit=2.2, emit_img=True)  # the UV glow
 FROND.use_backface_culling = False
 UNDER = mat('CanopyUnder', srgb('#0b0910'), rough=.8)  # the plates' undersides: dark, so the gold only shows in the gaps
 SEAM = mat('CanopySeam', srgb('#ffc860'), rough=.3, emit=7, emit_color=srgb('#ffb040'))  # plate edges lit by the star
-BARK = mat('CanopyBark', srgb('#3a3020'), rough=.8, metal=.1, emit=0.35, emit_color=srgb('#5a4a30'))
-NERVE = mat('CanopyNerve', srgb('#ffd070'), rough=.4, emit=3, emit_color=srgb('#ffb840'))
+BARK = mat('CanopyBark', srgb('#0d0b10'), rough=.7, metal=.3, emit=0.15, emit_color=srgb('#2a1a40'))
+NERVE = mat('CanopyNerve', srgb('#c070ff'), rough=.4, emit=4, emit_color=srgb('#b060ff'))  # UV, like the fronds
 
 
 def link(name, bm, mats):
