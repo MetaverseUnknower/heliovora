@@ -36,7 +36,9 @@ function go(e: SplashEvent) {
     useCamera(false)
     InputModifier.deleteFrom(engine.PlayerEntity)
     hudState.mode = 'hangar'
-    onTrainingDone.cb()
+    // from training you're put outside the booth you used; from the deck's BRIEFING button you stay where you were
+    if (!fromDeck) onTrainingDone.cb()
+    fromDeck = false
     if (hudState.phone) {
       hudState.cardKey = 'phoneCard'
       hudState.cardUntil = Date.now() + 16000
@@ -49,6 +51,16 @@ export const splashBack = () => go({ kind: 'back' })
 export const splashContinue = () => go({ kind: 'continue' })
 export const splashReplay = () => go({ kind: 'replay' })
 export const hasBriefing = (lang: Lang) => !!BRIEFING_VIDEOS[lang]
+// the briefing from the deck (playtest: "it still wasn't playing": arriving on the deck, the briefing was only reachable
+// from the training screen): in the language the deck shows, and back to the deck where you stood
+let fromDeck = false
+export const briefingFromDeck = () => fromDeck
+export function deckBriefing() {
+  if (!hasBriefing(hudState.lang)) return
+  fromDeck = true
+  splash.state = { ...splash.state, lang: hudState.lang }
+  go({ kind: 'briefing' })
+}
 /** Change language without leaving where you are (the practice screen's language row). */
 export function splashLang(lang: Lang) {
   splash.state = { ...splash.state, lang }

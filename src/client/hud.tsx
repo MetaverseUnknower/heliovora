@@ -7,7 +7,7 @@ import { hudState as h } from './hudState'
 import { t } from './lang'
 import { LANGS } from '../shared/i18n'
 import { leaveFighter } from './launch'
-import { hasBriefing, splash, splashBack, splashBriefing, splashContinue, splashLang, splashPick, splashReplay } from './splash'
+import { briefingFromDeck, deckBriefing, hasBriefing, splash, splashBack, splashBriefing, splashContinue, splashLang, splashPick, splashReplay } from './splash'
 import { practice } from './practice'
 import { keyboardFor } from '../shared/keyboard'
 import { KEYBOARD_SIZE } from '../shared/keyboardLayout'
@@ -110,7 +110,7 @@ function Splash() {
       <UiEntity uiTransform={{ ...full, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
         {h.video ? <UiEntity uiTransform={{ width: w, height: Math.min((w * 9) / 16, ch * 0.7) }} uiBackground={{ videoTexture: { videoPlayerEntity: splash.video } }} /> : null}
         <UiEntity uiTransform={{ flexDirection: 'row' }}>
-          <Button text={t('back')} width={180} size={18} onClick={splashBack} />
+          {briefingFromDeck() ? null : <Button text={t('back')} width={180} size={18} onClick={splashBack} />}
           <Button text={t('toCarrier')} width={h.phone ? 220 : 320} size={18} on onClick={splashContinue} />
         </UiEntity>
       </UiEntity>
@@ -188,6 +188,15 @@ function LanguagePicker() {
       >
         <Label value={t('practice')} fontSize={13} color={GOLD_HI} />
       </UiEntity>
+      {hasBriefing(h.lang) ? (
+        <UiEntity
+          uiTransform={{ height: 28, width: 120, margin: { left: 3, right: 14 }, justifyContent: 'center', alignItems: 'center' }}
+          uiBackground={{ color: Color4.create(0.05, 0.3, 0.32, 0.9) }}
+          onMouseDown={deckBriefing}
+        >
+          <Label value={t('briefing')} fontSize={13} color={Color4.create(0.6, 1, 0.95, 1)} />
+        </UiEntity>
+      ) : null}
       {LANGS.map((l) => (
         <UiEntity
           key={l.code}
