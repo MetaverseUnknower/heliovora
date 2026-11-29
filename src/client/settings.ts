@@ -16,11 +16,12 @@ export function applySettings(s: Settings) {
   hudState.lang = v.lang
   hudState.musicLevel = v.music
   hudState.voiceLevel = v.voice
+  hudState.invertY = v.invertY
 }
 export function setupSettings() {
   engine.addSystem(() => {
     if (!dirtyAt || Date.now() - dirtyAt < 1000) return
     dirtyAt = 0
-    send({ kind: 'settings', settings: { lang: hudState.lang, music: hudState.musicLevel, voice: hudState.voiceLevel } })
+    send({ kind: 'settings', settings: { lang: hudState.lang, music: hudState.musicLevel, voice: hudState.voiceLevel, invertY: hudState.invertY } })
   })
 }

@@ -6,7 +6,7 @@ export const Messages = {
   // client → server
   board: Schemas.Map({ fighter: Schemas.Number, seat: Schemas.String }),
   leave: Schemas.Map({ v: Schemas.Number }),
-  settings: Schemas.Map({ lang: Schemas.String, music: Schemas.Number, voice: Schemas.Number }),
+  settings: Schemas.Map({ lang: Schemas.String, music: Schemas.Number, voice: Schemas.Number, invertY: Schemas.Boolean }),
   pose: POSE_MSG, // its time a 64-bit float (schemas.ts)
   rolled: Schemas.Map({ v: Schemas.Number }),
   hit: Schemas.Map({ target: Schemas.String, tendril: Schemas.Number, fx: Schemas.Number, fy: Schemas.Number, fz: Schemas.Number }),

@@ -204,6 +204,10 @@ function SettingsPanel() {
       <UiEntity uiTransform={{ flexDirection: 'column', alignItems: 'center', padding: 16 }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.92) }}>
         {row(t('music'), h.musicLevel, (n) => { h.musicLevel = n; settingsChanged() })}
         {row(t('callouts'), h.voiceLevel, (n) => { h.voiceLevel = n; settingsChanged() })}
+        <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', margin: { bottom: 10 } }}>
+          <Label value={t('mouseLabel')} fontSize={15} color={Color4.create(0.85, 0.95, 1, 1)} textAlign="middle-left" uiTransform={{ width: 150 }} />
+          <Button text={h.invertY ? t('pullClimb') : t('pushClimb')} width={330} size={14} on={!h.invertY} onClick={() => { h.invertY = !h.invertY; settingsChanged() }} />
+        </UiEntity>
         <Button text={t('done')} width={160} size={14} on onClick={() => { h.settingsOpen = false }} />
       </UiEntity>
     </UiEntity>

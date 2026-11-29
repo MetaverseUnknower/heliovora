@@ -18,6 +18,7 @@ export const hudState = {
   musicLevel: 6, // the player's settings (shared/settings.ts), 0..10
   voiceLevel: 6,
   settingsOpen: false,
+  invertY: true, // the mouse flies like a flight stick: pull back to climb (SETTINGS)
   langOpen: false, // the deck bar's LANGUAGE panel
   leaveHold: 0, // 0..1 through the hold-Ctrl-to-leave (the countdown banner)
   videoState: -1, // the briefing video's state as the explorer reports it (VideoState; -1 none yet)

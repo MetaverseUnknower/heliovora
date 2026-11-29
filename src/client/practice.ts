@@ -2,6 +2,7 @@
 // your own fighter, alone, in endless space (shared/splash.ts wrapPractice), with the real flight model, camera,
 // thrusters and sounds, but no gravity, nothing to hit, and nothing sent to the server. It also tells the HUD which
 // keys to light (shared/keyboard.ts) and what you're doing.
+import { pitchFromMouse } from '../shared/settings'
 import { Color3 } from '@dcl/sdk/math'
 import { engine, Entity, GltfContainer, inputSystem, InputAction, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
 import { makeHalo, placeHalo } from './atmosphere'
@@ -149,7 +150,7 @@ export function setupPractice() {
     const i = readInput(hudState.phone)
     const m = DEG_PER_PX / (TURN_RATE * dt)
     const yaw = Math.max(-1, Math.min(1, i.mouseDx * m + i.keyYaw))
-    const pitch = stickPitch(i.mouseDy, -i.keyPitch, m)
+    const pitch = stickPitch(pitchFromMouse(i.mouseDy, hudState.invertY), -i.keyPitch, m)
     const tap = onTaps(p.taps, now / 1000, i.leftDown, i.rightDown)
     p.taps = tap.state
     const dodge = tap.roll ?? (i.dodge ? 'right' : null)

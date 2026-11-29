@@ -1,5 +1,6 @@
 // The pilot: reads the stick, flies the fighter (free flight, the star's pull, a tendril's grip), drives the chase
 // camera, fires, judges its own flare and corona hits, and reports its pose ten times a second.
+import { pitchFromMouse } from '../shared/settings'
 import { cutActive } from './riftCut'
 import { Color3 } from '@dcl/sdk/math'
 import { ARENA } from '../shared/arena'
@@ -153,7 +154,7 @@ export function setupPilot() {
       ? aimAssist(p.flight.fwd, p.flight.up, norm(sub(rim.position, p.flight.pos)))
       : { yaw: 0, pitch: 0 }
     const yaw = Math.max(-1, Math.min(1, i.mouseDx * m + i.keyYaw + assist.yaw))
-    const pitch = Math.max(-1, Math.min(1, stickPitch(i.mouseDy, -i.keyPitch, m) + assist.pitch))
+    const pitch = Math.max(-1, Math.min(1, stickPitch(pitchFromMouse(i.mouseDy, hudState.invertY), -i.keyPitch, m) + assist.pitch))
     const tap = onTaps(p.taps, now / 1000, i.leftDown, i.rightDown)
     p.taps = tap.state
     let dodge = tap.roll ?? (i.dodge ? 'right' : null)
