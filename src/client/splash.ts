@@ -1,7 +1,8 @@
 // The splash (shared/splash.ts): on arrival the camera circles out in space while you pick a language; then you fly
 // a practice ship (client/practice.ts), with the briefing video one button away; then you're on the carrier's deck.
 // The deck's Practice button brings you back.
-import { engine, Entity, InputModifier, Material, MeshRenderer, Transform, VideoPlayer, videoEventsSystem } from '@dcl/sdk/ecs'
+import { engine, Entity, InputModifier, Material, MeshRenderer, Transform, UiCanvasInformation, VideoPlayer, videoEventsSystem } from '@dcl/sdk/ecs'
+import { videoPlane } from '../shared/videoFit'
 import { Quaternion, Vector3 } from '@dcl/sdk/math'
 import { BRIEFING_SECONDS, BRIEFING_VIDEOS } from '../shared/briefings'
 import { briefingOver, newBriefingWatch, watchBriefing } from '../shared/briefingEnd'
@@ -24,7 +25,6 @@ let briefingStarted = 0
 let watch = newBriefingWatch() // the briefing video's progress (shared/briefingEnd.ts)
 // the briefing's screen: this far in front of the camera, this tall (16:9), filling about half the view's height
 const SCREEN_D = 6
-const SCREEN_H = 3.4
 
 function go(e: SplashEvent) {
   const before = splash.state.stage
@@ -156,9 +156,13 @@ export function setupSplash() {
     const t = Transform.getMutable(splash.video)
     if (hudState.video) {
       const dir = Vector3.normalize(Vector3.subtract(Vector3.create(look.x, look.y, look.z), Vector3.create(pos.x, pos.y, pos.z)))
-      t.position = Vector3.add(Vector3.create(pos.x, pos.y, pos.z), Vector3.scale(dir, SCREEN_D))
+      // sized and placed to fill the video's place in the layout on this screen (shared/videoFit.ts)
+      const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
+      const p = videoPlane(canvas?.width || 1600, canvas?.height || 900, SCREEN_D)
       t.rotation = Quaternion.lookRotation(dir)
-      t.scale = Vector3.create(SCREEN_H * 16 / 9, SCREEN_H, 1)
+      const up = Vector3.rotate(Vector3.Up(), t.rotation)
+      t.position = Vector3.add(Vector3.add(Vector3.create(pos.x, pos.y, pos.z), Vector3.scale(dir, SCREEN_D)), Vector3.scale(up, p.up))
+      t.scale = Vector3.create(p.w, p.h, 1)
     } else t.scale = Vector3.Zero()
   })
 }

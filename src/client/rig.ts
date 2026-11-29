@@ -1,5 +1,6 @@
 // The flying rig: the avatar parked out of sight with its controls off, a fighter model with a headlight, and a
 // virtual camera that the pilot or copilot code moves each frame.
+import { CAMERA_FOV } from '../shared/videoFit'
 import {
   CameraModeArea, CameraType, engine, Entity, GltfContainer, InputModifier, LightSource, MainCamera, Material,
   MeshCollider, MeshRenderer, ParticleSystem, PBParticleSystem_BlendMode, PBParticleSystem_SimulationSpace, Transform, VirtualCamera
@@ -60,7 +61,9 @@ export function useCamera(on: boolean) {
     Transform.create(look, {})
     // aimed by hand each frame: lookAtEntity didn't turn the camera in the explorer (playtest, Nov 28)
     // a cut, not a glide: gliding from the avatar's view into the first shot passed through the hangar wall
-    VirtualCamera.create(cam, { defaultTransition: { transitionMode: VirtualCamera.Transition.Time(0) } })
+    // its field of view set (the explorer's default): left unset it kept whatever its own camera had, and the briefing's
+    // panel is sized for it (shared/videoFit.ts)
+    VirtualCamera.create(cam, { defaultTransition: { transitionMode: VirtualCamera.Transition.Time(0) }, fov: CAMERA_FOV })
   }
   if (on) MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: cam })
   // hand the camera back by clearing it, never by deleting MainCamera: the explorer's removal path turns the scene
