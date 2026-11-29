@@ -4,10 +4,10 @@
 // before opening; below 33% wind-ups are shortest and tendrils reach for two fighters at once.
 import { ARENA } from './arena'
 import { forward } from './flight'
-import { BLIND_COOLDOWN_MS, BLIND_MS, BLIND_WINDUP_MS, BOSS_HP_PER_FIGHTER, CATCH_R, CLOSED_DMG, EVERY_MS, FIRST_MS, FLARE_SPEED, FLARE_SPREAD, HELD_MAX_MS, HIT_DMG, INHALE_MS, OPEN_MS, PHASE_AT, RAM_DMG, RAM_MIN, ROAR_MS, SHAFT_HALF_DEG, SHAFT_RATE, TENDRIL_HP, TENDRIL_TRACK, VMAX, WAKE_MS, WEIGHTS, WINDUP_MS } from './tuning'
+import { BLIND_COOLDOWN_MS, BLIND_MS, BLIND_WINDUP_MS, BOSS_HP_PER_FIGHTER, CATCH_R, CLOSED_DMG, EVERY_MS, FIRST_MS, FLARE_SPEED, FLARE_SPREAD, HELD_MAX_MS, HIT_DMG, INHALE_MS, OPEN_MS, PHASE_AT, RAM_DMG, RAM_MIN, ROAR_MS, SHAFT_HALF_DEG, SHAFT_RATE, TENDRIL_HP, TENDRIL_TRACK, VMAX, WAKE_HITS, WAKE_MS, WEIGHTS, WINDUP_MS } from './tuning'
 import { add, dist, dot, len, norm, scale, sub, Vec3 } from './vec'
 
-export type Target = { id: number; pos: Vec3; vel: Vec3; rolling: boolean; alive: boolean }
+export type Target = { id: number; pos: Vec3; vel: Vec3; rolling: boolean; alive: boolean; threat?: number } // threat: damage it has done (aggro)
 export type Attack = 'tendril' | 'inhale' | 'flare'
 /** trackAt: when a tendril's aim last moved (it tracks its target through the wind-up). */
 export type Windup = { attack: Attack; targetId: number; aim: Vec3; at: number; ms: number; trackAt?: number }
@@ -29,7 +29,9 @@ export type Boss = {
   chained: boolean
   turn: number
   dead: boolean
-  dormant: boolean // asleep until first shot
+  dormant: boolean // asleep until WAKE_HITS shots
+  stirs: number // shots taken asleep
+  riftDir: Vec3 // where on the sphere the rift opens (unit, from the centre): fixed for each opening
   shafts: Shaft[]
   blindUntil: Record<number, number>
 }
@@ -42,6 +44,7 @@ export type BossEvent =
   | { kind: 'inhale'; ms: number }
   | { kind: 'flare'; origin: Vec3; dir: Vec3; speed: number; at: number; spread: number }
   | { kind: 'open'; ms: number }
+  | { kind: 'stir'; n: number } // a shot while it sleeps (WAKE_HITS wake it)
   | { kind: 'close' }
   | { kind: 'roar'; phase: number }
   | { kind: 'hurt'; amount: number; core: boolean }
@@ -55,7 +58,7 @@ export function newBoss(crewed: number): Boss {
   const maxHp = BOSS_HP_PER_FIGHTER * Math.max(1, crewed)
   return {
     hp: maxHp, maxHp, phase: 1, open: false, openUntil: 0, nextAt: -1, windups: [], grabs: [], inhaleUntil: 0,
-    faceId: -1, chained: false, turn: 0, dead: false, dormant: true, shafts: [], blindUntil: {}
+    faceId: -1, chained: false, turn: 0, dead: false, dormant: true, stirs: 0, riftDir: { x: 0, y: 0, z: -1 }, shafts: [], blindUntil: {}
   }
 }
 
@@ -71,11 +74,17 @@ function pickAttack(phase: number, rnd: () => number): Attack {
 }
 
 /** Rotate through the live fighters, preferring ones it isn't already holding. */
+// aggro (playtest: "maybe aggro whoever has done the most damage"): its first pick is whoever has hurt it most
+// (taking turns among the rest, and among everyone until anyone has)
+const topThreat = (ts: Target[]) => ts.reduce<Target | undefined>((m, t) => ((t.threat ?? 0) > (m?.threat ?? 0) ? t : m), undefined)
 function pickTargets(b: Boss, live: Target[], n: number): Target[] {
   const free = live.filter((t) => !b.grabs.some((g) => g.fighterId === t.id))
   const pool = free.length ? free : live
   const out: Target[] = []
-  for (let i = 0; i < Math.min(n, pool.length); i++) out.push(pool[(b.turn + i) % pool.length])
+  const top = topThreat(pool)
+  if (top) out.push(top)
+  const rest = pool.filter((t) => t !== top)
+  for (let i = 0; out.length < Math.min(n, pool.length); i++) out.push(rest[(b.turn + i) % rest.length])
   return out
 }
 
@@ -94,9 +103,13 @@ function begin(b: Boss, now: number, live: Target[], rnd: () => number, ev: Boss
   return { ...b, windups, faceId: targets[0].id, turn: b.turn + 1 }
 }
 
-function openCore(b: Boss, now: number, ev: BossEvent[]): Boss {
+// the rift opens on the side facing whoever has hurt it most (or its last target), and stays there while it's open
+// (playtest: "the rift should ideally stay in place to make it harder, rather than being a billboard")
+function openCore(b: Boss, now: number, ev: BossEvent[], live: Target[] = []): Boss {
   ev.push({ kind: 'open', ms: OPEN_MS })
-  return { ...b, open: true, openUntil: now + OPEN_MS, chained: false }
+  const at = topThreat(live) ?? live.find((t) => t.id === b.faceId) ?? live[0]
+  const riftDir = at ? norm(sub(at.pos, ARENA.center)) : b.riftDir
+  return { ...b, open: true, openUntil: now + OPEN_MS, chained: false, riftDir }
 }
 
 function flares(target: Target, now: number, rnd: () => number, ev: BossEvent[]) {
@@ -161,7 +174,7 @@ export function stepBoss(b: Boss, now: number, targets: Target[], rnd: () => num
     if (!left.length) {
       // done: chain a second attack (phase 2 and up), otherwise open up
       if (b.phase >= 2 && !b.chained && live.length) b = { ...begin(b, now, live, rnd, ev), chained: true }
-      else b = openCore(b, now, ev)
+      else b = openCore(b, now, ev, live)
     }
   } else if (b.open) {
     // it waits for whoever it caught: open while anyone is held, the full window from the last release (playtest:
@@ -199,8 +212,15 @@ export function hitBoss(b: Boss, part: 'core' | 'star', now: number, dmg?: numbe
   const hp = Math.max(0, b.hp - amount)
   const ev: BossEvent[] = [{ kind: 'hurt', amount, core }]
   if (b.dormant) {
-    ev.push({ kind: 'wake' }, { kind: 'roar', phase: 1 })
-    b = { ...b, dormant: false, nextAt: now + WAKE_MS }
+    // asleep it only stirs; the third shot wakes it (playtest: "the first three shots 'wake it up'")
+    const stirs = b.stirs + 1
+    if (stirs < WAKE_HITS) {
+      ev.push({ kind: 'stir', n: stirs })
+      b = { ...b, stirs }
+    } else {
+      ev.push({ kind: 'wake' }, { kind: 'roar', phase: 1 })
+      b = { ...b, stirs, dormant: false, nextAt: now + WAKE_MS }
+    }
   }
   if (hp <= 0) {
     for (const g of b.grabs) ev.push({ kind: 'release', fighterId: g.fighterId, how: 'gone' })

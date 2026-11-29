@@ -1,7 +1,7 @@
 // The possessed star, drawn from the synced BossState and the server's events: the crust breathing over the gold,
 // the rift turning to face whoever it hunts and opening when it can be hurt, tendrils reaching for where you'll be,
 // flares, the great inhale, the roar, and the moment the crust falls away and the star burns gold again.
-import { engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
+import { engine, Entity, GltfContainer, GltfNodeModifiers, LightSource, Material, MeshRenderer, Transform } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { hudState } from './hudState'
 import { ARENA } from '../shared/arena'
@@ -113,6 +113,8 @@ export function setupStarView() {
   GltfContainer.create(sleeper, { src: 'assets/models/dome.glb' }) // unlit, fogless black (the SDK's unlit takes fog)
   const shaftEs: Entity[] = []
   let eyeOpen = 0
+  let stirAt = -1e12
+  let glowShown = ''
   let roar = 0
   let inhaleUntil = 0
   let dead = false
@@ -127,6 +129,7 @@ export function setupStarView() {
       if (e.at - volley.serverAt > 1000 || e.at < volley.serverAt) volley = { serverAt: e.at, localAt: Date.now() }
       flares.push({ origin: e.origin, dir: e.dir, speed: e.speed, t0: volley.localAt + (e.at - volley.serverAt), e: f, hitMe: false })
     } else if (e.kind === 'roar') roar = 1
+    else if (e.kind === 'stir') stirAt = Date.now() // a shot while it sleeps: it stirs, an ultraviolet shudder
     else if (e.kind === 'inhale') inhaleUntil = Date.now() + e.ms
     else if (e.kind === 'dead') {
       dead = true
@@ -179,6 +182,22 @@ export function setupStarView() {
       }
       void li
     })
+    const weakNow = b && !b.dormant ? 1 - b.hp / b.maxHp : 0
+    // asleep: a lightless black mass (playtest: "make the entire biological dyson sphere a lightless black mass for the
+    // first three shots"); awake: its fronds' ultraviolet glow rises as it weakens (only re-materialled when it changes)
+    const glowMode = !b || shine ? 'none' : b.dormant ? 'black' : `uv${Math.round(weakNow * 20)}`
+    if (glowMode !== glowShown) {
+      glowShown = glowMode
+      canopy.forEach((c, li) => {
+        if (glowMode === 'none') GltfNodeModifiers.deleteFrom(c.e)
+        else if (glowMode === 'black') GltfNodeModifiers.createOrReplace(c.e, { modifiers: [{ path: '', material: { material: { $case: 'pbr', pbr: { albedoColor: Color4.create(0.004, 0.004, 0.006, 1), roughness: 1, metallic: 0, emissiveIntensity: 0 } } } }] })
+        else if (li === 1) {
+          const k = Number(glowMode.slice(2)) / 20
+          const tex = Material.Texture.Common({ src: 'assets/images/canopy_frond.jpg' })
+          GltfNodeModifiers.createOrReplace(c.e, { modifiers: [{ path: '', material: { material: { $case: 'pbr', pbr: { texture: tex, emissiveTexture: tex, emissiveColor: Color3.create(0.8, 0.5, 1), emissiveIntensity: 0.6 + 3.4 * k, roughness: 0.7 } } } }] })
+        } else GltfNodeModifiers.deleteFrom(c.e)
+      })
+    }
     // plasma looping out of the cracks as it breaks apart, and erupting as it bursts (plasmaArcs.ts)
     // the shards: from where they sat in each layer as it broke, out and away, tumbling, shrinking to nothing at the end
     if (v && !v.canopyGone) {
@@ -244,10 +263,12 @@ export function setupStarView() {
     })
 
     // the rift turns to face its target and opens when it can be hurt
-    const target = b && b.faceId >= 0 ? drawnAt(b.faceId) : undefined
-    if (target) {
-      const want = Vector3.normalize(Vector3.subtract(V(target), V(C)))
-      faceDir = Vector3.normalize(Vector3.lerp(faceDir, want, Math.min(1, dt * 2.5)))
+    // the rift stays where it opened: on the side facing whoever has hurt it most (boss.ts openCore), not turning to
+    // follow anyone (playtest: "the rift should ideally stay in place to make it harder, rather than being a billboard");
+    // it slides to its new place when it next opens elsewhere
+    if (b?.riftDir && (b.riftDir.x || b.riftDir.y || b.riftDir.z)) {
+      const want = Vector3.normalize(V(b.riftDir))
+      faceDir = Vector3.normalize(Vector3.lerp(faceDir, want, Math.min(1, dt * 6)))
     }
     eyeOpen += ((b?.open ? 1 : 0) - eyeOpen) * Math.min(1, dt * 8)
     const at = Vector3.add(V(C), Vector3.scale(faceDir, R * 1.02 * breathe))
@@ -269,11 +290,14 @@ export function setupStarView() {
     // asleep, it gives nothing away: no haze at all
     // faint (playtest frames: its violet haze hid the canopy; the explorer doesn't dim a glow by its transparency, so
     // the glow is what's turned down), strong only while it inhales, when the swelling haze is the warning
-    const ca = shine ? 0.12 : !b || b.dormant ? 0 : inhaling ? 0.25 : 0.04
+    // the photosynthesis backfiring (playtest: "gradually become more emissive and radioactive UV light emitting ...
+    // converting the sun's light into light it can't use for itself"): the haze rises with the damage; a stir flashes it
+    const stir = Math.max(0, 1 - (now - stirAt) / 700)
+    const ca = shine ? 0.12 : stir > 0 ? 0.2 * stir : !b || b.dormant ? 0 : inhaling ? 0.25 : 0.04 + 0.16 * weakNow
     Material.setPbrMaterial(corona, {
       albedoColor: shine ? Color4.create(1, 0.75, 0.3, ca) : Color4.create(0.7, 0.25, 1, ca),
       emissiveColor: shine ? Color3.create(1, 0.7, 0.3) : Color3.create(0.6, 0.2, 1),
-      emissiveIntensity: shine ? 0.8 : inhaling ? 1.6 : 0.12,
+      emissiveIntensity: shine ? 0.8 : stir > 0 ? 2.5 * stir : inhaling ? 1.6 : 0.12 + 1.3 * weakNow,
       transparencyMode: 2,
       castShadows: false
     })

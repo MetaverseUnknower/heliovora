@@ -63,6 +63,12 @@ def frond_tex(S=512):
 
 PLATE_TEX = image('canopy_plate', plate_tex())
 FROND_TEX = image('canopy_frond', frond_tex())
+# the frond's picture as a file too: the game re-materials the fronds as the star weakens (their ultraviolet glow
+# rising: src/client/starView.ts), and a material override needs the picture by path. (Blender writes its bottom-up
+# rows top-down, the way the glTF UVs the override samples with expect.)
+FROND_TEX.filepath_raw = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'images', 'canopy_frond.jpg')
+FROND_TEX.file_format = 'JPEG'
+FROND_TEX.save()
 # lit from within (its own glow): in the fight only the star inside lights it, and its outer faces read as black
 PLATE = mat('CanopyPlate', (1, 1, 1), PLATE_TEX, rough=.4, metal=.5, emit=0.6, emit_img=True)
 FROND = mat('CanopyFrond', (1, 1, 1), FROND_TEX, rough=.7, emit=2.2, emit_img=True)  # the UV glow

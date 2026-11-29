@@ -37,6 +37,7 @@ export type BossView = {
   phase: number
   open: boolean
   faceId: number
+  riftDir: Vec3 // where the rift opens on the sphere (fixed for each opening)
   inhale: boolean
   windups: { attack: string; targetId: number; aim: Vec3; ms: number; at: number }[]
   grabs: number[]
@@ -64,11 +65,11 @@ export type RunDeps = {
 }
 
 /** heardAt: when the server last heard this pilot's position (or gave it a fresh start: launch out, relaunch). */
-type Fighter = FighterView & { took: number; dodged: number; fast: number; vel: Vec3; crashed: boolean; rollingUntil: number; coronaAt: number; arcAt: number; rolledAt: number; struggleAt: number; heardAt: number }
+type Fighter = FighterView & { dealt: number; took: number; dodged: number; fast: number; vel: Vec3; crashed: boolean; rollingUntil: number; coronaAt: number; arcAt: number; rolledAt: number; struggleAt: number; heardAt: number }
 
 export function createRun(deps: RunDeps) {
   const fresh = (id: number): Fighter => ({
-    id, pilot: '', copilot: '', hull: HULL, took: 0, dodged: 0, fast: 0, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
+    id, pilot: '', copilot: '', hull: HULL, dealt: 0, took: 0, dodged: 0, fast: 0, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
     vel: { x: 0, y: 0, z: 0 }, crashed: false, rollingUntil: 0, coronaAt: 0, arcAt: 0, rolledAt: -1e12, struggleAt: -1e12, heardAt: 0
   })
   let fighters: Fighter[] = []
@@ -298,6 +299,8 @@ export function createRun(deps: RunDeps) {
       // your first shot of the run, into the open rift; or a wingmate shot free of a tendril
       if (target === 'core' && stats.shots[a] === 1 && r.events.some((e) => e.kind === 'hurt' && e.core)) award(a, 'bullseye')
       if (typeof target !== 'string' && target.tendril !== f.id && r.events.some((e) => e.kind === 'release')) award(a, 'wingmate')
+      // the damage it does: its threat, which the star's aggro follows (boss.ts pickTargets, openCore)
+      for (const e of r.events) if (e.kind === 'hurt') f.dealt += e.amount
       boss = r.boss
       emit(r.events)
     },
@@ -321,6 +324,7 @@ export function createRun(deps: RunDeps) {
         const ram = ramDamage(speed)
         if (ram >= KAMIKAZE_RAM) award(a, 'kamikaze')
         if (ram > 0) {
+          f.dealt += ram
           stats.rammed += ram
           const r = hitBoss(boss, 'star', now, ram)
           boss = r.boss
@@ -412,7 +416,7 @@ export function createRun(deps: RunDeps) {
         }
         const targets: Target[] = fighters
           .filter((f) => f.state === 'flying' && f.pose)
-          .map((f) => ({ id: f.id, pos: { x: f.pose!.x, y: f.pose!.y, z: f.pose!.z }, vel: f.vel, rolling: now < f.rollingUntil, alive: true }))
+          .map((f) => ({ id: f.id, pos: { x: f.pose!.x, y: f.pose!.y, z: f.pose!.z }, vel: f.vel, rolling: now < f.rollingUntil, alive: true, threat: f.dealt }))
         const r = stepBoss(boss, now, targets, deps.rnd)
         boss = r.boss
         emit(r.events)
@@ -434,6 +438,7 @@ export function createRun(deps: RunDeps) {
       phase: boss.phase,
       open: boss.open,
       faceId: boss.faceId,
+      riftDir: boss.riftDir,
       inhale: deps.now() < boss.inhaleUntil,
       windups: boss.windups.map((w) => ({ attack: w.attack, targetId: w.targetId, aim: w.aim, ms: w.ms, at: w.at })),
       grabs: boss.grabs.map((g) => g.fighterId),

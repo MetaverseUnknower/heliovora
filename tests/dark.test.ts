@@ -31,8 +31,8 @@ describe('the dormant star', () => {
     expect(b.dormant).toBe(true)
     expect(kinds(run(b, 0, 30000, () => [T(0)]).events)).not.toContain('telegraph')
   })
-  it('wakes on its first hit, roars, and attacks WAKE_MS later', () => {
-    const r = hitBoss(newBoss(1), 'star', 1000)
+  it('wakes on its third hit (the first two only stir it), roars, and attacks WAKE_MS later', () => {
+    const r = hitBoss(hitBoss(hitBoss(newBoss(1), 'star', 800).boss, 'star', 900).boss, 'star', 1000)
     expect(r.boss.dormant).toBe(false)
     expect(kinds(r.events)).toEqual(expect.arrayContaining(['wake', 'roar']))
     const after = run(r.boss, 1000, 1000 + WAKE_MS + 200, () => [T(0)])

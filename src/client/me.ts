@@ -40,7 +40,7 @@ export function fighterViews(): FighterView[] {
 export function bossView(): BossView | null {
   for (const [, b] of engine.getEntitiesWith(BossState))
     return {
-      hp: b.hp, maxHp: b.maxHp, phase: b.phase, open: b.open, faceId: b.faceId, inhale: b.inhale,
+      hp: b.hp, maxHp: b.maxHp, phase: b.phase, open: b.open, faceId: b.faceId, riftDir: { x: b.riftX, y: b.riftY, z: b.riftZ }, inhale: b.inhale,
       windups: b.windups.map((w) => ({ attack: w.attack, targetId: w.targetId, aim: { x: w.ax, y: w.ay, z: w.az }, ms: w.ms, at: w.at })),
       grabs: [...b.grabs],
       dormant: b.dormant,

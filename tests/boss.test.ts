@@ -238,3 +238,43 @@ describe('the rift waits for whoever it caught (playtest: lost at 70%, 17 grabs;
     expect(b.open).toBe(false)
   })
 })
+
+describe('waking (playtest: "a lightless black mass for the first three shots ... the first three shots wake it up")', () => {
+  it('sleeps through two hits, stirring; the third wakes it', () => {
+    let b = sleeping(1)
+    for (let k = 1; k <= 2; k++) {
+      const r = hitBoss(b, 'star', 1000 * k)
+      b = r.boss
+      expect(b.dormant).toBe(true)
+      expect(r.events).toContainEqual({ kind: 'stir', n: k })
+    }
+    const r = hitBoss(b, 'star', 3000)
+    expect(r.boss.dormant).toBe(false)
+    expect(kinds(r.events)).toContain('wake')
+  })
+})
+
+describe('the rift (playtest: "the rift should ideally stay in place ... open up on a certain side of the planet, and maybe aggro whoever has done the most damage")', () => {
+  it('opens on the side facing whoever has done the most damage, and stays there while they fly round it', () => {
+    const top = T(1, { pos: { x: C.x, y: C.y, z: C.z + 90 }, threat: 40 })
+    const low = T(0, { pos: { x: C.x + 90, y: C.y, z: C.z }, threat: 5 })
+    let b = { ...newBoss(2), nextAt: 0 }
+    let r = run(b, 0, 30_000, [top, low], flareRnd)
+    const opened = r.events.find((e) => e.kind === 'open')
+    expect(opened).toBeDefined()
+    b = r.boss
+    expect(b.riftDir.z).toBeGreaterThan(0.95) // toward the top damage-dealer, at +z
+    // it doesn't follow: everyone moves, the rift stays put while it's open
+    const moved = [T(1, { pos: { x: C.x - 90, y: C.y, z: C.z }, threat: 40 }), low]
+    const before = b.riftDir
+    if (b.open) {
+      r = run(b, 30_100, 30_500, moved, flareRnd)
+      expect(r.boss.riftDir).toEqual(before)
+    }
+  })
+  it('its attacks go for whoever has done the most damage', () => {
+    const r = run({ ...newBoss(3), nextAt: 0 }, 0, 200, [T(0, { threat: 1 }), T(1, { threat: 50 }), T(2, { threat: 3 })])
+    const tele = r.events.find((e) => e.kind === 'telegraph') as { targetId: number } | undefined
+    expect(tele?.targetId).toBe(1)
+  })
+})

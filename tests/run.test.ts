@@ -549,7 +549,10 @@ describe('gun reach (playtest: "way too far away from the star to actually hit i
   it('counts a shot from 300 m out, not from 400 m', () => {
     solo('a')
     run.pose('a', pose(2, { x: C.x, y: C.y, z: C.z - 300 }))
-    run.hit('a', 'core', C) // asleep: this wakes it, so it counted
+    for (let k = 0; k < 3; k++) {
+      now += 200
+      run.hit('a', 'core', C) // asleep: three of these wake it, so they counted
+    }
     expect(run.bossView().dormant).toBe(false)
     run.debugOpen()
     const hp = run.bossView().hp

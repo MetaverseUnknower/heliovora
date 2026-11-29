@@ -27,6 +27,7 @@ export function createPublisher(sync: boolean) {
     if (bj !== last.boss) {
       BossState.createOrReplace(bossE, {
         ...b,
+        riftX: b.riftDir.x, riftY: b.riftDir.y, riftZ: b.riftDir.z,
         windups: b.windups.map((w) => ({ attack: w.attack, targetId: w.targetId, ax: w.aim.x, ay: w.aim.y, az: w.aim.z, ms: w.ms, at: w.at }))
       })
       last.boss = bj
