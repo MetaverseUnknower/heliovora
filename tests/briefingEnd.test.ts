@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { briefingOver, newBriefingWatch, watchBriefing } from '../src/shared/briefingEnd'
+import { briefingOver, ERROR_HOLD_S, newBriefingWatch, watchBriefing } from '../src/shared/briefingEnd'
 
 const NONE = 0, LOADING = 2, PLAYING = 4, BUFFERING = 5
 describe('the briefing ends when its video does (playtest: "are you SURE the briefing video has to repeat? i think there\'s a loop option")', () => {
@@ -26,5 +26,14 @@ describe('the briefing ends when its video does (playtest: "are you SURE the bri
   it('a "none" before it ever played is not the end', () => {
     const w = watchBriefing(newBriefingWatch(), NONE, 0)
     expect(briefingOver(w, 1000, 60)).toBe(false)
+  })
+})
+
+describe('a briefing video that fails to load (playtest: first visits should go language, briefing, carrier)', () => {
+  it('moves on a few seconds after the explorer reports an error, not a minute and more later', () => {
+    let w = watchBriefing(newBriefingWatch(), 2, 0) // loading
+    w = watchBriefing(w, 1, 2000) // VS_ERROR
+    expect(briefingOver(w, 2000 + 1000, 60)).toBe(false) // long enough to read why
+    expect(briefingOver(w, 2000 + ERROR_HOLD_S * 1000 + 1, 60)).toBe(true)
   })
 })

@@ -114,7 +114,7 @@ function Splash() {
         {/* the video itself plays on a screen in the world in front of the camera (splash.ts); this keeps its place */}
         {h.video ? <UiEntity uiTransform={{ width: w, height: Math.min((w * 9) / 16, ch * 0.7) }} /> : null}
         {/* only a real failure is worth a word: the explorer sends this player no other events (it played with -1) */}
-        {h.video && h.videoState === 1 ? <Label value="VIDEO ERROR" fontSize={16} color={Color4.create(1, 0.6, 0.4, 1)} uiTransform={{ margin: 8 }} /> : null}
+        {h.video && h.videoState === 1 ? <Label value={t('briefingFailed', { b: t('briefing') })} fontSize={16} color={Color4.create(1, 0.7, 0.45, 1)} uiTransform={{ margin: 8 }} /> : null}
         {!h.video ? <Label value="NO BRIEFING VIDEO" fontSize={16} color={Color4.create(1, 0.6, 0.4, 1)} uiTransform={{ margin: 8 }} /> : null}
         <UiEntity uiTransform={{ flexDirection: 'row' }}>
           {briefingFromDeck() ? null : <Button text={t('back')} width={180} size={18} onClick={splashBack} />}
