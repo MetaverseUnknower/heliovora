@@ -162,4 +162,36 @@ if PREVIEW:
         scene.render.filepath = os.path.join(DOCS, f'hangar_{tag}.png')
         bpy.ops.render.render(write_still=True)
 
+# the ceiling lamps on their own (hangar_lamps.glb): they go out for the countdown's last 10 s (playtest: "the overhead
+# lights of the carrier go out"), so they can't be baked into the hangar
+lamps = [o for o in parts if o.name.startswith('lamp')]
+parts = [o for o in parts if not o.name.startswith('lamp')]
 export('hangar.glb', parts + colliders)
+for o in bpy.context.scene.objects:
+    o.select_set(False)
+export('hangar_lamps.glb', lamps)
+
+# the countdown's last 10 s (hangar_accents.glb, shown then): "a bunch of cyberpunk-looking uplighting and accent lighting
+# makes the interior of the carrier look much more dark and futuristic". Magenta neon along the foot of every wall,
+# cyan uplight bars up the walls (not across the museum doorways, z 14-20), a cyan glow under each fighter.
+NEON = mat('Neon', srgb('#ff2bd6'), rough=.3, emit=7, emit_color=srgb('#ff2bd6'))
+UP = mat('Uplight', srgb('#2bf0ff'), rough=.3, emit=6, emit_color=srgb('#2bf0ff'))
+UNDER = mat('Underglow', srgb('#7a3cff'), rough=.3, emit=4, emit_color=srgb('#7a3cff'))
+parts.clear()
+box('neonBack', X0, X1, Z0 + 0.02, Z0 + 0.12, 0.05, 0.16, NEON)
+for x0, x1 in ((X0 + 0.02, X0 + 0.12), (X1 - 0.12, X1 - 0.02)):
+    box('neonSide', x0, x1, Z0, 14, 0.05, 0.16, NEON)
+    box('neonSide', x0, x1, 20, Z1 - 1, 0.05, 0.16, NEON)
+for x in range(int(X0) + 6, int(X1) - 4, 8):  # up the back wall
+    box('upBack', x - 0.12, x + 0.12, Z0 + 0.03, Z0 + 0.1, 0.2, 5.5, UP)
+for z in (7, 11, 24, 30, 36, 42):  # up the side walls, clear of the doorways
+    for x0, x1 in ((X0 + 0.03, X0 + 0.1), (X1 - 0.1, X1 - 0.03)):
+        box('upSide', x0, x1, z - 0.12, z + 0.12, 0.2, 5.5, UP)
+for i in range(5):  # under each fighter (formation.ts HANGAR_SPOTS: z 28)
+    x = MID - 25 + i * 12.5
+    box('under', x - 3.6, x + 3.6, 27.2, 28.8, 0.012, 0.03, UNDER)
+accents = list(parts)
+print('CHECK accents', len(accents))
+for o in bpy.context.scene.objects:
+    o.select_set(False)
+export('hangar_accents.glb', accents)

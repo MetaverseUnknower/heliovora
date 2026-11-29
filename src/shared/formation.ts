@@ -24,6 +24,11 @@ export const HANGAR_SPOTS: Vec3[] = [0, 1, 2, 3, 4].map((i) => ({ x: MID - 25 + 
 export const padSpot = (fighter: number, seat: 'pilot' | 'copilot') => ({
   x: HANGAR_SPOTS[fighter].x + (seat === 'pilot' ? -3.2 : 3.2), y: 0, z: HANGAR_SPOTS[fighter].z - 9
 })
+/** Where a crew member runs to in the scramble (shared/scramble.ts): beside their fighter's tail, the pilot on its
+ *  left and the copilot on its right, ready to climb in. */
+export const boardSpot = (fighter: number, seat: 'pilot' | 'copilot') => ({
+  x: HANGAR_SPOTS[fighter].x + (seat === 'pilot' ? -1.4 : 1.4), y: 0.1, z: HANGAR_SPOTS[fighter].z - 3.6
+})
 /** Where you stand when you're back from a mission (playtest: "can they be standing in front of their pilot pads
  *  instead of all in the same spot"): 2.5 m in front of your own pad, off it (standing on it would board you again),
  *  facing your fighter. */

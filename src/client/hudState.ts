@@ -7,6 +7,7 @@ export const hudState = {
   video: false, // a briefing video is playing (the music steps aside)
   hull: 100,
   burn: 0,
+  boarding: false, // running for your ship in the scramble: the pads don't count it as stepping off
   musicLevel: 6, // the player's settings (shared/settings.ts), 0..10
   voiceLevel: 6,
   settingsOpen: false,

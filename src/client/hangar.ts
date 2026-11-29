@@ -3,7 +3,7 @@
 import { Billboard, BillboardMode, engine, Entity, GltfContainer, LightSource, Material, MaterialTransparencyMode, MeshCollider, MeshRenderer, TextShape, Transform } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { getPlayer } from '@dcl/sdk/players'
-import { BAY, HANGAR, HANGAR_SPOTS, padSpot, SPAWN } from '../shared/formation'
+import { BAY, boardSpot, HANGAR, HANGAR_SPOTS, padSpot, SPAWN } from '../shared/formation'
 import { newPadWalk, Pad as PadSpot, padAt, padStep } from '../shared/pads'
 import { movePlayerTo } from '~system/RestrictedActions'
 import { getExplorerInformation } from '~system/Runtime'
@@ -14,6 +14,7 @@ import { fighterViews, myAddress, mySeat, phaseAge, runView } from './me'
 import { COUNTDOWN_S } from '../shared/tuning'
 import { SHIFT } from '../shared/museum'
 import { BOOTHS, boothAt, boothFacing, boothStep, newBooth } from '../shared/booth'
+import { RUN_S, scramble } from '../shared/scramble'
 import { carrierMode, carrierRoot } from './carrier'
 import { onTrainingDone, splashReplay } from './splash'
 import { send } from './net'
@@ -96,11 +97,59 @@ export function setupHangar() {
   // (authored round a middle of 512: moved to this scene's middle)
   Transform.create(h, { parent: carrierRoot(), position: Vector3.create(SHIFT, 0, 0), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
   GltfContainer.create(h, { src: 'assets/models/hangar.glb' })
+  // the overhead lamps, and the white light they give, on their own: they go out for the scramble
+  const lamps = engine.addEntity()
+  Transform.create(lamps, { parent: carrierRoot(), position: Vector3.create(SHIFT, 0, 0), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  GltfContainer.create(lamps, { src: 'assets/models/hangar_lamps.glb' })
+  const white: Entity[] = []
   for (const z of [18, 36]) {
     const l = engine.addEntity()
     Transform.create(l, { parent: carrierRoot(), position: Vector3.create((HANGAR.x0 + HANGAR.x1) / 2, HANGAR.top - 2, z) })
     LightSource.create(l, { type: LightSource.Type.Point({}), color: Color3.create(1, 0.93, 0.82), intensity: 120000, range: 45 })
+    white.push(l)
   }
+  // the scramble's lighting (playtest: "the overhead lights of the carrier go out, and a bunch of cyberpunk-looking
+  // uplighting and accent lighting makes the interior of the carrier look much more dark and futuristic"): magenta neon
+  // along the walls' feet, cyan uplights, a violet glow under each fighter (hangar_accents.glb), and coloured light low
+  // across the deck from its corners and under the ships
+  const accents = engine.addEntity()
+  Transform.create(accents, { parent: carrierRoot(), position: Vector3.create(SHIFT, 0, 0), rotation: Quaternion.fromEulerDegrees(0, 180, 0), scale: Vector3.Zero() })
+  GltfContainer.create(accents, { src: 'assets/models/hangar_accents.glb' })
+  const neonLights: Entity[] = []
+  for (const [x, z, c] of [
+    [HANGAR.x0 + 3, HANGAR.z0 + 3, Color3.create(1, 0.17, 0.84)], [HANGAR.x1 - 3, HANGAR.z0 + 3, Color3.create(1, 0.17, 0.84)],
+    [SPAWN.x - 14, 27, Color3.create(0.17, 0.94, 1)], [SPAWN.x + 14, 27, Color3.create(0.17, 0.94, 1)]
+  ] as [number, number, Color3][]) {
+    const l = engine.addEntity()
+    Transform.create(l, { parent: carrierRoot(), position: Vector3.create(x, 0.6, z) })
+    LightSource.create(l, { type: LightSource.Type.Point({}), color: c, intensity: 60000, range: 32, active: false })
+    neonLights.push(l)
+  }
+  let darkNow = false
+  let ranFor = '' // the countdown we've already run for
+  engine.addSystem(() => {
+    const rv = runView()
+    const left = rv?.phase === 'countdown' ? COUNTDOWN_S - phaseAge() : Infinity
+    const sc = scramble(rv?.phase ?? 'waiting', Number.isFinite(left) ? Date.now() + left * 1000 : 0, Date.now())
+    if (sc.dark !== darkNow) {
+      darkNow = sc.dark
+      Transform.getMutable(lamps).scale = sc.dark ? Vector3.Zero() : Vector3.One()
+      Transform.getMutable(accents).scale = sc.dark ? Vector3.One() : Vector3.Zero()
+      for (const l of white) LightSource.getMutable(l).active = !sc.dark
+      for (const l of neonLights) LightSource.getMutable(l).active = sc.dark
+    }
+    // the crew run for their ships (a real run: movePlayerTo with a duration animates it), ready to climb in at launch
+    const s = mySeat()
+    const key = rv ? `${rv.phaseAt}` : ''
+    if (sc.run && s && hudState.mode === 'hangar' && ranFor !== key) {
+      ranFor = key
+      hudState.boarding = true
+      const to = boardSpot(s.fighterId, s.seat)
+      const ship = HANGAR_SPOTS[s.fighterId]
+      movePlayerTo({ newRelativePosition: Vector3.create(to.x, to.y, to.z), avatarTarget: Vector3.create(ship.x, 1, ship.z), cameraTarget: Vector3.create(ship.x, 2, ship.z), duration: RUN_S - 0.4 }).catch(() => {})
+    }
+    if (!sc.run && rv?.phase !== 'launching') hudState.boarding = false
+  })
   HANGAR_SPOTS.forEach((s, i) => {
     parked[i] = makeFighter(i)
     pad(i, 'pilot', padSpot(i, 'pilot').x, padSpot(i, 'pilot').z)
@@ -193,7 +242,7 @@ export function setupHangar() {
     const me = Transform.getOrNull(engine.PlayerEntity)
     const onDeck = hudState.mode === 'hangar' || hudState.mode === 'none'
     if (me) ground = Math.min(me.position.y, ground === Infinity ? me.position.y : ground + 0.25 * dt)
-    if (me && onDeck) {
+    if (me && onDeck && !hudState.boarding) {
       const airborne = me.position.y > ground + 0.3
       const s = mySeat()
       // a hidden pad (a copilot's, no pilot yet) is just floor
