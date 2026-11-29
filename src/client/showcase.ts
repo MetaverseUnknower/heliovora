@@ -1,7 +1,8 @@
 // The Species Showcase: a second Xenobotany Archive at the hangar's west end (playtest: "make that one a showcase of random
 // discovered species in the Galaxy Gardeners game, with a link to that game"). The species Galaxy Gardeners players have
 // discovered (tools/species_snapshot.py: their holographic scans, names, rarities, traits) hung on its walls, the rarest
-// turning as a hologram on the central plinth, and on the far wall the game's banner: click it to play.
+// turning as a hologram on the central plinth, and on the far wall the game's banner (an iOS game): its website and its
+// Decentraland World.
 import {
   Billboard, BillboardMode, engine, GltfContainer, InputAction, LightSource, Material, MeshCollider, MeshRenderer, pointerEventsSystem,
   Transform
@@ -40,7 +41,11 @@ export function setupShowcase() {
     panel(r, p.x, p.y, p.z, p.w, p.h, p.yaw, `assets/images/species/${s.file}`, 0.9)
     const below = p.y - p.h / 2 - 0.35
     label(r, p.x, below, p.z + (p.yaw === 0 ? -0.05 : 0.05), p.yaw, s.name.toUpperCase(), 1.3, RARITY[s.rarity] ?? RARITY.common)
-    label(r, p.x, below - 0.42, p.z + (p.yaw === 0 ? -0.05 : 0.05), p.yaw, `${s.rarity.toUpperCase()}  ·  ${s.traits.slice(0, 3).join(', ')}`, 0.7, Color4.create(0.7, 0.8, 0.85, 1))
+    label(r, p.x, below - 0.42, p.z + (p.yaw === 0 ? -0.05 : 0.05), p.yaw, `${s.rarity.toUpperCase()}  ·  ${s.traits.slice(0, 3).join(', ').replace(/_/g, ' ')}`, 0.7, Color4.create(0.7, 0.8, 0.85, 1))
+    // who found it, over the scan (playtest: "can we add the discoverers of the species in the showcase"); the game's
+    // own test accounts aren't credited
+    const by = s.discoverer && !/-test\d*$/i.test(s.discoverer) ? s.discoverer : ''
+    if (by) label(r, p.x, p.y + p.h / 2 + 0.32, p.z + (p.yaw === 0 ? -0.05 : 0.05), p.yaw, `DISCOVERED BY ${by.toUpperCase()}`, 0.75, Color4.create(1, 0.85, 0.5, 1))
   }
 
   // the rarest find, a hologram turning on the central plinth
@@ -61,12 +66,13 @@ export function setupShowcase() {
   label(r, b.x + 0.1, 7.0, b.z, -90, 'DISCOVERED SPECIES  ·  CATALOGUED BY ITS PLAYERS ACROSS THE COSMOS', 1.6)
   const link = panel(r, b.x, 3.9, b.z, 8.4, 4.41, -90, 'assets/images/galaxy-gardeners.jpg', 0.9)
   MeshCollider.setPlane(link)
-  pointerEventsSystem.onPointerDown({ entity: link, opts: { button: InputAction.IA_POINTER, hoverText: 'Play Galaxy Gardeners', maxDistance: 30 } }, () => {
+  pointerEventsSystem.onPointerDown({ entity: link, opts: { button: InputAction.IA_POINTER, hoverText: 'Galaxy Gardeners for iOS: galaxygardeners.app', maxDistance: 30 } }, () => {
     openExternalUrl({ url: GAME_URL }).catch(() => {})
   })
   // under it, two ways there (playtest: "the galaxy gardeners link should have a link to the app's website and also a
-  // link to the decentraland world"): the website on the left as you face it (+z), the World on the right
-  button(b.x, 0.95, b.z + 2.25, 'PLAY ON THE WEB', 'galaxygardeners.app', 'Open galaxygardeners.app', () => {
+  // link to the decentraland world"; it's an iOS game, the .app address its website): the website on the left as you face
+  // it (+z), the World on the right
+  button(b.x, 0.95, b.z + 2.25, 'GET IT ON iOS', 'galaxygardeners.app', 'Open galaxygardeners.app', () => {
     openExternalUrl({ url: GAME_URL }).catch(() => {})
   })
   button(b.x, 0.95, b.z - 2.25, 'VISIT IN DECENTRALAND', WORLD, 'Go to the Galaxy Gardeners World', () => {
