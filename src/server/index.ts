@@ -1,6 +1,7 @@
 // The authoritative half: runs the fight, feeds it what clients report, publishes its state. Clients only ask.
 import { engine } from '@dcl/sdk/ecs'
 import { onEnterScene, onLeaveScene } from '@dcl/sdk/players'
+import { Storage } from '@dcl/sdk/server'
 import { LEAVE_GRACE_S, newGrace, noteEntered, noteLeft, takeDue } from '../shared/leaveGrace'
 import { room } from '../messages'
 import { DEBUG, DEBUG_BOSS_HP, DEBUG_FAKE_PILOT } from '../config'
@@ -61,9 +62,29 @@ export function startServer() {
     log(`left the scene ${normalizeAddress(userId)}`)
     grace = noteLeft(grace, normalizeAddress(userId), Date.now() / 1000)
   })
+  // first visit or not (playtest: "make that play upon load after a language selection for anyone who is visiting for
+  // their first time. If they've already been here, load them into the carrier"): remembered per wallet in the
+  // server's Storage, told to them once per server session. If the store can't be read, they're treated as returning.
+  const welcomed = new Set<string>()
+  const welcome = async (a: string) => {
+    if (welcomed.has(a)) return
+    welcomed.add(a)
+    let first = false
+    try {
+      first = !(await Storage.player.get<boolean>(a, 'visited'))
+      if (first) await Storage.player.set(a, 'visited', true)
+    } catch (e) {
+      log(`storage unavailable for ${a}: ${String(e)}`)
+      first = false
+    }
+    log(`welcome ${a}: ${first ? 'first visit' : 'returning'}`)
+    room.send('ev', { json: encodeEvent({ kind: 'welcome', first }) }, { to: [a] })
+  }
   onEnterScene((p) => {
-    if (grace[normalizeAddress(p.userId)] !== undefined) log(`back in the scene ${normalizeAddress(p.userId)}`)
-    grace = noteEntered(grace, normalizeAddress(p.userId))
+    const a = normalizeAddress(p.userId)
+    if (grace[a] !== undefined) log(`back in the scene ${a}`)
+    grace = noteEntered(grace, a)
+    void welcome(a)
   })
   engine.addSystem(() => {
     const r = takeDue(grace, Date.now() / 1000)

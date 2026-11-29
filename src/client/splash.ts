@@ -7,6 +7,7 @@ import { BRIEFING_VIDEOS } from '../shared/briefings'
 import { Lang } from '../shared/i18n'
 import { splashOrbit, splashStep, SplashEvent, SplashState } from '../shared/splash'
 import { hudState } from './hudState'
+import { onEvent } from './net'
 import { startPractice, stopPractice, whenCrashed, whenReady } from './practice'
 import { t } from './lang'
 import { placeCamera, useCamera } from './rig'
@@ -50,7 +51,24 @@ function go(e: SplashEvent) {
     }
   } else if (now !== 'done' && before === 'done') begin()
 }
-export const splashPick = (lang: Lang) => go({ kind: 'pick', lang })
+// the language screen is the first visit's: picking a language plays the briefing in it, then the carrier (where you
+// stand); with no briefing in that language, straight to the carrier
+export function splashPick(lang: Lang) {
+  splash.state = { ...splash.state, lang }
+  hudState.lang = lang
+  fromDeck = true
+  go(hasBriefing(lang) ? { kind: 'briefing' } : { kind: 'continue' })
+}
+/** The server says whether this is your first visit (once, on arrival): a first visit opens the language screen. */
+let welcomed = false
+export function onWelcome(first: boolean) {
+  if (welcomed) return
+  welcomed = true
+  if (!first || hudState.mode !== 'hangar') return
+  splash.state = { stage: 'language', lang: splash.state.lang }
+  hudState.lang = splash.state.lang
+  begin()
+}
 export const splashBriefing = () => go({ kind: 'briefing' })
 export const splashBack = () => go({ kind: 'back' })
 export const splashContinue = () => go({ kind: 'continue' })
@@ -79,6 +97,9 @@ function begin() {
 }
 
 export function setupSplash() {
+  onEvent((e) => {
+    if (e.kind === 'welcome') onWelcome(e.first)
+  })
   splash.video = engine.addEntity()
   Transform.create(splash.video, { scale: Vector3.Zero() })
   MeshRenderer.setPlane(splash.video)

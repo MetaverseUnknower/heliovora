@@ -45,6 +45,7 @@ export type RunEvent =
   | { kind: 'down'; fighterId: number; star?: boolean; at?: Vec3 } // at: where it was (it breaks apart there); star: it flew into the star (the big explosion)
   | { kind: 'relaunch'; fighterId: number }
   | { kind: 'won' }
+  | { kind: 'welcome'; first: boolean } // to one player as they arrive: is this their first visit (server Storage)
   | { kind: 'lost' }
   | { kind: 'reset' }
 export type HitTarget = 'core' | 'star' | { tendril: number }
