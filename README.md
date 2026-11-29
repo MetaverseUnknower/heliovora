@@ -21,10 +21,10 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
   its atmosphere glowing at its edge. Fly into the sun and you're out.
 - **Launch.** The squadron drops out of the bay and forms up in a V, and the Seedbearer jumps away (it comes back for
   you if you're shot down, and to take everyone home). Then the arena is yours: fly anywhere.
-- **Find it.** Space is dark: a night sky full of stars, and the Heliovora a black hole in them. Fly by your
-  headlight and the radar: the star, your wingmates, the carrier (gold) and the garden world out past the edge. The Heliovora lies dormant, a lightless black mass, until three shots wake it (IT SLEEPS —
-  SHOOT IT TO WAKE IT counts them); then the more it's hurt, the more it glows ultraviolet, its photosynthesis
-  backfiring.
+- **Find it.** Space is dark: a night sky full of stars, and the Heliovora a black hole in them. Fly by your headlight
+  and the radar: the star, your wingmates, the carrier (gold) and the garden world out past the edge. The Heliovora
+  lies dormant, a lightless black mass, until three shots wake it (IT SLEEPS — SHOOT IT TO WAKE IT counts them); then
+  the more it's hurt, the more it glows ultraviolet, its photosynthesis backfiring.
 - **Fight it.** Awake, it reaches for you with tendrils, flings flares and inhales, dragging every fighter in. Each
   strike overheats it, and it splits a rift open to vent the heat (RIFT OPEN — FIRE!): that's when it can be hurt.
   The rift opens on the side facing whoever has hurt it most and stays there, so fly round to it; its attacks go for
