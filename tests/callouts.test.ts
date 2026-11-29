@@ -31,9 +31,10 @@ describe('cockpit callouts (playtest: "verbal callouts ... that sound like aeron
   })
   it('says one thing at a time: what starts together comes in order of urgency, a moment apart', () => {
     const frames: [number, Partial<CalloutIn>][] = [[0, {}]]
-    for (let t = 1; t < 10; t += 0.25) frames.push([t, { held: true, riftOpen: true }])
+    // (not the rift: that's said at once or not at all, below)
+    for (let t = 1; t < 10; t += 0.25) frames.push([t, { held: true, starHp: 0.2 }])
     const said = play(frames)
-    expect(said.map((x) => x[1])).toEqual(['caught', 'riftOpen'])
+    expect(said.map((x) => x[1])).toEqual(['caught', 'starCritical'])
     // never over the top of the line before: it waits until that recording has finished
     expect(said[1][0] - said[0][0]).toBeGreaterThanOrEqual(CALLOUT_LENGTHS.caught)
   })
@@ -64,6 +65,17 @@ describe('cockpit callouts (playtest: "verbal callouts ... that sound like aeron
   it('flying into a plasma arc: PLASMA, BREAK OFF, ahead of the corona warning (playtest: the arcs burn)', () => {
     const said = play([[0, {}], [0.5, { inArc: true, tooClose: true }], [0.6, { inArc: true, tooClose: true }]])
     expect(said[0][1]).toBe('plasma')
+  })
+  it('RIFT OPEN cuts off the tendril warning still being said (playtest: "always seems to happen late after the rift is about to close")', () => {
+    // the tendril warning starts as it winds up (4.3 s long); it strikes and the rift opens 1.5 s later
+    const said = play([[0, {}], [0.1, { tendrilOnMe: true }], [1.5, { riftOpen: true }], [1.6, { riftOpen: true }]])
+    const rift = said.find((x) => x[1] === 'riftOpen')
+    expect(rift).toBeDefined()
+    expect(rift![0]).toBeLessThan(1.7)
+  })
+  it('but not "Caught!": that waits, and RIFT OPEN is dropped if it can\'t be said within a second', () => {
+    const said = play([[0, {}], [0.1, { held: true }], [0.5, { held: true, riftOpen: true }], [2, { riftOpen: true }], [4.5, { riftOpen: true }], [5, { riftOpen: true }]])
+    expect(said.map((x) => x[1])).toEqual(['caught'])
   })
   it('a tendril catching you still comes first', () => {
     const said = play([[0, {}], [0.5, { inArc: true, held: true }]])

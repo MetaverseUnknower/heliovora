@@ -46,6 +46,7 @@ export type Callouts = {
   last: Partial<Record<Callout, number>>
   pending: Partial<Record<Callout, number>>
   freeAt: number // when the line being said has finished
+  saying?: Callout // the line being said (until freeAt)
   wasDown: boolean
 }
 
@@ -69,6 +70,11 @@ function conditions(i: CalloutIn): Conditions {
   }
 }
 const EVENTS: Callout[] = ['down', 'outOfRange', 'relaunch', 'lastSpare']
+/** Said the moment they start or not at all (playtest: RIFT OPEN came as the 3.5 s rift was closing, after the tendril
+ *  warning finished): they cut off whatever's being said, unless it's one of KEEP, and are dropped after FRESH_S. */
+const URGENT: Callout[] = ['riftOpen']
+const KEEP: Callout[] = ['caught', 'plasma', 'down']
+const FRESH_S = 1
 
 export function calloutStep(s: Callouts, i: CalloutIn, now: number): { state: Callouts; say?: Callout } {
   const c = conditions(i)
@@ -92,20 +98,23 @@ export function calloutStep(s: Callouts, i: CalloutIn, now: number): { state: Ca
     if (i.reserve <= 0) queue('lastSpare')
   }
   if (i.firedOutOfRange) queue('outOfRange')
-  const state: Callouts = { was: c, last, pending, freeAt, wasDown: i.down || (s.wasDown && !i.flying) }
+  const state: Callouts = { was: c, last, pending, freeAt, saying: s.saying, wasDown: i.down || (s.wasDown && !i.flying) }
 
   // on the deck or watching: nothing's said, and nothing waits to be
   if (!i.flying && !i.down) return { state: { ...state, pending: {} } }
 
   // drop what's no longer true (conditions) or too old (events)
   for (const k of Object.keys(pending) as Callout[]) {
-    const stale = EVENTS.includes(k) ? now - pending[k]! > EVENT_TTL : !c[k]
+    const stale = EVENTS.includes(k) ? now - pending[k]! > EVENT_TTL : !c[k] || (URGENT.includes(k) && now - pending[k]! > FRESH_S)
     if (stale) delete pending[k]
   }
+  // an urgent line cuts in over anything but KEEP (the client plays each line over the last on one channel)
+  const urgent = URGENT.find((k) => pending[k] !== undefined)
+  if (urgent && now < state.freeAt && state.saying && !KEEP.includes(state.saying) && state.saying !== urgent) state.freeAt = now
   if (now < state.freeAt) return { state }
   const next = CALLOUTS.find((k) => pending[k] !== undefined)
   if (!next) return { state }
   delete pending[next]
   last[next] = now
-  return { state: { ...state, freeAt: now + (CALLOUT_LENGTHS[next] ?? 2) + GAP }, say: next }
+  return { state: { ...state, freeAt: now + (CALLOUT_LENGTHS[next] ?? 2) + GAP, saying: next }, say: next }
 }
