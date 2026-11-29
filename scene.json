@@ -4139,7 +4139,7 @@
   "worldConfiguration": {
     "name": "heliovora.dcl.eth",
     "skyboxConfig": {
-      "fixedTime": 0
+      "fixedTime": 1
     },
     "miniMapConfig": {
       "visible": false
