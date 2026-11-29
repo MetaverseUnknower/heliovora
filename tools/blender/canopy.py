@@ -26,7 +26,7 @@ R_PLATE, THICK, R_FROND, R_TRUNK = 0.97, 0.03, 1.0, 1.03
 
 
 # ---- textures
-def plate_tex(S=512):
+def plate_tex(S=1024):  # was 512 (playtest: "some textures are a lil low res looking")
     """Armour: rows of overlapping scales, dark plum-black, pale violet rims, a faint vein network."""
     y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S
     k = 9
@@ -46,7 +46,7 @@ def plate_tex(S=512):
     return np.clip(rgb, 0, 1)
 
 
-def frond_tex(S=512):
+def frond_tex(S=1024):
     """A frond: dark green-violet, a pale midrib down the middle (v), side veins angling out to its edges."""
     y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S  # x across (0..1), y along
     mid = np.exp(-((x - 0.5) / 0.018) ** 2)

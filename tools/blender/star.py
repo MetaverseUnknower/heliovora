@@ -43,8 +43,8 @@ def ridged(n):
     return 1 - np.abs(2 * n - 1)
 
 
-# ---- textures: equirect 1024×512
-H, W = 512, 1024
+# ---- textures: equirect 2048×1024 (playtest: "some textures are a lil low res looking": was 1024×512 round an ~80 m star)
+H, W = 1024, 2048
 n1 = fbm(H, W, 6, 5, 11, aspect=2)
 n2 = fbm(H, W, 4, 4, 23, aspect=2)
 gold = np.stack([0 * n1 + 1.0, 0.62 + 0.25 * n1, 0.18 + 0.2 * n2], 2)
