@@ -143,7 +143,9 @@ def caption(img, lang, text):
     """A sentence along the bottom, wrapped, on a soft dark band."""
     d = ImageDraw.Draw(img)
     f = font(lang, 34)
-    cjk = any(ord(c) > 0x2e80 for c in text)
+    # Chinese and Japanese wrap anywhere, with no spaces; Korean writes spaces between words, so it wraps by words (it
+    # was wrapped like Chinese, and the join's strip ate every space: '헬리오보라가이항성계의별을...')
+    cjk = lang in ('zh', 'ja')
     words = list(text) if cjk else text.split()
     lines, cur = [], ''
     for w in words:
