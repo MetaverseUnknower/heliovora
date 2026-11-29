@@ -7,6 +7,7 @@ import { hudState as h } from './hudState'
 import { t } from './lang'
 import { LANGS } from '../shared/i18n'
 import { leaveFighter } from './launch'
+import { settingsChanged } from './settings'
 import { briefingFromDeck, deckBriefing, hasBriefing, splash, splashBack, splashBriefing, splashContinue, splashLang, splashPick, splashReplay } from './splash'
 import { practice } from './practice'
 import { keyboardFor } from '../shared/keyboard'
@@ -182,6 +183,32 @@ function Splash() {
   )
 }
 
+/** The deck's SETTINGS panel (playtest: "persistent settings for this and the language that people can set on the
+ *  carrier"): music and callout volume, 0..10; the language is the bar's buttons. Saved for you (client/settings.ts). */
+function SettingsPanel() {
+  const row = (label: string, level: number, set: (n: number) => void) => (
+    <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', margin: { bottom: 8 } }}>
+      <Label value={label} fontSize={15} color={Color4.create(0.85, 0.95, 1, 1)} textAlign="middle-left" uiTransform={{ width: 150 }} />
+      <Button text="−" width={44} size={16} onClick={() => set(Math.max(0, level - 1))} />
+      <UiEntity uiTransform={{ flexDirection: 'row', margin: { left: 6, right: 6 } }}>
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => (
+          <UiEntity key={k} uiTransform={{ width: 14, height: 22, margin: 2 }} uiBackground={{ color: k <= level ? Color4.create(0.3, 1, 0.9, 0.95) : Color4.create(0.1, 0.16, 0.2, 0.9) }} />
+        ))}
+      </UiEntity>
+      <Button text="+" width={44} size={16} onClick={() => set(Math.min(10, level + 1))} />
+    </UiEntity>
+  )
+  return (
+    <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 160 : 70 }, width: '100%', justifyContent: 'center' }}>
+      <UiEntity uiTransform={{ flexDirection: 'column', alignItems: 'center', padding: 16 }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.92) }}>
+        {row(t('music'), h.musicLevel, (n) => { h.musicLevel = n; settingsChanged() })}
+        {row(t('callouts'), h.voiceLevel, (n) => { h.voiceLevel = n; settingsChanged() })}
+        <Button text={t('done')} width={160} size={14} on onClick={() => { h.settingsOpen = false }} />
+      </UiEntity>
+    </UiEntity>
+  )
+}
+
 function LanguagePicker() {
   return (
     <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 110 : 24 }, width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
@@ -192,6 +219,13 @@ function LanguagePicker() {
         onMouseDown={splashReplay}
       >
         <Label value={t('practice')} fontSize={13} color={GOLD_HI} />
+      </UiEntity>
+      <UiEntity
+        uiTransform={{ height: 28, width: 120, margin: { left: 3, right: 3 }, justifyContent: 'center', alignItems: 'center' }}
+        uiBackground={{ color: h.settingsOpen ? Color4.create(0.2, 0.9, 0.85, 0.9) : Color4.create(0.05, 0.1, 0.14, 0.8) }}
+        onMouseDown={() => { h.settingsOpen = !h.settingsOpen }}
+      >
+        <Label value={t('settings')} fontSize={13} color={h.settingsOpen ? Color4.create(0.02, 0.05, 0.08, 1) : Color4.create(0.85, 0.95, 1, 1)} />
       </UiEntity>
       {hasBriefing(h.lang) ? (
         <UiEntity
@@ -207,7 +241,10 @@ function LanguagePicker() {
           key={l.code}
           uiTransform={{ height: 28, width: l.label.length > 2 ? 64 : 40, margin: { left: 3, right: 3 }, justifyContent: 'center', alignItems: 'center' }}
           uiBackground={{ color: h.lang === l.code ? Color4.create(0.2, 0.9, 0.85, 0.9) : Color4.create(0.05, 0.1, 0.14, 0.8) }}
-          onMouseDown={() => { h.lang = l.code }}
+          onMouseDown={() => {
+            h.lang = l.code
+            settingsChanged()
+          }}
         >
           <Label value={l.label} fontSize={13} color={h.lang === l.code ? Color4.create(0.02, 0.05, 0.08, 1) : Color4.create(0.85, 0.95, 1, 1)} />
         </UiEntity>
@@ -322,6 +359,7 @@ function Hud() {
         <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }} uiBackground={{ color: Color4.create(1, 0.97, 0.88, white) }} />
       ) : null}
       {h.mode === 'hangar' && !h.seated ? <LanguagePicker /> : null}
+      {h.mode === 'hangar' && !h.seated && h.settingsOpen ? <SettingsPanel /> : null}
       {h.mode === 'splash' ? <Splash /> : null}
       {(h.card || h.cardKey) && now < h.cardUntil ? (
         <UiEntity

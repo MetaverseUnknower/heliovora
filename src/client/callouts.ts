@@ -1,3 +1,4 @@
+import { voiceVolume } from '../shared/settings'
 // The cockpit voice (shared/callouts.ts decides what to say; assets/sounds/vo/<lang>/<key>.mp3 says it, in your
 // language). Heard by whoever's flying: the pilot gets every call, the copilot those about the fighter and the fight.
 import { engine } from '@dcl/sdk/ecs'
@@ -44,7 +45,7 @@ export function setupCallouts() {
     s = r.state
     v.firedOutOfRange = false
     if (r.say) {
-      play('voice', `assets/sounds/vo/${hudState.lang}/${r.say}.mp3`, 1)
+      play('voice', `assets/sounds/vo/${hudState.lang}/${r.say}.mp3`, voiceVolume(hudState.voiceLevel)) // the player's setting (0.75 by default: was 1)
       hudState.voiceUntil = Date.now() + (CALLOUT_LENGTHS[r.say] ?? 2) * 1000
     }
   })

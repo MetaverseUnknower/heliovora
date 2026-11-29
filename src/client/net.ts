@@ -1,3 +1,4 @@
+import { Settings } from '../shared/settings'
 // The client's only line to the fight: send intents, hear events. Normally both go through the server; with LOCAL_RUN
 // the run lives right here (single player) and the same calls reach it directly.
 import { engine } from '@dcl/sdk/ecs'
@@ -12,7 +13,8 @@ import { myAddress } from './me'
 
 export type Intent =
   | { kind: 'board'; fighter: number; seat: Seat }
-  | { kind: 'leave'; why: 1 | 2 | 3 } // 1 stepped off your pad, 2 held Ctrl, 3 the RETURN button (logged by the server)
+  | { kind: 'leave'; why: 1 | 2 | 3 }
+  | { kind: 'settings'; settings: Settings } // 1 stepped off your pad, 2 held Ctrl, 3 the RETURN button (logged by the server)
   | { kind: 'pose'; pose: Pose }
   | { kind: 'rolled' }
   | { kind: 'hit'; target: HitTarget; from: Vec3 }
@@ -35,6 +37,7 @@ export function setupNet() {
     sendIntent = (i) => {
       if (i.kind === 'board') void room.send('board', { fighter: i.fighter, seat: i.seat })
       else if (i.kind === 'leave') void room.send('leave', { v: i.why })
+      else if (i.kind === 'settings') void room.send('settings', i.settings)
       else if (i.kind === 'pose') void room.send('pose', { ...i.pose, jets: i.pose.jets ?? 0 })
       else if (i.kind === 'rolled') void room.send('rolled', { v: 1 })
       else if (i.kind === 'hit') {
@@ -57,7 +60,7 @@ export function setupNet() {
     else if (i.kind === 'pose') run.pose(a, i.pose)
     else if (i.kind === 'rolled') run.rolled(a)
     else if (i.kind === 'hit') run.hit(a, i.target, i.from)
-    else run.hurt(a, i.amount, i.cause)
+    else if (i.kind === 'hurt') run.hurt(a, i.amount, i.cause) // (settings: nothing to keep them in, offline)
   }
   let acc = 0
   engine.addSystem((dt) => {

@@ -28,7 +28,8 @@ describe('musicFor (which track, when)', () => {
 
 describe('ducking under the cockpit voice', () => {
   it('drops the music while a callout is speaking, so the warning is heard over the battle', () => {
-    expect(duck(0.6, true)).toBeCloseTo(0.27)
+    expect(duck(0.6, true)).toBeCloseTo(0.36) // to 60% (DUCK: the voice is quieter now, so the music needn't dip so far)
+    expect(duck(0.6, true)).toBeLessThan(0.6 * 0.75)
     expect(duck(0.6, false)).toBe(0.6)
   })
 })

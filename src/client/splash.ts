@@ -8,6 +8,7 @@ import { Lang } from '../shared/i18n'
 import { splashOrbit, splashStep, SplashEvent, SplashState } from '../shared/splash'
 import { hudState } from './hudState'
 import { onEvent } from './net'
+import { applySettings, settingsChanged } from './settings'
 import { startPractice, stopPractice, whenCrashed, whenReady } from './practice'
 import { t } from './lang'
 import { placeCamera, useCamera } from './rig'
@@ -58,6 +59,7 @@ function go(e: SplashEvent) {
 export function splashPick(lang: Lang) {
   splash.state = { ...splash.state, lang }
   hudState.lang = lang
+  settingsChanged()
   fromDeck = true
   go(hasBriefing(lang) ? { kind: 'briefing' } : { kind: 'continue' })
 }
@@ -100,7 +102,14 @@ function begin() {
 
 export function setupSplash() {
   onEvent((e) => {
-    if (e.kind === 'welcome') onWelcome(e.first)
+    if (e.kind === 'welcome') {
+      // your saved settings first (the language too), then a first visit's language screen
+      if (e.settings) {
+        applySettings(e.settings)
+        splash.state = { ...splash.state, lang: hudState.lang }
+      }
+      onWelcome(e.first)
+    }
   })
   splash.video = engine.addEntity()
   Transform.create(splash.video, { scale: Vector3.Zero() })

@@ -7,6 +7,9 @@ export const hudState = {
   video: false, // a briefing video is playing (the music steps aside)
   hull: 100,
   burn: 0,
+  musicLevel: 6, // the player's settings (shared/settings.ts), 0..10
+  voiceLevel: 6,
+  settingsOpen: false,
   leaveHold: 0, // 0..1 through the hold-Ctrl-to-leave (the countdown banner)
   videoState: -1, // the briefing video's state as the explorer reports it (VideoState; -1 none yet)
   inArc: false, // my fighter is inside a plasma arc (pilot or copilot): the cockpit calls it

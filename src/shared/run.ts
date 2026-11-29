@@ -6,6 +6,7 @@ import { ARENA } from './arena'
 import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, ramDamage, stepBoss, Target } from './boss'
 import { fighterTraits } from './fighterTraits'
 import { brokenOf, heatDps } from './heat'
+import { Settings } from './settings'
 import { Pose } from './smooth'
 import {
   ARC_DPS, CORONA_DPS, COUNTDOWN_S, QUIET_MS, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
@@ -46,7 +47,7 @@ export type RunEvent =
   | { kind: 'down'; fighterId: number; star?: boolean; at?: Vec3 } // at: where it was (it breaks apart there); star: it flew into the star (the big explosion)
   | { kind: 'relaunch'; fighterId: number }
   | { kind: 'won' }
-  | { kind: 'welcome'; first: boolean } // to one player as they arrive: is this their first visit (server Storage)
+  | { kind: 'welcome'; first: boolean; settings?: Settings } // to one player as they arrive: first visit or not, and their saved settings (server Storage)
   | { kind: 'lost' }
   | { kind: 'reset' }
 export type HitTarget = 'core' | 'star' | { tendril: number }

@@ -2,6 +2,7 @@
 import { engine } from '@dcl/sdk/ecs'
 import { onEnterScene, onLeaveScene } from '@dcl/sdk/players'
 import { Storage } from '@dcl/sdk/server'
+import { sanitizeSettings, Settings } from '../shared/settings'
 import { LEAVE_GRACE_S, newGrace, noteEntered, noteLeft, takeDue } from '../shared/leaveGrace'
 import { room } from '../messages'
 import { DEBUG, DEBUG_BOSS_HP, DEBUG_FAKE_PILOT } from '../config'
@@ -70,16 +71,25 @@ export function startServer() {
     if (welcomed.has(a)) return
     welcomed.add(a)
     let first = false
+    let settings: Settings | undefined
     try {
       first = !(await Storage.player.get<boolean>(a, 'visited.v1'))
       if (first) await Storage.player.set(a, 'visited.v1', true)
+      const saved = await Storage.player.get(a, 'settings.v1')
+      if (saved) settings = sanitizeSettings(saved)
     } catch (e) {
       log(`storage unavailable for ${a}: ${String(e)}`)
       first = false
     }
-    log(`welcome ${a}: ${first ? 'first visit' : 'returning'}`)
-    room.send('ev', { json: encodeEvent({ kind: 'welcome', first }) }, { to: [a] })
+    log(`welcome ${a}: ${first ? 'first visit' : 'returning'}${settings ? ` ${JSON.stringify(settings)}` : ''}`)
+    room.send('ev', { json: encodeEvent({ kind: 'welcome', first, settings }) }, { to: [a] })
   }
+  // their settings, as they change them on the deck (sanitized; kept per wallet)
+  room.onMessage('settings', (d, ctx) => {
+    if (!ctx) return
+    const s = sanitizeSettings(d)
+    void Storage.player.set(who(ctx.from), 'settings.v1', s).catch((e) => log(`settings not saved: ${String(e)}`))
+  })
   onEnterScene((p) => {
     const a = normalizeAddress(p.userId)
     if (grace[a] !== undefined) log(`back in the scene ${a}`)

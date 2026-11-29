@@ -1,3 +1,4 @@
+import { musicVolume } from '../shared/settings'
 // Sound. Beds are global sources (non-global ones fall off from 1 m in the explorer): a cold wind in the dark while
 // the star sleeps, its violet drone once awake, and your engine while you fly; and the music (shared/music.ts).
 // Every attack, hit and warning has a sound; the ones aimed at you are louder.
@@ -150,10 +151,11 @@ export function setupAudio() {
     }
     for (const t of Object.keys(MUSIC) as Track[]) {
       const a = AudioSource.getMutable(music[t])
-      const want = t === playing && !hudState.video ? duck(MUSIC[t].volume, Date.now() < hudState.voiceUntil) : 0
+      const top = musicVolume(MUSIC[t].volume, hudState.musicLevel) // the player's music setting
+      const want = t === playing && !hudState.video ? duck(top, Date.now() < hudState.voiceUntil) : 0
       // in over ~1.5 s (the carrier music back in more gently after a defeat or a win), out over ~1.5 s
       const rate = want > (a.volume ?? 0) ? (t === 'deck' ? 0.35 : 0.7) : 0.7
-      a.volume = Math.max(0, Math.min(MUSIC[t].volume, (a.volume ?? 0) + Math.sign(want - (a.volume ?? 0)) * Math.min(Math.abs(want - (a.volume ?? 0)), dt * rate)))
+      a.volume = Math.max(0, Math.min(top, (a.volume ?? 0) + Math.sign(want - (a.volume ?? 0)) * Math.min(Math.abs(want - (a.volume ?? 0)), dt * rate)))
       if (t !== playing && a.playing && (a.volume ?? 0) <= 0.001) a.playing = false
     }
     const j = hudState.jets
