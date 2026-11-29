@@ -84,7 +84,7 @@ export function createRun(deps: RunDeps) {
   let dodges = 0
   // what happened this run, logged as one line when it ends: the numbers playtest tuning works from
   const newStats = () => ({
-    shots: {} as Record<string, number>, openShots: {} as Record<string, number>, grabs: 0, struggles: 0, freed: { struggled: 0, shot: 0, timeout: 0, gone: 0, reeled: 0 },
+    shots: {} as Record<string, number>, grabs: 0, struggles: 0, freed: { struggled: 0, shot: 0, timeout: 0, gone: 0, reeled: 0 },
     downs: 0, hurt: { flare: 0, corona: 0, held: 0, star: 0, heat: 0, arc: 0 }, dodges: 0, rammed: 0
   })
   let stats = newStats()
@@ -299,14 +299,10 @@ export function createRun(deps: RunDeps) {
       mine.push(now)
       hits.set(a, mine)
       stats.shots[a] = (stats.shots[a] ?? 0) + 1
-      const openBefore = boss.open
       const r = typeof target === 'string' ? hitBoss(boss, target, now) : hitTendril(boss, target.tendril, 'gun')
-      // the first shot you land while the rift is open goes into it (it was your first shot of the run, which can't
-      // be since the star takes three shots to wake); or a wingmate shot free of a tendril
-      if (typeof target === 'string' && openBefore) {
-        stats.openShots[a] = (stats.openShots[a] ?? 0) + 1
-        if (stats.openShots[a] === 1 && r.events.some((e) => e.kind === 'hurt' && e.core)) award(a, 'bullseye')
-      }
+      // your first shot of the run, into the open rift (the user's rule: with the star needing three shots to wake,
+      // a wingmate wakes it and your first shot goes in); or a wingmate shot free of a tendril
+      if (target === 'core' && stats.shots[a] === 1 && r.events.some((e) => e.kind === 'hurt' && e.core)) award(a, 'bullseye')
       if (typeof target !== 'string' && target.tendril !== f.id && r.events.some((e) => e.kind === 'release')) award(a, 'wingmate')
       // the damage it does: its threat, which the star's aggro follows (boss.ts pickTargets, openCore)
       for (const e of r.events) if (e.kind === 'hurt') f.dealt += e.amount

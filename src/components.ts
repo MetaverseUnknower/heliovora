@@ -1,17 +1,18 @@
 // The synced state the server publishes. Clients read it (src/client/me.ts) and never write it.
 import { engine, Schemas } from '@dcl/sdk/ecs'
+import { TIME } from './schemas'
 import { AUTH_SERVER_PEER_ID } from '@dcl/sdk/network/message-bus-sync'
 
 /** The run: shape RunView, plus `clock` (the server's Date.now() when published) so clients can line up timers. */
 export const RunState = engine.defineComponent('hollowstar::RunState', {
   phase: Schemas.String,
-  phaseAt: Schemas.Number,
-  countdownEnds: Schemas.Number,
+  phaseAt: TIME, // times: 64-bit (schemas.ts)
+  countdownEnds: TIME,
   reserve: Schemas.Number,
-  startedAt: Schemas.Number,
-  endedAt: Schemas.Number,
+  startedAt: TIME,
+  endedAt: TIME,
   crewCount: Schemas.Number,
-  clock: Schemas.Number
+  clock: TIME
 })
 
 /** One per fighter (id 0–3): shape FighterView, with the pose flattened. */
@@ -21,8 +22,8 @@ export const FighterState = engine.defineComponent('hollowstar::FighterState', {
   copilot: Schemas.String,
   hull: Schemas.Number,
   state: Schemas.String,
-  downAt: Schemas.Number,
-  launchAt: Schemas.Number,
+  downAt: TIME,
+  launchAt: TIME,
   held: Schemas.Boolean,
   hasPose: Schemas.Boolean,
   x: Schemas.Number,
@@ -32,7 +33,7 @@ export const FighterState = engine.defineComponent('hollowstar::FighterState', {
   pitch: Schemas.Number,
   bank: Schemas.Number,
   seq: Schemas.Number,
-  t: Schemas.Number,
+  t: TIME,
   jets: Schemas.Number // which thrusters are firing (jets.ts)
 })
 
@@ -49,11 +50,11 @@ export const BossState = engine.defineComponent('hollowstar::BossState', {
   riftZ: Schemas.Number,
   inhale: Schemas.Boolean,
   windups: Schemas.Array(
-    Schemas.Map({ attack: Schemas.String, targetId: Schemas.Number, ax: Schemas.Number, ay: Schemas.Number, az: Schemas.Number, ms: Schemas.Number, at: Schemas.Number })
+    Schemas.Map({ attack: Schemas.String, targetId: Schemas.Number, ax: Schemas.Number, ay: Schemas.Number, az: Schemas.Number, ms: Schemas.Number, at: TIME })
   ),
   grabs: Schemas.Array(Schemas.Number),
   dormant: Schemas.Boolean,
-  shafts: Schemas.Array(Schemas.Map({ yaw0: Schemas.Number, pitch: Schemas.Number, rate: Schemas.Number, t0: Schemas.Number }))
+  shafts: Schemas.Array(Schemas.Map({ yaw0: Schemas.Number, pitch: Schemas.Number, rate: Schemas.Number, t0: TIME }))
 })
 
 RunState.validateBeforeChange((v) => v.senderAddress === AUTH_SERVER_PEER_ID)
