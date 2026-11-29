@@ -7,6 +7,7 @@ export const hudState = {
   video: false, // a briefing video is playing (the music steps aside)
   hull: 100,
   burn: 0,
+  videoState: -1, // the briefing video's state as the explorer reports it (VideoState; -1 none yet)
   inArc: false, // my fighter is inside a plasma arc (pilot or copilot): the cockpit calls it
   turning: 0, // 0..1: how hard the ship is being turned (yaw / pitch): the attitude jets' sound
   jets: null as JetLevels | null, // the thrusters firing on my ship (their sounds); null when not flying // 0..1: how deep in the corona's glow you are (the burn sound)

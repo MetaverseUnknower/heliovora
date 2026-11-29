@@ -1,7 +1,7 @@
 // The splash (shared/splash.ts): on arrival the camera circles out in space while you pick a language; then you fly
 // a practice ship (client/practice.ts), with the briefing video one button away; then you're on the carrier's deck.
 // The deck's Practice button brings you back.
-import { engine, Entity, InputModifier, Transform, VideoPlayer } from '@dcl/sdk/ecs'
+import { engine, Entity, InputModifier, Transform, VideoPlayer, videoEventsSystem } from '@dcl/sdk/ecs'
 import { BRIEFING_VIDEOS } from '../shared/briefings'
 import { Lang } from '../shared/i18n'
 import { splashOrbit, splashStep, SplashEvent, SplashState } from '../shared/splash'
@@ -25,6 +25,7 @@ function go(e: SplashEvent) {
   // the briefing video, when there is one for this language
   const url = BRIEFING_VIDEOS[splash.state.lang]
   const watching = now === 'briefing' && !!url
+  hudState.videoState = -1
   if (watching) VideoPlayer.createOrReplace(splash.video, { src: url!, playing: true, loop: false, volume: 1 })
   else if (VideoPlayer.has(splash.video)) VideoPlayer.deleteFrom(splash.video)
   hudState.video = watching
@@ -76,6 +77,12 @@ function begin() {
 export function setupSplash() {
   splash.video = engine.addEntity()
   Transform.create(splash.video, {})
+  // what the explorer says the briefing video is doing (playtest: the briefing screen showed no video at all): shown
+  // under it while it isn't playing, and logged
+  videoEventsSystem.registerVideoEventsEntity(splash.video, (e) => {
+    hudState.videoState = e.state
+    console.log('[hollow star] briefing video', e.state, VideoPlayer.getOrNull(splash.video)?.src)
+  })
   t0 = Date.now()
   hudState.mode = 'hangar'
   // through the ring at the carrier's bay: ready
