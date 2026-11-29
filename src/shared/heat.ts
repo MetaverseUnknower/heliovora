@@ -28,3 +28,10 @@ export function tooCloseToStar(d: number, closing: number, broken: number): bool
 /** How broken open the canopy is (0..1) from the star's health left (0..1): sealed until it has lost 15% (a scratch lets
  *  no heat out), then opening as it falls. */
 export const brokenOf = (hpFrac: number) => Math.max(0, Math.min(1, (1 - hpFrac - 0.15) / 0.85))
+
+/** How hard the cockpit shows and sounds the burn, 0..1 (the heat haze, the crackle): with the heat itself, or from the
+ *  edge of the corona's glow (1.4 of its radius) to the corona. The same for pilot and copilot. */
+export function burnLevel(d: number, broken: number): number {
+  const corona = Math.max(0, Math.min(1, (ARENA.coronaR * 1.4 - d) / (ARENA.coronaR * 0.4)))
+  return Math.max(Math.min(1, heatDps(d, broken) / 8), corona)
+}

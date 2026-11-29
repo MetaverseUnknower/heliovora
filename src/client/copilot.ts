@@ -1,5 +1,7 @@
 // The copilot: rides a wingmate's fighter (the pilot's pose, smoothed), sits at the turret behind the canopy, aims it
 // anywhere across the upper half of the sky with the mouse, and fires. The turret never fires by itself.
+import { brokenOf, burnLevel } from '../shared/heat'
+import { inAnArc } from './plasmaArcs'
 import { engine } from '@dcl/sdk/ecs'
 import { Color3, Quaternion } from '@dcl/sdk/math'
 import { newFire, stepFire, FireState } from '../shared/fire'
@@ -32,6 +34,7 @@ export function startCopilot(id: number) {
 export function stopCopilot() {
   c = null
   hudState.warn = ''
+  hudState.burn = 0
   view.at = view.cam = view.look = null
 }
 
@@ -72,6 +75,11 @@ export function setupCopilot() {
     c.fire = shot.state
     if (shot.shoot) fire(add(turret, scale(aim, 1.6)), cam, look, p, Color3.create(1, 0.8, 0.3))
 
+    // the hull you share burns: the haze and the crackle for the gunner too (shared/heat.ts burnLevel), full inside an arc
+    const b = bossView()
+    const awake = !!b && !b.dormant
+    const dStar = Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z)
+    hudState.burn = awake && b!.phase >= 2 && inAnArc(p) ? 1 : burnLevel(dStar, awake ? brokenOf(b!.hp / b!.maxHp) : 0)
     const held = !!bossView()?.grabs.includes(c.id)
     hudState.held = false
     hudState.warn = held ? say('pilotCaught') : bossView()?.open ? say('riftFire') : ''

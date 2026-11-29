@@ -5,7 +5,7 @@ import { ARENA } from '../shared/arena'
 import { chaseCam, Cam } from '../shared/camera'
 import { newTaps, onTaps, Taps } from '../shared/doubleTap'
 import { newFire, stepFire, FireState } from '../shared/fire'
-import { brokenOf, heatDps, tooCloseToStar } from '../shared/heat'
+import { brokenOf, burnLevel, tooCloseToStar } from '../shared/heat'
 import { inAnArc } from './plasmaArcs'
 import { boundary, Flight, newFlight, rolling, stepFlight, touchesStar } from '../shared/flight'
 import { DEBUG_BOT } from '../config'
@@ -181,7 +181,7 @@ export function setupPilot() {
     const broken = b && !b.dormant ? brokenOf(b.hp / b.maxHp) : 0
     const closing = dot(f.vel, norm(sub(C, f.pos)))
     const near = tooCloseToStar(dC, closing, broken)
-    hudState.burn = Math.max(Math.min(1, heatDps(dC, broken) / 8), Math.max(0, Math.min(1, (ARENA.coronaR * 1.4 - dC) / (ARENA.coronaR * 0.4))))
+    hudState.burn = burnLevel(dC, broken)
 
     // draw it; let the star know where it is; the chase camera follows, shaken by the star's roar
     const spin = rolling(f) ? (1 - f.rollT / 0.6) * 360 * f.rollDir : 0
