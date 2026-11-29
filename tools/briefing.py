@@ -1,6 +1,6 @@
 """Cuts the briefing video together (playtest: "can we make the briefing video in english and when it's good we can
 translate it into other languages/keyboards?"). Per language: the narration (tools/briefing_vo.py), the shots
-(tools/blender/briefing.py, rendered into art-src/briefing/frames/<shot>), the keyboard guide for the controls line
+(tools/blender/briefing.py, rendered by tools/briefing_shots.sh outside the scene's folder), the keyboard guide for the controls line
 (assets/images/keyboard/<lang>.png, each key lighting as it's named), captions sentence by sentence as they're
 spoken (word timings from ElevenLabs' speech-to-text, cached), music under it all. Writes
 assets/videos/briefing_<lang>.mp4. Translating is a new <lang>.json (the same shots), its narration, and this.
@@ -12,6 +12,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 W, H, FPS = 1280, 720, 24
+# the rendered shots live outside the scene's folder: writing ~1,700 frames inside it reloaded the preview over and over
+FRAMES = os.environ.get('HELIOVORA_RENDER', os.path.expanduser('~/-Decentraland/.heliovora-render')) + '/briefing/frames'
 PAD_IN = 0.4  # each line starts this long into its shot, and its shot runs this long past its end
 FONTS = {'ja': '/System/Library/Fonts/ヒラギノ丸ゴ ProN W4.ttc', 'ko': '/System/Library/Fonts/AppleSDGothicNeo.ttc',
          'zh': '/Library/Fonts/Arial Unicode.ttf'}
@@ -105,7 +107,7 @@ def main(lang):
     spec = json.load(open(os.path.join(ROOT, 'art-src', 'briefing', f'{lang}.json')))
     vo = os.path.join(ROOT, 'art-src', 'briefing', lang)
     lengths = json.load(open(os.path.join(vo, 'lengths.json')))
-    frames_dir = os.path.join(ROOT, 'art-src', 'briefing', 'frames')
+    frames_dir = FRAMES
     sky = Image.open(os.path.join(ROOT, 'assets', 'images', 'space-sky.jpg')).convert('RGBA')
     sky = sky.crop((0, 0, sky.width, sky.width * H // W)).resize((W, H)).point(lambda v: int(v * 0.55))
     tmp = tempfile.mkdtemp()
