@@ -30,7 +30,12 @@ BENCH = mat('MuseumBench', srgb('#3a3226'), rough=.6, metal=.1)
 parts, colliders = [], []
 
 
+MIRROR = [False]  # building the Species Showcase: every x mirrored about the hangar's middle (x = 512)
+
+
 def box(name, x0, x1, z0, z1, y0, y1, m, collide=False):
+    if MIRROR[0]:
+        x0, x1 = 1024 - x1, 1024 - x0
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1)
     for v in bm.verts:
@@ -52,6 +57,8 @@ def box(name, x0, x1, z0, z1, y0, y1, m, collide=False):
 
 
 def cyl(name, x, z, r, y0, y1, m, collide=False, seg=32):
+    if MIRROR[0]:
+        x = 1024 - x
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=y1 - y0)
     for v in bm.verts:
@@ -72,39 +79,42 @@ def cyl(name, x, z, r, y0, y1, m, collide=False, seg=32):
     return o
 
 
-# the hall (its west wall is the hangar's hull; the floor runs on under the passage)
-box('floor', X0, X1, Z0, Z1, -0.6, 0, FLOOR, True)
-box('ceiling', X0, X1, Z0, Z1, TOP, TOP + 0.6, CEIL)
-box('south', X0, X1, Z0 - 0.6, Z0, 0, TOP, WALL, True)
-box('north', X0, X1, Z1, Z1 + 0.6, 0, TOP, WALL, True)
-box('east', X1, X1 + 0.6, Z0 - 0.6, Z1 + 0.6, 0, TOP, WALL, True)
-# cyan light along the foot and the head of every wall
-for z, d in ((Z0, 1), (Z1, -1)):
-    box('trimFoot', X0, X1, z + d * 0.02 - 0.03, z + d * 0.02 + 0.03, 0.08, 0.14, TRIM)
-    box('trimHead', X0, X1, z + d * 0.02 - 0.03, z + d * 0.02 + 0.03, TOP - 0.3, TOP - 0.24, TRIM)
-box('trimFoot', X1 - 0.05, X1 - 0.01, Z0, Z1, 0.08, 0.14, TRIM)
-box('trimHead', X1 - 0.05, X1 - 0.01, Z0, Z1, TOP - 0.3, TOP - 0.24, TRIM)
-# the exhibit walls down the middle, cyan-capped
-for z in PART:
-    box('exhibitWall', PX0, PX1, z - 0.2, z + 0.2, 0, PTOP, WALL, True)
-    box('exhibitCap', PX0, PX1, z - 0.22, z + 0.22, PTOP, PTOP + 0.08, TRIM)
-# ceiling lamps over the walkways
-for z in (12.5, 26, 39.5):
-    for x in range(557, 594, 8):  # (to 598 ran a lamp 2 m through the east wall)
-        box('lamp', x, x + 4, z - 1, z + 1, TOP - 0.05, TOP, LAMP)
-# benches facing the documentary screen (west wall, z 28-42)
-for i, x in enumerate((556.5, 559.5)):
-    box('bench', x - 0.35, x + 0.35, 29, 41, 0, 0.45, BENCH, True)
-# plinths: the canopy model before the map, the tendril tank by the door, cases at the exhibit walls' ends
-cyl('plinthCanopy', 590, 26, 1.6, 0, 0.9, PLINTH, True)
-cyl('plinthRing', 590, 26, 1.65, 0.86, 0.94, TRIM)
-box('plinthTank', 555, 559, 8, 11, 0, 0.8, PLINTH, True)
-for z in PART:
-    box('plinthCase', PX1 + 0.6, PX1 + 2.4, z - 0.9, z + 0.9, 0, 0.9, PLINTH, True)
+def build():
+    # the hall (its west wall is the hangar's hull; the floor runs on under the passage)
+    box('floor', X0, X1, Z0, Z1, -0.6, 0, FLOOR, True)
+    box('ceiling', X0, X1, Z0, Z1, TOP, TOP + 0.6, CEIL)
+    box('south', X0, X1, Z0 - 0.6, Z0, 0, TOP, WALL, True)
+    box('north', X0, X1, Z1, Z1 + 0.6, 0, TOP, WALL, True)
+    box('east', X1, X1 + 0.6, Z0 - 0.6, Z1 + 0.6, 0, TOP, WALL, True)
+    # cyan light along the foot and the head of every wall
+    for z, d in ((Z0, 1), (Z1, -1)):
+        box('trimFoot', X0, X1, z + d * 0.02 - 0.03, z + d * 0.02 + 0.03, 0.08, 0.14, TRIM)
+        box('trimHead', X0, X1, z + d * 0.02 - 0.03, z + d * 0.02 + 0.03, TOP - 0.3, TOP - 0.24, TRIM)
+    box('trimFoot', X1 - 0.05, X1 - 0.01, Z0, Z1, 0.08, 0.14, TRIM)
+    box('trimHead', X1 - 0.05, X1 - 0.01, Z0, Z1, TOP - 0.3, TOP - 0.24, TRIM)
+    # the exhibit walls down the middle, cyan-capped
+    for z in PART:
+        box('exhibitWall', PX0, PX1, z - 0.2, z + 0.2, 0, PTOP, WALL, True)
+        box('exhibitCap', PX0, PX1, z - 0.22, z + 0.22, PTOP, PTOP + 0.08, TRIM)
+    # ceiling lamps over the walkways
+    for z in (12.5, 26, 39.5):
+        for x in range(557, 594, 8):  # (to 598 ran a lamp 2 m through the east wall)
+            box('lamp', x, x + 4, z - 1, z + 1, TOP - 0.05, TOP, LAMP)
+    # benches facing the documentary screen (west wall, z 28-42)
+    for i, x in enumerate((556.5, 559.5)):
+        box('bench', x - 0.35, x + 0.35, 29, 41, 0, 0.45, BENCH, True)
+    # plinths: the canopy model before the map, the tendril tank by the door, cases at the exhibit walls' ends
+    cyl('plinthCanopy', 590, 26, 1.6, 0, 0.9, PLINTH, True)
+    cyl('plinthRing', 590, 26, 1.65, 0.86, 0.94, TRIM)
+    box('plinthTank', 555, 559, 8, 11, 0, 0.8, PLINTH, True)
+    for z in PART:
+        box('plinthCase', PX1 + 0.6, PX1 + 2.4, z - 0.9, z + 0.9, 0, 0.9, PLINTH, True)
 
+
+build()
 xs = [v.co.x for o in parts for v in o.data.vertices]
 print('CHECK museum x', round(min(xs)), round(max(xs)))
-assert min(xs) >= X0 - 0.01 and max(xs) <= X1 + 0.61
+assert min(xs) >= X0 - 0.01 and max(xs) <= X1 + 0.61, (min(xs), max(xs))
 
 if PREVIEW:
     try:
@@ -127,3 +137,13 @@ if PREVIEW:
     bpy.ops.render.render(write_still=True)
 
 export('museum.glb', parts + colliders)
+# the Species Showcase: the same hall, mirrored to the hangar's west side
+for o in parts + colliders:
+    o.select_set(False)
+first = len(parts)
+done_parts, done_cols = list(parts), list(colliders)
+parts.clear()
+colliders.clear()
+MIRROR[0] = True
+build()
+export('museum_west.glb', parts + colliders)

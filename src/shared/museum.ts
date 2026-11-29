@@ -6,6 +6,7 @@
 // (2-3), out along the second exhibit wall's south face (4), back along the first's north face (5), out along the north
 // wall (6-7), back along the second's north face (8) to the documentary screen. The outbreak map fills the east wall.
 import { MUSEUM_SLIDES } from './museumSlides'
+import { SHOWCASE_SPECIES } from './speciesShowcase'
 import { Vec3 } from './vec'
 
 /** The room (museum.py): x0 is the hangar's hull, the passage through it at z 14-20. */
@@ -38,4 +39,24 @@ export function slidePlaces(): Place[] {
   run(25, 10, 556, 4.15, MUSEUM.z1 - 0.06, 3.2, 3.8, 0) // north wall: 6-7
   run(35, 5, 580.9, -4.6, b + 0.22, 2.6, 3.8, 180) // second exhibit wall's north face: 8
   return out.filter((p) => p.slide < MUSEUM_SLIDES.length)
+}
+
+// ---- the Species Showcase: the same hall mirrored to the hangar's west (playtest: "another xenobotany archive at the
+// other end of the hangar ... a showcase of random discovered species in the Galaxy Gardeners game, with a link to that
+// game"): the species players discovered there (speciesShowcase.ts), on the same walls, the game's banner and link on
+// the far wall where the outbreak map is in the other
+const mirror = (x: number) => 1024 - x
+export const SHOWCASE = { x0: mirror(MUSEUM.x1), x1: mirror(MUSEUM.x0), z0: MUSEUM.z0, z1: MUSEUM.z1 }
+/** The far (west) wall's banner and link, and the intro by the doorway. */
+export const SHOWCASE_BANNER = { x: SHOWCASE.x0 + 0.06, y: 4.4, z: 26 }
+
+export function inShowcase(p: Vec3): boolean {
+  return inMuseum({ x: mirror(p.x), y: p.y, z: p.z })
+}
+
+/** Where each species hangs: the museum's slide places, mirrored, squared (the scans are square). */
+export function speciesPlaces(): Place[] {
+  return slidePlaces()
+    .filter((p) => p.slide < SHOWCASE_SPECIES.length)
+    .map((p) => ({ ...p, x: mirror(p.x), w: 2.7, h: 2.7, y: p.y + 0.2 }))
 }

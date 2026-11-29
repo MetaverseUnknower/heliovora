@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { onDeck } from '../src/shared/formation'
-import { MUSEUM, inMuseum, slidePlaces } from '../src/shared/museum'
+import { MUSEUM, SHOWCASE, inMuseum, slidePlaces, speciesPlaces } from '../src/shared/museum'
+import { SHOWCASE_SPECIES } from '../src/shared/speciesShowcase'
 import { MUSEUM_SLIDES } from '../src/shared/museumSlides'
 
 describe('the Xenobotany Archive (playtest: "a museum with a map of the Heliovora outbreak ... the documentary ... exhibits")', () => {
@@ -44,5 +45,21 @@ describe('the Xenobotany Archive (playtest: "a museum with a map of the Heliovor
     expect(onDeck({ x: 575, y: 0.1, z: 26 })).toBe(true)
     expect(onDeck({ x: 549, y: 0.1, z: 17 })).toBe(true) // in the passage
     expect(onDeck({ x: 575, y: 0.1, z: 80 })).toBe(false)
+  })
+})
+
+describe('the Species Showcase (playtest: "another xenobotany archive at the other end of the hangar ... a showcase of random discovered species in the Galaxy Gardeners game")', () => {
+  it('hangs every discovered species in the snapshot, inside the west room, none overlapping', () => {
+    const places = speciesPlaces()
+    expect(places.length).toBe(SHOWCASE_SPECIES.length)
+    for (const p of places) {
+      expect(p.x).toBeGreaterThan(SHOWCASE.x0 + 1)
+      expect(p.x).toBeLessThan(SHOWCASE.x1 - 1)
+    }
+    for (const a of places) for (const b of places) if (a !== b && Math.abs(a.z - b.z) < 0.1) expect(Math.abs(a.x - b.x)).toBeGreaterThanOrEqual(a.w + 0.3)
+  })
+  it('counts the showcase and its passage as aboard', () => {
+    expect(onDeck({ x: 449, y: 0.1, z: 26 })).toBe(true)
+    expect(onDeck({ x: 475, y: 0.1, z: 17 })).toBe(true)
   })
 })

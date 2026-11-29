@@ -1,0 +1,76 @@
+// The Species Showcase: a second Xenobotany Archive at the hangar's west end (playtest: "make that one a showcase of random
+// discovered species in the Galaxy Gardeners game, with a link to that game"). The species Galaxy Gardeners players have
+// discovered (tools/species_snapshot.py: their holographic scans, names, rarities, traits) hung on its walls, the rarest
+// turning as a hologram on the central plinth, and on the far wall the game's banner: click it to play.
+import {
+  Billboard, BillboardMode, engine, GltfContainer, InputAction, LightSource, Material, MeshCollider, MeshRenderer, pointerEventsSystem,
+  Transform
+} from '@dcl/sdk/ecs'
+import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
+import { openExternalUrl } from '~system/RestrictedActions'
+import { MUSEUM, SHOWCASE, SHOWCASE_BANNER, speciesPlaces } from '../shared/museum'
+import { SHOWCASE_SPECIES } from '../shared/speciesShowcase'
+import { carrierRoot } from './carrier'
+import { label, panel } from './museum'
+
+const GAME_URL = 'https://galaxygardeners.app'
+const RARITY: Record<string, Color4> = {
+  common: Color4.create(0.88, 0.92, 0.96, 1),
+  uncommon: Color4.create(0.45, 1, 0.55, 1),
+  rare: Color4.create(0.4, 0.75, 1, 1),
+  legendary: Color4.create(1, 0.8, 0.3, 1),
+  mythic: Color4.create(0.85, 0.5, 1, 1)
+}
+const ORDER = ['common', 'uncommon', 'rare', 'legendary', 'mythic']
+
+export function setupShowcase() {
+  const r = carrierRoot()
+  const room = engine.addEntity()
+  Transform.create(room, { parent: r, rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  GltfContainer.create(room, { src: 'assets/models/museum_west.glb' })
+
+  // the species, each with its name in its rarity's colour, its rarity and its world
+  for (const p of speciesPlaces()) {
+    const s = SHOWCASE_SPECIES[p.slide]
+    panel(r, p.x, p.y, p.z, p.w, p.h, p.yaw, `assets/images/species/${s.file}`, 0.9)
+    const below = p.y - p.h / 2 - 0.35
+    label(r, p.x, below, p.z + (p.yaw === 0 ? -0.05 : 0.05), p.yaw, s.name.toUpperCase(), 1.3, RARITY[s.rarity] ?? RARITY.common)
+    label(r, p.x, below - 0.42, p.z + (p.yaw === 0 ? -0.05 : 0.05), p.yaw, `${s.rarity.toUpperCase()}  ·  ${s.traits.slice(0, 3).join(', ')}`, 0.7, Color4.create(0.7, 0.8, 0.85, 1))
+  }
+
+  // the rarest find, a hologram turning on the central plinth
+  const best = [...SHOWCASE_SPECIES].sort((a, b) => ORDER.indexOf(b.rarity) - ORDER.indexOf(a.rarity))[0]
+  if (best) {
+    const holo = engine.addEntity()
+    Transform.create(holo, { parent: r, position: Vector3.create(1024 - 590, 3.2, 26), scale: Vector3.create(3, 3, 1) })
+    MeshRenderer.setPlane(holo)
+    const tex = Material.Texture.Common({ src: `assets/images/species/${best.file}` })
+    Material.setPbrMaterial(holo, { texture: tex, emissiveTexture: tex, emissiveColor: Color3.White(), emissiveIntensity: 1.1, castShadows: false })
+    Billboard.create(holo, { billboardMode: BillboardMode.BM_Y })
+    label(r, 1024 - 590 + 1.75, 1.35, 26, -90, `RAREST FIND: ${best.name.toUpperCase()}\n${best.rarity}`, 0.9, RARITY[best.rarity] ?? RARITY.common)
+  }
+
+  // the far wall: the game, and a way to it
+  const b = SHOWCASE_BANNER
+  label(r, b.x + 0.1, 8.1, b.z, -90, 'GALAXY GARDENERS', 4.5, Color4.create(1, 0.85, 0.45, 1))
+  label(r, b.x + 0.1, 7.0, b.z, -90, 'DISCOVERED SPECIES  ·  CATALOGUED BY ITS PLAYERS ACROSS THE COSMOS', 1.6)
+  const link = panel(r, b.x, 3.9, b.z, 8.4, 4.41, -90, 'assets/images/galaxy-gardeners.jpg', 0.9)
+  MeshCollider.setPlane(link)
+  pointerEventsSystem.onPointerDown({ entity: link, opts: { button: InputAction.IA_POINTER, hoverText: 'Play Galaxy Gardeners', maxDistance: 30 } }, () => {
+    openExternalUrl({ url: GAME_URL }).catch(() => {})
+  })
+  label(r, b.x + 0.1, 1.2, b.z, -90, 'CLICK TO PLAY  ·  galaxygardeners.app', 1.4, Color4.create(0.4, 1, 0.92, 1))
+
+  // by the doorway: what this is
+  label(r, SHOWCASE.x1 - 0.1, 5.5, 35, 90, 'SPECIES SHOWCASE', 3.2, Color4.create(0.4, 1, 0.92, 1))
+  label(r, SHOWCASE.x1 - 0.1, 4.2, 35, 90, 'Flora discovered by Galaxy Gardeners players.\nEach is the holographic scan from a real expedition.', 1.2, Color4.create(0.85, 0.95, 1, 1))
+  // the doorway's signs, both sides
+  const dz = (MUSEUM.door.z0 + MUSEUM.door.z1) / 2
+  label(r, 1024 - MUSEUM.door.x0 + 0.1, 5.8, dz, -90, 'SPECIES SHOWCASE', 2.6)
+  label(r, SHOWCASE.x1 - 0.15, 5.8, dz, 90, 'HANGAR DECK', 2)
+  for (const [x, z] of [[1024 - 566, 12.5], [1024 - 566, 39.5], [1024 - 586, 12.5], [1024 - 586, 39.5]]) {
+    const l = engine.addEntity()
+    Transform.create(l, { parent: r, position: Vector3.create(x, 7.5, z) })
+    LightSource.create(l, { type: LightSource.Type.Point({}), color: Color3.create(1, 0.95, 0.85), intensity: 60000, range: 26 })
+  }
+}

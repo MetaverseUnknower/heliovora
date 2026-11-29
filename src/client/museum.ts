@@ -13,7 +13,7 @@ import { carrierRoot } from './carrier'
 
 const IMG = 'assets/images/museum/'
 
-function panel(parent: Entity, x: number, y: number, z: number, w: number, h: number, yaw: number, src: string, glow = 0.85) {
+export function panel(parent: Entity, x: number, y: number, z: number, w: number, h: number, yaw: number, src: string, glow = 0.85) {
   // a dark frame, and the picture on it, lit from within so it reads in the dim hall
   const frame = engine.addEntity()
   Transform.create(frame, { parent, position: Vector3.create(x, y, z), rotation: Quaternion.fromEulerDegrees(0, yaw, 0), scale: Vector3.create(w + 0.24, h + 0.24, 0.06) })
@@ -28,7 +28,7 @@ function panel(parent: Entity, x: number, y: number, z: number, w: number, h: nu
   return pic
 }
 
-function label(parent: Entity, x: number, y: number, z: number, yaw: number, text: string, size: number, color = Color4.create(0.4, 1, 0.92, 1)) {
+export function label(parent: Entity, x: number, y: number, z: number, yaw: number, text: string, size: number, color = Color4.create(0.4, 1, 0.92, 1)) {
   const e = engine.addEntity()
   // turned the same way as the panel it labels (turned 180° more, as first built, it read mirrored: playtest frames)
   Transform.create(e, { parent, position: Vector3.create(x, y, z), rotation: Quaternion.fromEulerDegrees(0, yaw, 0) })
@@ -56,12 +56,11 @@ function model(parent: Entity, src: string, x: number, y: number, z: number, s: 
   return e
 }
 
-/** A specimen's label: it turns to whoever's reading (playtest: "some of the specimen labels are facing the wrong way"). */
-function tag(parent: Entity, x: number, y: number, z: number, text: string, size: number) {
-  const e = engine.addEntity()
-  Transform.create(e, { parent, position: Vector3.create(x, y, z) })
-  TextShape.create(e, { text, fontSize: size, textColor: Color4.create(0.85, 0.95, 1, 1), outlineWidth: 0.08, outlineColor: Color3.Black() })
-  Billboard.create(e, { billboardMode: BillboardMode.BM_Y })
+/** A specimen's label, fixed and facing the way you come at its specimen (`yaw` as a panel's: 0 faces -z); not a
+ *  billboard (playtest: "the specimen labels should not be billboards, they should just be legible from one angle
+ *  that makes sense"). */
+function tag(parent: Entity, x: number, y: number, z: number, yaw: number, text: string, size: number) {
+  label(parent, x, y, z, yaw, text, size, Color4.create(0.85, 0.95, 1, 1))
 }
 
 export function setupMuseum() {
@@ -101,10 +100,10 @@ export function setupMuseum() {
     { e: model(r, 'canopy_trunks', C.x, C.y, C.z, 1.15), tilt: Quaternion.fromEulerDegrees(31, 0, -21), rate: 19 }
   ]
   void sun
-  tag(r, C.x - 1.9, 1.35, C.z, 'MODEL: A MATURE ENCLOSURE\nplates, fronds and trunks round a living star', 0.9)
+  tag(r, C.x - 1.75, 1.35, C.z, 90, 'MODEL: A MATURE ENCLOSURE\nplates, fronds and trunks round a living star', 0.9)
   model(r, 'tendril', 557, 0.85, 9.5, 2.2, true)
   glass(r, 557, 2.4, 9.5, 3.8, 3.1, 2.8)
-  tag(r, 557, 1.15, 11.2, 'SPECIMEN: TENDRIL\na reflex that becomes a weapon', 0.8)
+  tag(r, 557, 1.15, 11.0, 180, 'SPECIMEN: TENDRIL\na reflex that becomes a weapon', 0.8)
   const cases: [string, number, number, string][] = [
     ['core_eye', 0.7, MUSEUM.walls[0], 'SPECIMEN: RIFT TISSUE\nvented when the canopy overheats'],
     ['flare', 0.5, MUSEUM.walls[1], 'SPECIMEN: A CAPTURED FLARE']
@@ -112,7 +111,7 @@ export function setupMuseum() {
   for (const [src, s, z, text] of cases) {
     model(r, src, MUSEUM.wx1 + 1.5, 1.6, z, s, true)
     glass(r, MUSEUM.wx1 + 1.5, 1.55, z, 1.7, 1.3, 1.7)
-    tag(r, MUSEUM.wx1 + 2.6, 1.15, z, text, 0.7)
+    tag(r, MUSEUM.wx1 + 2.45, 1.15, z, -90, text, 0.7)
   }
   // the sign over the doorway, both sides
   label(r, MUSEUM.door.x0 - 0.1, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, 90, 'XENOBOTANY ARCHIVE', 2.6)

@@ -55,7 +55,10 @@ def box(name, x0, x1, z0, z1, y0, y1, m, collide=False, keep=True):
 # the deck, walls and ceiling (inside faces matter; boxes are 0.6 m thick)
 box('deck', X0 - 6, X1 + 6, Z0 - 2, Z1 + 4, -0.6, 0, DECK, True)
 box('back', X0 - 6, X1 + 6, Z0 - 0.6, Z0, 0, TOP + 2, WALL, True)
-box('left', X0 - 0.6, X0, Z0, Z1, 0, TOP, WALL, True)
+# the west wall, with the doorway to the Species Showcase (museum.py's mirror image) at the same z as the east one's
+box('left', X0 - 0.6, X0, Z0, 14, 0, TOP, WALL, True)
+box('left', X0 - 0.6, X0, 20, Z1, 0, TOP, WALL, True)
+box('leftLintel', X0 - 0.6, X0, 14, 20, 5, TOP, WALL, True)
 # the east wall, with the doorway to the museum (museum.py: the Xenobotany Archive, through the hull's thickness)
 DZ0, DZ1, DTOP = 14, 20, 5
 box('right', X1, X1 + 0.6, Z0, DZ0, 0, TOP, WALL, True)
@@ -72,7 +75,16 @@ for x in (BX0, BX1):
 # the force field across the bay: a faint glow and a collider
 box('field', BX0, BX1, Z1 - 0.45, Z1 - 0.35, 0, BTOP, FIELD, True)
 # the outside: the carrier's hull wrapping the deck, a raised bridge on top, green stripes down its flanks
-box('hullL', X0 - 6, X0 - 0.6, Z0 - 2, Z1 + 4, 0, TOP + 4, HULL)
+box('hullL', X0 - 6, X0 - 0.6, Z0 - 2, 14, 0, TOP + 4, HULL)
+box('hullL', X0 - 6, X0 - 0.6, 20, Z1 + 4, 0, TOP + 4, HULL)
+box('hullL', X0 - 6, X0 - 0.6, 14, 20, 5, TOP + 4, HULL)
+box('passage', X0 - 6, X0 - 0.6, 14, 14.3, 0, 4.9, WALL, True)
+box('passage', X0 - 6, X0 - 0.6, 19.7, 20, 0, 4.9, WALL, True)
+box('passageTop', X0 - 6, X0 - 0.6, 14, 20, 4.9, 5, WALL)
+for x in (X0 - 0.03, X0 - 6.06):
+    box('doorEdge', x, x + 0.06, 13.85, 14, 0, 5, GREEN)
+    box('doorEdge', x, x + 0.06, 20, 20.15, 0, 5, GREEN)
+    box('doorEdge', x, x + 0.06, 14, 20, 4.85, 5, GREEN)
 box('hullR', X1 + 0.6, X1 + 6, Z0 - 2, DZ0, 0, TOP + 4, HULL)
 box('hullR', X1 + 0.6, X1 + 6, DZ1, Z1 + 4, 0, TOP + 4, HULL)
 box('hullR', X1 + 0.6, X1 + 6, DZ0, DZ1, DTOP, TOP + 4, HULL)
@@ -88,11 +100,11 @@ for x in (X1 - 0.03, X1 + 6.0):
 box('hullTop', X0 - 6, X1 + 6, Z0 - 2, Z1 + 4, TOP + 0.6, TOP + 4, HULL)
 box('bridge', MID - 10, MID + 10, Z0 + 2, Z0 + 16, TOP + 4, TOP + 10, HULL)
 box('bridgeGlass', MID - 9, MID + 9, Z0 + 15.95, Z0 + 16.05, TOP + 6, TOP + 9, LANE)
-for x in (X0 - 6.05,):
+for x in ():
     box('flank', x - 0.05, x + 0.05, Z0, Z1 + 3, TOP - 1, TOP, GREEN)
 # lit from inside: rows of warm windows down both flanks, across the front above the bay and round the bridge, and
 # glowing edges on the front face, so from out in the dark the carrier reads as a ship (and as home)
-for x, d in ((X0 - 6.06, -1),):  # (the east flank's windows would show inside the museum, and the carrier hides them)
+for x, d in ():  # (the flanks' windows would show inside the museums, and the carrier hides them)
     for y in (4.5, 8.5, 12.5):
         for z in range(int(Z0) + 1, int(Z1) + 2, 4):
             box('window', x - 0.03, x + 0.03, z, z + 2.2, y, y + 0.8, WINDOW)
