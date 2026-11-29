@@ -36,6 +36,66 @@ WORD_ACTIONS_IN = {
 }
 
 
+# ---- infographics (playtest: "can we add infographics to the briefing?"): the documentary slides' style, a dot on the
+# thing, a thin cyan leader line and a caps label, pinned to the thing as the camera moves (tools/blender/briefing.py
+# writes each shot's anchors.json), drawn on as the line starts. Where each label sits from its anchor (pixels at
+# 1280 x 720), and its words in each language.
+LEADER = {'heliovora': (-130, -95), 'arcs': (110, -70), 'seedbearer': (-110, -130), 'pilotPad': (-60, -120),
+          'copilotPad': (-40, -150), 'tendril': (-150, -110), 'you': (-120, 105), 'rift': (150, -130), 'keepClear': (-140, -110)}
+LABELS = {
+    'en': {'heliovora': 'HELIOVORA', 'arcs': 'PLASMA ARCS: THEY BURN', 'seedbearer': 'SEEDBEARER · YOUR CARRIER', 'pilotPad': 'PILOT PAD',
+           'copilotPad': 'COPILOT PAD', 'tendril': 'TENDRIL: DODGE (4)', 'you': 'YOU', 'rift': 'RIFT: WEAK POINT', 'keepClear': 'KEEP CLEAR: HEAT · PLASMA'},
+    'es': {'heliovora': 'HELIOVORA', 'arcs': 'ARCOS DE PLASMA: QUEMAN', 'seedbearer': 'SEEDBEARER · TU PORTANAVES', 'pilotPad': 'PLATAFORMA DE PILOTO',
+           'copilotPad': 'PLATAFORMA DE COPILOTO', 'tendril': 'TENTÁCULO: ESQUIVA (4)', 'you': 'TÚ', 'rift': 'GRIETA: PUNTO DÉBIL', 'keepClear': 'MANTENTE LEJOS: CALOR · PLASMA'},
+    'pt': {'heliovora': 'HELIOVORA', 'arcs': 'ARCOS DE PLASMA: QUEIMAM', 'seedbearer': 'SEEDBEARER · SEU PORTA-NAVES', 'pilotPad': 'PLATAFORMA DO PILOTO',
+           'copilotPad': 'PLATAFORMA DO COPILOTO', 'tendril': 'TENTÁCULO: ESQUIVE (4)', 'you': 'VOCÊ', 'rift': 'FENDA: PONTO FRACO', 'keepClear': 'FIQUE LONGE: CALOR · PLASMA'},
+    'fr': {'heliovora': 'HELIOVORA', 'arcs': 'ARCS DE PLASMA : ILS BRÛLENT', 'seedbearer': 'SEEDBEARER · TON PORTE-VAISSEAUX', 'pilotPad': 'PLATEFORME PILOTE',
+           'copilotPad': 'PLATEFORME COPILOTE', 'tendril': 'TENTACULE : ESQUIVE (4)', 'you': 'TOI', 'rift': 'FAILLE : POINT FAIBLE', 'keepClear': 'GARDE TES DISTANCES : CHALEUR · PLASMA'},
+    'de': {'heliovora': 'HELIOVORA', 'arcs': 'PLASMABÖGEN: SIE BRENNEN', 'seedbearer': 'SEEDBEARER · DEIN TRÄGER', 'pilotPad': 'PILOTENPLATTFORM',
+           'copilotPad': 'SCHÜTZENPLATTFORM', 'tendril': 'TENTAKEL: AUSWEICHEN (4)', 'you': 'DU', 'rift': 'RISS: SCHWACHSTELLE', 'keepClear': 'ABSTAND HALTEN: HITZE · PLASMA'},
+    'ru': {'heliovora': 'ГЕЛИОВОРА', 'arcs': 'ПЛАЗМЕННЫЕ ДУГИ: ОБЖИГАЮТ', 'seedbearer': 'SEEDBEARER · ТВОЙ НОСИТЕЛЬ', 'pilotPad': 'ПЛОЩАДКА ПИЛОТА',
+           'copilotPad': 'ПЛОЩАДКА СТРЕЛКА', 'tendril': 'ЩУПАЛЬЦЕ: УКЛОНЯЙСЯ (4)', 'you': 'ТЫ', 'rift': 'РАЗЛОМ: СЛАБОЕ МЕСТО', 'keepClear': 'ДЕРЖИСЬ ПОДАЛЬШЕ: ЖАР · ПЛАЗМА'},
+    'zh': {'heliovora': '赫利奥沃拉', 'arcs': '等离子弧：会灼伤', 'seedbearer': 'SEEDBEARER · 你的母舰', 'pilotPad': '驾驶员平台',
+           'copilotPad': '炮手平台', 'tendril': '触手：闪避（4）', 'you': '你', 'rift': '裂隙：弱点', 'keepClear': '保持距离：高温 · 等离子'},
+    'ja': {'heliovora': 'ヘリオヴォラ', 'arcs': 'プラズマアーク：焼かれる', 'seedbearer': 'シードベアラー · 母艦', 'pilotPad': 'パイロットの台',
+           'copilotPad': 'ガンナーの台', 'tendril': '触手：回避（4）', 'you': 'あなた', 'rift': '裂け目：弱点', 'keepClear': '近づくな：熱 · プラズマ'},
+    'ko': {'heliovora': '헬리오보라', 'arcs': '플라즈마 아크: 화상 주의', 'seedbearer': '시드베어러 · 모함', 'pilotPad': '조종사 발판',
+           'copilotPad': '사수 발판', 'tendril': '촉수: 회피 (4)', 'you': '당신', 'rift': '균열: 약점', 'keepClear': '접근 금지: 열 · 플라즈마'},
+}
+INFO = (95, 240, 230)
+
+
+def infographic(img, lang, anchors, t, L):
+    """Draw this frame's labels (anchors: name -> [x, y, seen], 0..1); each draws on 0.3-0.8 s into its line and fades
+    in the last 0.3 s."""
+    k = max(0.0, min(1.0, (t - 0.3) / 0.5, (L + 0.3 - t) / 0.3))
+    if k <= 0:
+        return
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0))  # drawn apart and laid over, so the fades blend
+    d = ImageDraw.Draw(layer)
+    f = font(lang, 24)
+    for name, (x, y, seen) in anchors.items():
+        if not seen or name not in LEADER:
+            continue
+        ax, ay = x * W, y * H
+        dx, dy = LEADER[name]
+        text = LABELS.get(lang, LABELS['en']).get(name, LABELS['en'][name])
+        # a label that would run off the frame goes to the other side of its anchor
+        tw = d.textlength(text, font=f) + 34 + 8 + 12
+        if dx >= 0 and ax + dx + tw > W - 16 or dx < 0 and ax + dx - tw < 16:
+            dx = -dx
+        ex, ey = ax + dx * min(1, k * 1.5), ay + dy * min(1, k * 1.5)  # the leader draws out first
+        a = int(255 * k)
+        d.ellipse([ax - 5, ay - 5, ax + 5, ay + 5], outline=INFO + (a,), width=2)
+        d.ellipse([ax - 2, ay - 2, ax + 2, ay + 2], fill=INFO + (a,))
+        d.line([(ax, ay), (ex, ey)], fill=INFO + (a,), width=2)
+        tail = 34 if dx >= 0 else -34
+        d.line([(ex, ey), (ex + tail, ey)], fill=INFO + (a,), width=2)
+        anchor = 'lm' if dx >= 0 else 'rm'
+        d.text((ex + tail + (8 if dx >= 0 else -8), ey), text, font=f, fill=(235, 250, 255, a), anchor=anchor, stroke_width=3, stroke_fill=(0, 0, 0, int(a * 0.8)))
+    img.alpha_composite(layer)
+
+
 def actions_of(lang, word):
     """The keys a spoken word names, in this language (its own words first, then the shared letters and digits)."""
     w = re.sub(r'[^\w]', '', word.lower())
@@ -141,10 +201,15 @@ def main(lang):
         count = round((L + 2 * PAD_IN) * FPS)
         starts.append(n / FPS)
         shot_frames = sorted(f for f in os.listdir(os.path.join(frames_dir, line['shot'])) if f.endswith('.png')) if line['shot'] != 'controls' else []
+        af = os.path.join(frames_dir, line['shot'], 'anchors.json')
+        anchors = json.load(open(af)) if shot_frames and os.path.exists(af) else None
         for f in range(count):
             t = f / FPS - PAD_IN  # seconds into the narration
             if shot_frames:
-                img = Image.open(os.path.join(frames_dir, line['shot'], shot_frames[min(f, len(shot_frames) - 1)])).convert('RGBA')
+                fi = min(f, len(shot_frames) - 1)
+                img = Image.open(os.path.join(frames_dir, line['shot'], shot_frames[fi])).convert('RGBA')
+                if anchors:
+                    infographic(img, lang, anchors.get(str(fi + 1), {}), t, L)
             else:
                 lit = [a for w in words if w['start'] - 0.05 <= t <= w['start'] + 1.1 for a in actions_of(lang, w['text'])]
                 img = keyboard_frame(lang, lit, sky)

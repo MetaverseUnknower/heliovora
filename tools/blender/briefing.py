@@ -3,7 +3,7 @@
 # The models import in the coordinates they were authored in (Blender X = scene x, Y = scene z, Z up); the star's
 # models are centred on the origin, the carrier and hangar in scene coordinates.
 # Run: Blender -b --factory-startup --python tools/blender/briefing.py -- SHOT FRAMES OUTDIR
-import math, os, sys
+import json, math, os, sys
 import bpy
 from mathutils import Vector as V, Quaternion as Q
 
@@ -101,6 +101,12 @@ bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND')
 w.node_tree.links.new(env.outputs['Color'], bg.inputs['Color'])
 bg.inputs['Strength'].default_value = 0.8
 
+# the infographic labels' anchors (tools/briefing.py draws them): name -> a function of nothing giving the point in the
+# world at the current frame, or ('screen', x, y) for a spot fixed on screen (0..1, from the top left)
+ANCHORS = {}
+ARC_TOPS = []
+
+
 def heliovora(phase, arcs=0):
     """The Heliovora as it is in the game: the gold star just inside its canopy (plates, fronds, trunks; phase 1 sealed,
     2 cracking, 3 torn), plasma arcs looping out of the cracks once it breaks (src/client/plasmaArcs.ts)."""
@@ -110,12 +116,14 @@ def heliovora(phase, arcs=0):
     for layer, tilt in ((plates, (0.3, 0.1, 0.4)), (fronds, (-0.2, 0.5, 1.1)), ('canopy_trunks', (0.6, -0.3, 2.0))):
         load(layer, (0, 0, 0), R, tilt)
     from mathutils import Quaternion as Q
+    ARC_TOPS.clear()
     spots = [((-0.8, -0.2, 0.55), 0.4, 0.75), ((0.75, -0.25, 0.6), 1.9, 0.9), ((0.95, -0.1, -0.3), 0.8, 0.7), ((-0.9, -0.15, -0.4), 2.6, 0.65), ((0.1, 0.1, 1), 1.2, 0.85)]
     for d, spin, span in spots[:arcs]:
         n = V(d).normalized()
         a = load('plasma_arc', tuple(n * R), R * span)
         a.rotation_mode = 'QUATERNION'
         a.rotation_quaternion = V((0, 0, 1)).rotation_difference(n) @ Q(V((0, 0, 1)), spin)
+        ARC_TOPS.append(n * R * (1 + 0.75 * span))
 
 
 R = 9.0  # the star's radius in its shots (the models are radius 1)
@@ -138,6 +146,8 @@ if SHOT == 'garden':
 elif SHOT == 'hollow':
     # the Heliovora, its canopy cracking, arcs looping out, its eye opening; we push in
     heliovora(2, arcs=3)
+    ANCHORS['heliovora'] = lambda: V((-R * 0.62, -R * 0.55, R * 0.5))
+    ANCHORS['arcs'] = lambda: V(ARC_TOPS[1])
     rim = load('core_rim', (0, -R * 1.03, 0.6), R * 0.55, (math.radians(-6), 0, 0))
     eye = load('core_eye', (0, -R * 1.04, 0.6), R * 0.55, (math.radians(-6), 0, 0))
     for o, k in ((rim, 0.5), (eye, 0.06)):
@@ -153,6 +163,7 @@ elif SHOT == 'carrier':
     # along the Seedbearer's flank, from the bow to the hangar's lit bay
     load('carrier')
     load('hangar')
+    ANCHORS['seedbearer'] = ('screen', 0.42, 0.58)
     light((MID, 400, 300), 3, (1, 0.95, 0.9), 'SUN', at=(MID, 0, 0))
     light((MID, 200, 50), 2e6, (0.6, 0.8, 1))
     aim(cam, 1, (MID + 260, 30, 20), (MID + 420, 170, 70))
@@ -169,6 +180,8 @@ elif SHOT == 'pads':
         load(f'pad_{i}', (x - 3.2, 19, 0))
         load(f'pad_{i}_off' if i != 2 else f'pad_{i}', (x + 3.2, 19, 0))
     load('pad_2_on', (MID - 3.2, 19, 0))
+    ANCHORS['pilotPad'] = lambda: V((MID - 3.2, 19, 0.1))
+    ANCHORS['copilotPad'] = lambda: V((MID + 3.2, 19, 0.1))
     band = load('pad_2_band', (MID - 3.2, 19, 0))
     key(band, 1, rotation_euler=(0, 0, 0))
     key(band, F, rotation_euler=(0, 0, math.radians(14 * F / 24)))
@@ -205,6 +218,8 @@ elif SHOT == 'tendril':
     t.rotation_mode = 'QUATERNION'
     t.rotation_quaternion = V((0, 0, 1)).rotation_difference(d.normalized())
     reach = d.length
+    ANCHORS['tendril'] = lambda: t.matrix_world @ V((0, 0, 1))
+    ANCHORS['you'] = lambda: f.matrix_world.translation.copy()
     key(t, 1, scale=(1.4, 1.4, 1))
     key(t, int(F * 0.55), scale=(1.6, 1.6, reach * 0.95))
     key(t, int(F * 0.7), scale=(1.4, 1.4, reach * 1.05))
@@ -219,6 +234,7 @@ elif SHOT == 'tendril':
 elif SHOT == 'rift':
     # the rift open, its eye wide, the squadron's guns on it
     heliovora(2, arcs=4)
+    ANCHORS['rift'] = lambda: V((0, -R * 1.05, 0.6))
     load('core_rim', (0, -R * 1.03, 0.6), R * 0.55, (math.radians(-6), 0, 0))
     load('core_eye', (0, -R * 1.04, 0.6), R * 0.55, (math.radians(-6), 0, 0))
     light((0, 0, 0), 120000, (1, 0.6, 0.4))
@@ -239,6 +255,7 @@ elif SHOT == 'rift':
 elif SHOT == 'reborn':
     # the star burns gold again, and the garden world beyond it blooms
     s = load('star', (0, 0, 0), R)
+    ANCHORS['keepClear'] = lambda: V((-R * 0.7, -R * 0.5, R * 0.45))
     key(s, 1, scale=(R, R, R))
     key(s, F, scale=(R * 1.12,) * 3)
     load('planet_terrestrial', (34, 60, 8), 0.05)
@@ -261,5 +278,22 @@ sc.eevee.taa_render_samples = 16
 sc.render.resolution_x, sc.render.resolution_y = 1280, 720
 sc.render.image_settings.file_format = 'PNG'
 os.makedirs(OUT, exist_ok=True)
-sc.render.filepath = os.path.join(OUT, '')
-bpy.ops.render.render(animation=True)
+# where each label's anchor is on screen, frame by frame (x, y from the top left, 0..1; seen: in front of the camera
+# and inside the frame), for tools/briefing.py's infographics
+from bpy_extras.object_utils import world_to_camera_view
+track = {}
+for fr in range(1, FRAMES + 1):
+    sc.frame_set(fr)
+    row = {}
+    for name, a in ANCHORS.items():
+        if isinstance(a, tuple):
+            row[name] = [a[1], a[2], True]
+            continue
+        p = world_to_camera_view(sc, cam, a())
+        row[name] = [round(p.x, 4), round(1 - p.y, 4), bool(p.z > 0 and 0.02 < p.x < 0.98 and 0.02 < p.y < 0.98)]
+    track[fr] = row
+json.dump(track, open(os.path.join(OUT, 'anchors.json'), 'w'))
+print('ANCHORS', SHOT, list(ANCHORS))
+if os.environ.get('ANCHORS_ONLY') != '1':
+    sc.render.filepath = os.path.join(OUT, '')
+    bpy.ops.render.render(animation=True)
