@@ -48,7 +48,9 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 - **The Species Showcase** (west doorway): flora that Galaxy Gardeners players have really discovered, each with its
   holographic scan, its traits and the player who found it, with links to the iOS game's website and its Decentraland
   World (galaxygardeners.dcl.eth).
-- **The briefing** plays before your first launch, with a keyboard guide in your language.
+- **The briefing.** On your first visit you pick a language and a one-minute briefing plays in it: the threat, the
+  mission, the pads, the tendrils, the rift, the controls, with labels on everything it shows. Then you're on the
+  deck. Coming back, you start on the deck; the BRIEFING button on the deck's bar plays it again any time.
 
 ## Controls
 
@@ -68,7 +70,8 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 
 The mouse steers only while the cursor is locked: click to take the stick.
 
-**Nine languages:** English, Spanish, Portuguese, French, German, Russian, Chinese, Japanese and Korean, picked on
+**Nine languages:** English, Spanish, Portuguese, French, German, Russian, Chinese, Japanese and Korean (the HUD, the
+cockpit voice, the briefing, the documentary and the museums' signs), picked on
 the carrier's deck.
 
 **Best on desktop.** Phones fly a simpler ship (no strafe, roll or up/down thrust; the engines run at cruise), with
