@@ -208,36 +208,20 @@ export function setupHangar() {
   // the Flight Training booths at the back of the deck (shared/booth.ts): stand in one and you're in practice
   BOOTHS.forEach((b) => booth(b.x, b.z, b.yaw))
 
-  // Metapetal's logo on the back wall, centred above where you arrive (playtest: "can we add a metapetal logo on the back
+  // Metapetal's logo (playtest: "can we add a metapetal logo on the back
   // wall somewhere? same one we use for the cat cafe"): see-through round its shape, lit from within in the dim hangar
-  const logo = engine.addEntity()
-  Transform.create(logo, { parent: carrierRoot(), position: Vector3.create(SPAWN.x, 7.2, 4.05), rotation: Quaternion.fromEulerDegrees(0, 180, 0), scale: Vector3.create(7, 7, 1) })
-  MeshRenderer.setPlane(logo)
+  // on both side walls, high, midway between the side rooms' doorways and the bay (playtest: "put the metapetal logo on
+  // the sides and put the records on the back"); a hand's width off the wall, clear of the countdown's uplight bars
   const logoTex = Material.Texture.Common({ src: 'assets/images/metapetal-logo.png' })
-  Material.setPbrMaterial(logo, {
-    texture: logoTex, emissiveTexture: logoTex, emissiveColor: Color3.White(), emissiveIntensity: 0.7, roughness: 1,
-    transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND, castShadows: false
-  })
-  let inBooth = newBooth()
-  let lastBooth = 0
-  onTrainingDone.cb = () => {
-    // back on the deck just in front of the booth's opening, facing out across the deck
-    const b = BOOTHS[lastBooth]
-    const f = boothFacing(b)
-    inBooth = newBooth(false)
-    movePlayerTo({ newRelativePosition: Vector3.create(b.x + f.x * 3.5, 0.1, b.z + f.z * 3.5), cameraTarget: Vector3.create(b.x + f.x * 20, 2, b.z + f.z * 20) }).catch(() => {})
+  for (const [x, yaw] of [[HANGAR.x0 + 0.15, -90], [HANGAR.x1 - 0.15, 90]] as [number, number][]) {
+    const logo = engine.addEntity()
+    Transform.create(logo, { parent: carrierRoot(), position: Vector3.create(x, 7.6, 33), rotation: Quaternion.fromEulerDegrees(0, yaw, 0), scale: Vector3.create(7, 7, 1) })
+    MeshRenderer.setPlane(logo)
+    Material.setPbrMaterial(logo, {
+      texture: logoTex, emissiveTexture: logoTex, emissiveColor: Color3.White(), emissiveIntensity: 0.7, roughness: 1,
+      transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND, castShadows: false
+    })
   }
-  engine.addSystem(() => {
-    const me = Transform.getOrNull(engine.PlayerEntity)
-    if (!me || hudState.mode !== 'hangar' || mySeat()) return
-    const at = boothAt(me.position)
-    const r = boothStep(inBooth, at, Date.now() / 1000)
-    inBooth = r.state
-    if (r.enter) {
-      lastBooth = at
-      splashReplay()
-    }
-  })
 
   // everyone starts on the deck, wherever the explorer put them
   movePlayerTo({ newRelativePosition: Vector3.create(SPAWN.x, SPAWN.y, SPAWN.z), cameraTarget: Vector3.create(SPAWN.x, 2, BAY.z) }).catch(() => {})
