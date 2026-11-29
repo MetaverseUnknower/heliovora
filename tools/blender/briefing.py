@@ -101,6 +101,23 @@ bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND')
 w.node_tree.links.new(env.outputs['Color'], bg.inputs['Color'])
 bg.inputs['Strength'].default_value = 0.8
 
+def heliovora(phase, arcs=0):
+    """The Heliovora as it is in the game: the gold star just inside its canopy (plates, fronds, trunks; phase 1 sealed,
+    2 cracking, 3 torn), plasma arcs looping out of the cracks once it breaks (src/client/plasmaArcs.ts)."""
+    load('star', (0, 0, 0), R * 0.92)
+    plates = {1: 'canopy_plates_p1', 2: 'canopy_plates_p2', 3: 'canopy_plates_p3'}[phase]
+    fronds = 'canopy_fronds_p3' if phase >= 3 else 'canopy_fronds_p1'
+    for layer, tilt in ((plates, (0.3, 0.1, 0.4)), (fronds, (-0.2, 0.5, 1.1)), ('canopy_trunks', (0.6, -0.3, 2.0))):
+        load(layer, (0, 0, 0), R, tilt)
+    from mathutils import Quaternion as Q
+    spots = [((-0.8, -0.2, 0.55), 0.4, 0.75), ((0.75, -0.25, 0.6), 1.9, 0.9), ((0.95, -0.1, -0.3), 0.8, 0.7), ((-0.9, -0.15, -0.4), 2.6, 0.65), ((0.1, 0.1, 1), 1.2, 0.85)]
+    for d, spin, span in spots[:arcs]:
+        n = V(d).normalized()
+        a = load('plasma_arc', tuple(n * R), R * span)
+        a.rotation_mode = 'QUATERNION'
+        a.rotation_quaternion = V((0, 0, 1)).rotation_difference(n) @ Q(V((0, 0, 1)), spin)
+
+
 R = 9.0  # the star's radius in its shots (the models are radius 1)
 F = FRAMES
 cam = camera()
@@ -119,9 +136,8 @@ if SHOT == 'garden':
     aim(cam, F, (-14, 46, 9), (10, -44, -1))
 
 elif SHOT == 'hollow':
-    # the star, crusted over, cracks burning violet, its eye opening; we push in
-    load('star', (0, 0, 0), R)
-    load('star_shell_p2', (0, 0, 0), R)
+    # the Heliovora, its canopy cracking, arcs looping out, its eye opening; we push in
+    heliovora(2, arcs=3)
     rim = load('core_rim', (0, -R * 1.03, 0.6), R * 0.55, (math.radians(-6), 0, 0))
     eye = load('core_eye', (0, -R * 1.04, 0.6), R * 0.55, (math.radians(-6), 0, 0))
     for o, k in ((rim, 0.5), (eye, 0.06)):
@@ -178,8 +194,7 @@ elif SHOT == 'launch':
 
 elif SHOT == 'tendril':
     # a tendril reaches for a fighter; it rolls clear
-    load('star', (0, 0, 0), R)
-    load('star_shell_p2', (0, 0, 0), R)
+    heliovora(2, arcs=2)
     light((0, 0, 0), 80000, (0.75, 0.35, 1))
     light((10, -60, 20), 4000, (0.6, 0.8, 1), 'AREA', 30)
     fx, fy, fz = 6, -38, 3
@@ -203,8 +218,7 @@ elif SHOT == 'tendril':
 
 elif SHOT == 'rift':
     # the rift open, its eye wide, the squadron's guns on it
-    load('star', (0, 0, 0), R)
-    load('star_shell_p3', (0, 0, 0), R)
+    heliovora(2, arcs=4)
     load('core_rim', (0, -R * 1.03, 0.6), R * 0.55, (math.radians(-6), 0, 0))
     load('core_eye', (0, -R * 1.04, 0.6), R * 0.55, (math.radians(-6), 0, 0))
     light((0, 0, 0), 120000, (1, 0.6, 0.4))

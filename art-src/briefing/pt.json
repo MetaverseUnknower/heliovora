@@ -2,40 +2,32 @@
   "voice": "nmmIJ8k3ukOa1CSFlor3",
   "lines": [
     {
-      "shot": "garden",
-      "text": "Jardineiro. Este mundo vive da luz de sua estrela desde que a primeira semente criou raízes."
-    },
-    {
       "shot": "hollow",
-      "text": "Agora algo cresceu em volta dessa estrela: uma Heliovora, um dossel vivo que engole a luz das estrelas. Embaixo dela, os jardins estão morrendo no escuro."
+      "text": "Jardineiro. Uma Heliovora cresceu em volta da estrela deste sistema e está engolindo sua luz. O mundo jardim abaixo dela está morrendo."
     },
     {
       "shot": "carrier",
-      "text": "Mas as sementes ainda estão vivas, esperando a luz. O porta-naves Seedbearer trouxe cinco caças para rasgar o dossel. É por isso que você está aqui."
+      "text": "Sua missão: decolar do Seedbearer e rasgá-la."
     },
     {
       "shot": "pads",
-      "text": "No convés do hangar, suba numa plataforma de piloto para voar. Com o piloto a bordo, outro Jardineiro pode ocupar a plataforma do copiloto e operar a torreta."
-    },
-    {
-      "shot": "launch",
-      "text": "O esquadrão decola junto. Lá fora é escuro. Guie-se pelas estrelas e pelo radar."
+      "text": "Fique numa plataforma de piloto para voar. Um segundo Jardineiro pode ocupar a do copiloto e operar a torreta."
     },
     {
       "shot": "tendril",
-      "text": "Quando ela vier com um tentáculo, esquive. Se te pegar, lute para se soltar, ou deixe um companheiro atirar para te libertar."
+      "text": "Ela ataca com tentáculos. Desvie deles. Se um te pegar, lute para se soltar, ou deixe um companheiro te libertar a tiros."
     },
     {
       "shot": "rift",
-      "text": "Quando seus tentáculos atacam, a Heliovora superaquece e abre uma fenda para expelir o calor. É aí que ela pode ser ferida. Chegue ao alcance e atire."
+      "text": "Cada ataque a superaquece, e ela abre uma fenda para liberar o calor. Esse é o ponto fraco. Chegue ao alcance e atire."
     },
     {
       "shot": "controls",
-      "text": "Aponte a nave com o mouse. W e S para propulsão. A e D para girar, um e três para deslizar. Espaço e Shift para subir e descer. E para o turbo. F, ou clique, para atirar. Quatro para esquivar. Dois para o giro cobra."
+      "text": "Mouse para mirar. W e S, propulsão. A e D, giro. Um e três, deslizar. Espaço e Shift, subir e descer. E, turbo. F ou clique, atirar. Quatro, esquivar. Dois, giro cobra."
     },
     {
       "shot": "reborn",
-      "text": "Rasgue a Heliovora, deixe a luz voltar, e as flores vão se abrir de novo. Boa caçada, Jardineiro."
+      "text": "Fique longe da superfície: o calor e o plasma vão te queimar. Boa caçada."
     }
   ]
 }

@@ -2,40 +2,32 @@
   "voice": "nmmIJ8k3ukOa1CSFlor3",
   "lines": [
     {
-      "shot": "garden",
-      "text": "Gardener. This world has lived on its star's light since its first seed took root."
-    },
-    {
       "shot": "hollow",
-      "text": "Now something has grown around that star: a Heliovora, a living canopy that swallows starlight. Beneath it, the gardens are dying in the dark."
+      "text": "Gardener. A Heliovora has grown around this system's star and is swallowing its light. The garden world beneath it is dying."
     },
     {
       "shot": "carrier",
-      "text": "But their seeds are still alive, waiting for the light. The carrier Seedbearer has brought five fighters to break the canopy open. That's why you're here."
+      "text": "Your mission: launch from the Seedbearer and tear it open."
     },
     {
       "shot": "pads",
-      "text": "On the hangar deck, walk onto a pilot pad to fly. Once a ship has its pilot, a second Gardener can take the copilot's pad and work its turret."
-    },
-    {
-      "shot": "launch",
-      "text": "The squadron launches together. Out there it's dark. Steer by the stars and your radar."
+      "text": "Stand on a pilot pad to fly. A second Gardener can take the copilot pad and man the turret."
     },
     {
       "shot": "tendril",
-      "text": "When it reaches for you with a tendril, dodge. If it catches you, struggle free, or let a wingmate shoot you loose."
+      "text": "It strikes with tendrils. Dodge them. If one catches you, struggle free, or have a wingmate shoot you loose."
     },
     {
       "shot": "rift",
-      "text": "When its tendrils strike, the Heliovora overheats, and splits a rift open to vent the heat. That's when it can be hurt. Get in range, and fire."
+      "text": "Each strike overheats it, and it splits a rift open to vent. That's its weak point. Get in range and fire."
     },
     {
       "shot": "controls",
-      "text": "Point your ship with the mouse. W and S to thrust. A and D to roll, one and three to strafe. Space and Shift to climb and dive. E to boost. F, or click, to fire. Four to dodge. Two for a cobra turn."
+      "text": "Mouse to aim. W and S, thrust. A and D, roll. One and three, strafe. Space and Shift, climb and dive. E, boost. F or click, fire. Four, dodge. Two, cobra turn."
     },
     {
       "shot": "reborn",
-      "text": "Tear the Heliovora open, let the light back in, and the flowers will open again. Good hunting, Gardener."
+      "text": "Keep clear of its surface: its heat and plasma will burn you. Good hunting."
     }
   ]
 }

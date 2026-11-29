@@ -2,40 +2,32 @@
   "voice": "nmmIJ8k3ukOa1CSFlor3",
   "lines": [
     {
-      "shot": "garden",
-      "text": "Jardinero. Este mundo vive de la luz de su estrella desde que brotó su primera semilla."
-    },
-    {
       "shot": "hollow",
-      "text": "Ahora algo ha crecido alrededor de esa estrella: una Heliovora, un dosel vivo que devora la luz estelar. Bajo ella, los jardines mueren en la oscuridad."
+      "text": "Jardinero. Una Heliovora ha crecido alrededor de la estrella de este sistema y se está tragando su luz. El mundo jardín bajo ella se muere."
     },
     {
       "shot": "carrier",
-      "text": "Pero sus semillas siguen vivas, esperando la luz. El portanaves Seedbearer ha traído cinco cazas para abrir el dosel. Por eso estás aquí."
+      "text": "Tu misión: despegar del Seedbearer y abrirla en canal."
     },
     {
       "shot": "pads",
-      "text": "En la cubierta del hangar, sube a una plataforma de piloto para volar. Con el piloto a bordo, otro Jardinero puede ocupar la de copiloto y manejar la torreta."
-    },
-    {
-      "shot": "launch",
-      "text": "El escuadrón despega a la vez. Ahí fuera está oscuro. Guíate por las estrellas y tu radar."
+      "text": "Ponte en una plataforma de piloto para volar. Un segundo Jardinero puede tomar la del copiloto y manejar la torreta."
     },
     {
       "shot": "tendril",
-      "text": "Cuando te lance un tentáculo, esquiva. Si te atrapa, forcejea para soltarte, o deja que un compañero te libere a tiros."
+      "text": "Ataca con tentáculos. Esquívalos. Si uno te atrapa, forcejea para soltarte, o que un compañero te libere a tiros."
     },
     {
       "shot": "rift",
-      "text": "Cuando sus tentáculos atacan, la Heliovora se sobrecalienta y abre una grieta para expulsar el calor. Es entonces cuando se la puede herir. Acércate, y dispara."
+      "text": "Cada ataque la sobrecalienta, y abre una grieta para liberar el calor. Ese es su punto débil. Acércate y dispara."
     },
     {
       "shot": "controls",
-      "text": "Apunta la nave con el ratón. W y S para acelerar. A y D para girar, uno y tres para desplazarte. Espacio y Mayús para subir y bajar. E para el impulso. F, o clic, para disparar. Cuatro para esquivar. Dos para un giro cobra."
+      "text": "Ratón para apuntar. W y S, empuje. A y D, giro. Uno y tres, desplazamiento. Espacio y Mayús, subir y bajar. E, impulso. F o clic, disparar. Cuatro, esquivar. Dos, giro cobra."
     },
     {
       "shot": "reborn",
-      "text": "Desgarra a la Heliovora, deja que vuelva la luz, y las flores se abrirán de nuevo. Buena caza, Jardinero."
+      "text": "Aléjate de su superficie: su calor y su plasma te quemarán. Buena caza."
     }
   ]
 }
