@@ -11,7 +11,7 @@ export const hudState = {
   burn: 0,
   achievements: [] as Achievement[], // yours (records.ts)
   records: { fastest: [] as Fastest, wins: [] as { name: string; n: number }[] },
-  recordsOpen: false,
+  mine: { wins: 0, best: 0 }, // your own record (records.ts)
   boarding: false, // running for your ship in the scramble: the pads don't count it as stepping off
   musicLevel: 6, // the player's settings (shared/settings.ts), 0..10
   voiceLevel: 6,

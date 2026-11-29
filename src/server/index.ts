@@ -4,7 +4,7 @@ import { onEnterScene, onLeaveScene } from '@dcl/sdk/players'
 import { Storage } from '@dcl/sdk/server'
 import { sanitizeSettings, Settings } from '../shared/settings'
 import { Achievement, ACHIEVEMENTS } from '../shared/achievements'
-import { addFastest, addWins, Fastest, topWins, Wins } from '../shared/leaderboard'
+import { addFastest, addWins, Fastest, topWins, Wins, addMine, Mine } from '../shared/leaderboard'
 import { LEAVE_GRACE_S, newGrace, noteEntered, noteLeft, takeDue } from '../shared/leaveGrace'
 import { room } from '../messages'
 import { DEBUG, DEBUG_BOSS_HP, DEBUG_FAKE_PILOT } from '../config'
@@ -57,6 +57,12 @@ export function startServer() {
       await Storage.set('board.fastest.v1', fastest)
       await Storage.set('board.wins.v1', wins)
       room.send('ev', { json: encodeEvent({ kind: 'records', fastest, wins: topWins(wins) }) })
+      // each of the crew's own record: their victories and their best time
+      for (const a of r.crew) {
+        const mine = addMine((await Storage.player.get<Mine>(a, 'mine.v1')) ?? undefined, r.seconds)
+        await Storage.player.set(a, 'mine.v1', mine)
+        room.send('ev', { json: encodeEvent({ kind: 'mine', ...mine }) }, { to: [a] })
+      }
     } catch (e) {
       log(`leaderboards not kept: ${String(e)}`)
     }
@@ -117,6 +123,9 @@ export function startServer() {
       achievements = ((await Storage.player.get<Achievement[]>(a, 'achievements.v1')) ?? []).filter((x) => (ACHIEVEMENTS as readonly string[]).includes(x))
       const b = await readRecords()
       room.send('ev', { json: encodeEvent({ kind: 'records', fastest: b.fastest, wins: topWins(b.wins) }) }, { to: [a] })
+      // their own record (victories before it was kept count from the board)
+      const mine = (await Storage.player.get<Mine>(a, 'mine.v1')) ?? { wins: b.wins[a]?.n ?? 0, best: 0 }
+      room.send('ev', { json: encodeEvent({ kind: 'mine', ...mine }) }, { to: [a] })
     } catch (e) {
       log(`storage unavailable for ${a}: ${String(e)}`)
       first = false

@@ -8,6 +8,7 @@ import { setupCheer } from './cheer'
 import { setupSplash } from './splash'
 import { setupSettings } from './settings'
 import { setupRecords } from './records'
+import { setupRecordsWall } from './recordsWall'
 import { setupPractice } from './practice'
 import { t } from './lang'
 import { setupGuns } from './guns'
@@ -51,6 +52,7 @@ export function startClient() {
   setupSplash()
   setupSettings()
   setupRecords()
+  setupRecordsWall()
   setupPractice()
   setupLaunch()
 

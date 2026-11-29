@@ -53,6 +53,7 @@ export type RunEvent =
   | { kind: 'won' }
   | { kind: 'achieved'; id: Achievement } // to one player: just earned (achievements.ts)
   | { kind: 'records'; fastest: Fastest; wins: { name: string; n: number }[] } // the leaderboards
+  | { kind: 'mine'; wins: number; best: number } // to one player: their own record
   | { kind: 'welcome'; first: boolean; settings?: Settings; achievements?: Achievement[] } // to one player as they arrive: first visit or not, and their saved settings (server Storage)
   | { kind: 'lost' }
   | { kind: 'reset' }

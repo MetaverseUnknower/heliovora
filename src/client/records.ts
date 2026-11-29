@@ -10,6 +10,7 @@ export function setupRecords() {
   onEvent((e) => {
     if (e.kind === 'welcome' && e.achievements) hudState.achievements = [...e.achievements]
     else if (e.kind === 'records') hudState.records = { fastest: e.fastest, wins: e.wins }
+    else if (e.kind === 'mine') hudState.mine = { wins: e.wins, best: e.best }
     else if (e.kind === 'achieved') {
       if (!hudState.achievements.includes(e.id)) hudState.achievements = [...hudState.achievements, e.id]
       hudState.banner = t('achieved', { name: t(`a_${e.id}` as Parameters<typeof t>[0]) })
