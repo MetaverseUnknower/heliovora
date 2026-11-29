@@ -60,12 +60,13 @@ def frond_tex(S=512):
 
 PLATE_TEX = image('canopy_plate', plate_tex())
 FROND_TEX = image('canopy_frond', frond_tex())
-PLATE = mat('CanopyPlate', (1, 1, 1), PLATE_TEX, rough=.55, metal=.3, emit=0.35, emit_img=True)
-FROND = mat('CanopyFrond', (1, 1, 1), FROND_TEX, rough=.7, emit=0.3, emit_img=True)
+# lit from within (its own glow): in the fight only the star inside lights it, and its outer faces read as black
+PLATE = mat('CanopyPlate', (1, 1, 1), PLATE_TEX, rough=.55, metal=.3, emit=0.85, emit_img=True)
+FROND = mat('CanopyFrond', (1, 1, 1), FROND_TEX, rough=.7, emit=0.9, emit_img=True)
 FROND.use_backface_culling = False
 UNDER = mat('CanopyUnder', srgb('#0b0910'), rough=.8)  # the plates' undersides: dark, so the gold only shows in the gaps
 SEAM = mat('CanopySeam', srgb('#ffc860'), rough=.3, emit=7, emit_color=srgb('#ffb040'))  # plate edges lit by the star
-BARK = mat('CanopyBark', srgb('#3a3020'), rough=.8, metal=.1)
+BARK = mat('CanopyBark', srgb('#3a3020'), rough=.8, metal=.1, emit=0.35, emit_color=srgb('#5a4a30'))
 NERVE = mat('CanopyNerve', srgb('#ffd070'), rough=.4, emit=3, emit_color=srgb('#ffb840'))
 
 

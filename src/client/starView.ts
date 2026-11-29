@@ -214,11 +214,13 @@ export function setupStarView() {
     const hidden = !shine && (!b || b.dormant)
     Transform.getMutable(corona).scale = hidden ? Vector3.Zero() : Vector3.create(cs, cs, cs)
     // asleep, it gives nothing away: no haze at all
-    const ca = shine ? 0.12 : !b || b.dormant ? 0 : inhaling ? 0.3 : 0.1
+    // faint (playtest frames: its violet haze hid the canopy; the explorer doesn't dim a glow by its transparency, so
+    // the glow is what's turned down), strong only while it inhales, when the swelling haze is the warning
+    const ca = shine ? 0.12 : !b || b.dormant ? 0 : inhaling ? 0.25 : 0.04
     Material.setPbrMaterial(corona, {
       albedoColor: shine ? Color4.create(1, 0.75, 0.3, ca) : Color4.create(0.7, 0.25, 1, ca),
       emissiveColor: shine ? Color3.create(1, 0.7, 0.3) : Color3.create(0.6, 0.2, 1),
-      emissiveIntensity: inhaling ? 2 : 0.8,
+      emissiveIntensity: shine ? 0.8 : inhaling ? 1.6 : 0.12,
       transparencyMode: 2,
       castShadows: false
     })
