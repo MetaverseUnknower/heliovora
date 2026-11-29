@@ -6,7 +6,7 @@ import { BRIEFING_VIDEOS } from '../shared/briefings'
 import { Lang } from '../shared/i18n'
 import { splashOrbit, splashStep, SplashEvent, SplashState } from '../shared/splash'
 import { hudState } from './hudState'
-import { startPractice, stopPractice, whenReady } from './practice'
+import { startPractice, stopPractice, whenCrashed, whenReady } from './practice'
 import { t } from './lang'
 import { placeCamera, useCamera } from './rig'
 
@@ -67,6 +67,8 @@ export function setupSplash() {
   t0 = Date.now()
   hudState.mode = 'hangar'
   // through the ring at the carrier's bay: ready
+  // into the sun: the blast, then back on the deck
+  whenCrashed(() => go({ kind: 'continue' }))
   whenReady(() => {
     hudState.banner = t('ready')
     hudState.bannerIcon = ''

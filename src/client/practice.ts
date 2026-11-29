@@ -9,7 +9,7 @@ import { ARENA } from '../shared/arena'
 import { chaseCam, Cam } from '../shared/camera'
 import { newTaps, onTaps, Taps } from '../shared/doubleTap'
 import { newFire, stepFire, FireState } from '../shared/fire'
-import { Flight, newFlight, rolling, stepFlight } from '../shared/flight'
+import { Flight, newFlight, rolling, stepFlight, touchesStar } from '../shared/flight'
 import { stickPitch } from '../shared/controls'
 import { Key } from '../shared/i18n'
 import { jetLevels } from '../shared/jets'
@@ -18,7 +18,8 @@ import { practicePlanet, practiceStart, PRACTICE_SKY_T0 } from '../shared/practi
 import { RING, throughRing, wrapPractice } from '../shared/splash'
 import { TURN_RATE } from '../shared/tuning'
 import { add, scale } from '../shared/vec'
-import { sfx } from './audio'
+import { play, sfx } from './audio'
+import { boomView, crashHere, myBoom } from './explosion'
 import { view } from './dark'
 import { fireLocal } from './guns'
 import { hudState } from './hudState'
@@ -32,6 +33,11 @@ export const practice = { lit: [] as Action[], doing: '' as Key | '', doingActio
 let onReady: () => void = () => {}
 /** What to do when they fly through the ring (the splash moves on to the carrier). */
 export const whenReady = (cb: () => void) => (onReady = cb)
+let onCrashed: () => void = () => {}
+/** What to do when a training flight ends in the sun (the splash takes you back to the deck). */
+export const whenCrashed = (cb: () => void) => (onCrashed = cb)
+/** Seconds the camera holds on your blast before training ends. */
+const CRASH_HOLD_S = 3.2
 const NAMES: Record<Action, Key> = {
   fwd: 'actThrust', back: 'actReverse', left: 'actStrafeL', right: 'actStrafeR', up: 'actUp', down: 'actDown',
   rollL: 'actRollL', rollR: 'actRollR', boost: 'actBoost', fire: 'actFire', dodge: 'actDodge', flip: 'actFlip',
@@ -39,7 +45,7 @@ const NAMES: Record<Action, Key> = {
 }
 
 // orbitHold: drag stays off until you touch thrust, strafe, climb or boost, so the starting orbit holds (practiceSky.ts)
-let p: { flight: Flight; cam: Cam | null; fire: FireState; taps: Taps; model: FighterModel; boosting: boolean; held: Record<string, number>; doingAt: number; orbitHold: boolean } | null = null
+let p: { flight: Flight; cam: Cam | null; fire: FireState; taps: Taps; model: FighterModel; boosting: boolean; held: Record<string, number>; doingAt: number; orbitHold: boolean; crashedAt: number } | null = null
 let model: FighterModel | null = null
 
 // the ring in front of the carrier's bay: gold segments round a circle, facing north, practice only
@@ -95,7 +101,7 @@ export function startPractice() {
   // already in orbit round the sun (playtest: "on a path to orbit around the sun, not crash into it")
   const s = practiceStart()
   const flight = { ...newFlight(s.pos, s.yaw, 0), vel: s.vel, speed: Math.hypot(s.vel.x, s.vel.y, s.vel.z) }
-  p = { flight, cam: null, fire: newFire(), taps: newTaps(), model, boosting: false, held: {}, doingAt: 0, orbitHold: true }
+  p = { flight, cam: null, fire: newFire(), taps: newTaps(), model, boosting: false, held: {}, doingAt: 0, orbitHold: true, crashedAt: 0 }
 }
 export function stopPractice() {
   if (p) placeFighter(p.model, null)
@@ -113,6 +119,19 @@ export function setupPractice() {
   engine.addSystem((dt) => {
     if (!p || dt <= 0) return
     const now = Date.now()
+    // flown into the sun (playtest: "crashing into the sun during your training flight shows the explosion and ends
+    // your test flight"): the ship's in pieces, the camera draws back from the blast, then you're back on the deck
+    if (p.crashedAt) {
+      const since = (now - p.crashedAt) / 1000
+      const v = boomView(myBoom.at ?? p.flight.pos, since)
+      placeCamera(v.pos, v.look)
+      if (since >= CRASH_HOLD_S) {
+        const done = onCrashed
+        stopPractice()
+        done()
+      }
+      return
+    }
     const i = readInput(hudState.phone)
     const m = DEG_PER_PX / (TURN_RATE * dt)
     const yaw = Math.max(-1, Math.min(1, i.mouseDx * m + i.keyYaw))
@@ -139,6 +158,15 @@ export function setupPractice() {
       p.cam = null // a cut, not a sweep across the arena
     }
     p.flight = f
+    if (touchesStar(f.pos)) {
+      p.crashedAt = now
+      crashHere(f.pos)
+      placeFighter(p.model, null)
+      hudState.jets = null
+      practice.lit = []
+      play('voice', `assets/sounds/vo/${hudState.lang}/down.mp3`, 1)
+      return
+    }
     // the ring: fly through it to prove you're ready
     showRing(true)
     practice.carrierM = Math.round(Math.hypot(f.pos.x - RING.c.x, f.pos.y - RING.c.y, f.pos.z - RING.c.z) / 10) * 10
