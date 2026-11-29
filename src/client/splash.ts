@@ -106,8 +106,9 @@ function begin() {
 export function setupSplash() {
   onEvent((e) => {
     if (e.kind === 'welcome') {
-      // your saved settings first (the language too), then a first visit's language screen
-      if (e.settings) {
+      // your saved settings first (the language too), then a first visit's language screen; only the first welcome:
+      // the server sends it again when asked or as you re-enter, and those shouldn't undo a change you've just made
+      if (e.settings && !welcomed) {
         applySettings(e.settings)
         splash.state = { ...splash.state, lang: hudState.lang }
       }

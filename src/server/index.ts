@@ -117,10 +117,20 @@ export function startServer() {
   // first visit or not (playtest: "make that play upon load after a language selection for anyone who is visiting for
   // their first time. If they've already been here, load them into the carrier"): remembered per wallet in the
   // server's Storage, told to them once per server session. If the store can't be read, they're treated as returning.
-  const welcomed = new Set<string>()
+  // sent on arrival and whenever the client asks (shared/hello.ts): once per server session left anyone who came back
+  // to a server still running with an empty records wall; first-visit is kept in Storage, so asking again never
+  // replays the briefing. One read at a time per player.
+  const welcoming = new Set<string>()
   const welcome = async (a: string) => {
-    if (welcomed.has(a)) return
-    welcomed.add(a)
+    if (welcoming.has(a)) return
+    welcoming.add(a)
+    try {
+      await welcomeNow(a)
+    } finally {
+      welcoming.delete(a)
+    }
+  }
+  const welcomeNow = async (a: string) => {
     let first = false
     let settings: Settings | undefined
     let achievements: Achievement[] = []
@@ -142,6 +152,9 @@ export function startServer() {
     log(`welcome ${a}: ${first ? 'first visit' : 'returning'}${settings ? ` ${JSON.stringify(settings)}` : ''}`)
     room.send('ev', { json: encodeEvent({ kind: 'welcome', first, settings, achievements }) }, { to: [a] })
   }
+  room.onMessage('hello', (_, ctx) => {
+    if (ctx) void welcome(who(ctx.from))
+  })
   // their settings, as they change them on the deck (sanitized; kept per wallet)
   room.onMessage('settings', (d, ctx) => {
     if (!ctx) return

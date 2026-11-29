@@ -6,7 +6,8 @@ export const Messages = {
   // client → server
   board: Schemas.Map({ fighter: Schemas.Number, seat: Schemas.String }),
   leave: Schemas.Map({ v: Schemas.Number }),
-  swap: Schemas.Map({ v: Schemas.Number }), // ask to swap seats with your crewmate (run.ts swap)
+  swap: Schemas.Map({ v: Schemas.Number }),
+  hello: Schemas.Map({ v: Schemas.Number }), // send me my saved records (shared/hello.ts) // ask to swap seats with your crewmate (run.ts swap)
   settings: Schemas.Map({ lang: Schemas.String, music: Schemas.Number, voice: Schemas.Number, invertY: Schemas.Boolean }),
   pose: POSE_MSG, // its time a 64-bit float (schemas.ts)
   rolled: Schemas.Map({ v: Schemas.Number }),

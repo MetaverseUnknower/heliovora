@@ -15,6 +15,7 @@ export type Intent =
   | { kind: 'board'; fighter: number; seat: Seat }
   | { kind: 'leave'; why: 1 | 2 | 3 }
   | { kind: 'swap' }
+  | { kind: 'hello' }
   | { kind: 'settings'; settings: Settings } // 1 stepped off your pad, 2 held Ctrl, 3 the RETURN button (logged by the server)
   | { kind: 'pose'; pose: Pose }
   | { kind: 'rolled' }
@@ -39,6 +40,7 @@ export function setupNet() {
       if (i.kind === 'board') void room.send('board', { fighter: i.fighter, seat: i.seat })
       else if (i.kind === 'leave') void room.send('leave', { v: i.why })
       else if (i.kind === 'swap') void room.send('swap', { v: 1 })
+      else if (i.kind === 'hello') room.send('hello', { v: 1 }).catch(() => {}) // not connected yet: asked again shortly
       else if (i.kind === 'settings') void room.send('settings', i.settings)
       else if (i.kind === 'pose') void room.send('pose', { ...i.pose, jets: i.pose.jets ?? 0 })
       else if (i.kind === 'rolled') void room.send('rolled', { v: 1 })

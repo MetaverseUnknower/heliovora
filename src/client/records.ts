@@ -3,14 +3,29 @@
 import { engine } from '@dcl/sdk/ecs'
 import { Achievement } from '../shared/achievements'
 import { hudState } from './hudState'
-import { onEvent } from './net'
+import { onEvent, send } from './net'
+import { helloDue, mergeAchievements } from '../shared/hello'
 import { myAddress } from './me'
 import { sfx } from './audio'
 
+// asking for your saved achievements and records until they arrive (shared/hello.ts)
+let welcomed = false
+let helloAt: number | undefined
+function stepHello() {
+  const now = Date.now() / 1000
+  if (!helloDue(helloAt, welcomed, now)) return
+  helloAt = now
+  send({ kind: 'hello' })
+}
+
 export function setupRecords() {
   engine.addSystem(stepToasts)
+  engine.addSystem(stepHello)
   onEvent((e) => {
-    if (e.kind === 'welcome' && e.achievements) hudState.achievements = [...e.achievements]
+    if (e.kind === 'welcome') {
+      welcomed = true
+      if (e.achievements) hudState.achievements = mergeAchievements(hudState.achievements, e.achievements)
+    }
     else if (e.kind === 'records') hudState.records = { fastest: e.fastest, wins: e.wins }
     else if (e.kind === 'mine') hudState.mine = { wins: e.wins, best: e.best }
     else if (e.kind === 'achieved') {
