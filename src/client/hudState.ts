@@ -5,6 +5,7 @@ import { Lang } from '../shared/i18n'
 // What the HUD shows, written by the pilot, copilot, hangar and launch code each frame.
 export const hudState = {
   phone: false,
+  practicing: false, // in the practice flight (practice.ts): the phone's flying buttons there too
   mode: 'none' as 'none' | 'pilot' | 'copilot' | 'hangar' | 'watch' | 'splash',
   video: false, // a briefing video is playing (the music steps aside)
   hull: 100,

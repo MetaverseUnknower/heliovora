@@ -36,7 +36,8 @@ export function buildArena() {
   ]
   let flightPad: string | null = null
   engine.addSystem(() => {
-    const flying = hudState.mode === 'pilot' || hudState.mode === 'copilot'
+    // practice too (playtest: "make the mobile controls the same in practice mode as the real fight")
+    const flying = hudState.mode === 'pilot' || hudState.mode === 'copilot' || hudState.practicing
     const key = flying ? `flying ${hudState.lang}` : 'deck'
     if (key === flightPad) return
     flightPad = key

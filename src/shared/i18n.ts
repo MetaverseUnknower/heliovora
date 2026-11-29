@@ -159,8 +159,8 @@ const en = {
   free: 'free',
   phoneCard:
     'Walk onto a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
-    'Steer: joystick (inverted: pull back to climb)\n' +
-    'Fire: the big button   Boost: E   Dodge: jump   Flip: 1\n' +
+    'Drive: joystick (up: thrust, sideways: strafe)\n' +
+    'Aim: drag on the right side. Tap or hold it to fire\n' +
     'Dodge when a tendril reaches for you. Fire when its rift opens.'
 }
 export type Key = keyof typeof en
@@ -310,8 +310,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: 'libre',
     phoneCard:
       'Sube a una plataforma PILOTO para volar, o COPILOTO para manejar una torreta.\n' +
-      'Dirige: joystick (invertido: tira hacia atrás para subir)\n' +
-      'Disparar: botón grande   Impulso: E   Esquivar: saltar   Girar: 1\n' +
+      'Conduce: joystick (arriba: avanzar, a los lados: desplazarte)\n' +
+      'Apunta: arrastra en el lado derecho. Toca o mantén para disparar\n' +
       'Esquiva cuando un tentáculo vaya a por ti. Dispara cuando su grieta se abra.'
   },
   pt: {
@@ -457,8 +457,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: 'livre',
     phoneCard:
       'Suba numa plataforma PILOTO para voar, ou COPILOTO para operar uma torreta.\n' +
-      'Pilotar: joystick (invertido: puxe para trás para subir)\n' +
-      'Atirar: botão grande   Turbo: E   Esquivar: pular   Virar: 1\n' +
+      'Pilotar: joystick (frente: acelerar, lados: deslizar)\n' +
+      'Mirar: arraste no lado direito. Toque ou segure para atirar\n' +
       'Esquive quando um tentáculo vier até você. Atire quando a fenda abrir.'
   },
   fr: {
@@ -604,8 +604,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: 'libre',
     phoneCard:
       'Monte sur une plateforme PILOTE pour voler, ou COPILOTE pour une tourelle.\n' +
-      'Diriger : joystick (inversé : tire en arrière pour monter)\n' +
-      'Tirer : gros bouton   Boost : E   Esquive : saut   Volte-face : 1\n' +
+      'Piloter : joystick (haut : poussée, côtés : glissade latérale)\n' +
+      'Viser : glisse à droite de l’écran. Touche ou maintiens pour tirer\n' +
       'Esquive quand un tentacule t’attrape. Tire quand sa faille s’ouvre.'
   },
   de: {
@@ -751,8 +751,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: 'frei',
     phoneCard:
       'Tritt auf eine PILOT-Plattform zum Fliegen oder eine SCHÜTZE-Plattform für einen Geschützturm.\n' +
-      'Steuern: Joystick (invertiert: zurückziehen zum Steigen)\n' +
-      'Feuer: großer Knopf   Boost: E   Ausweichen: Springen   Wenden: 1\n' +
+      'Fliegen: Joystick (vor: Schub, seitlich: seitwärts gleiten)\n' +
+      'Zielen: rechts über den Bildschirm ziehen. Tippen oder halten zum Feuern\n' +
       'Weiche aus, wenn ein Tentakel nach dir greift. Feuere, wenn sein Riss sich öffnet.'
   },
   ru: {
@@ -898,8 +898,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: 'свободно',
     phoneCard:
       'Встань на площадку ПИЛОТ, чтобы лететь, или СТРЕЛОК, чтобы управлять турелью.\n' +
-      'Управление: джойстик (инверсия: на себя — вверх)\n' +
-      'Огонь: большая кнопка   Ускорение: E   Уклонение: прыжок   Разворот: 1\n' +
+      'Полёт: джойстик (вперёд — тяга, в стороны — смещение)\n' +
+      'Прицел: веди пальцем по правой стороне. Коснись или держи — огонь\n' +
       'Уклоняйся, когда тянется щупальце. Стреляй, когда открыт разлом.'
   },
   zh: {
@@ -1045,8 +1045,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: '空闲',
     phoneCard:
       '走上驾驶员平台驾驶战机，或走上炮手平台操作炮塔。\n' +
-      '操控：摇杆（反向：后拉上升）\n' +
-      '开火：大按钮   加速：E   闪避：跳跃   掉头：1\n' +
+      '驾驶：摇杆（向前推进，左右平移）\n' +
+      '瞄准：在屏幕右侧拖动。点按或按住即开火\n' +
       '触手来袭时闪避。裂隙打开时开火。'
   },
   ja: {
@@ -1192,8 +1192,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: '空き',
     phoneCard:
       'パイロットの台に乗れば操縦、ガンナーの台なら砲塔を担当。\n' +
-      '操縦：スティック（反転：手前で上昇）\n' +
-      '射撃：大ボタン   ブースト：E   回避：ジャンプ   反転：1\n' +
+      '操縦：スティック（前で推進、左右で平行移動）\n' +
+      '照準：画面の右側をドラッグ。タップか長押しで射撃\n' +
       '触手が迫ったら回避。裂け目が開いたら撃て。'
   },
   ko: {
@@ -1339,8 +1339,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: '비어 있음',
     phoneCard:
       '조종사 발판에 서면 비행, 사수 발판에 서면 포탑 담당.\n' +
-      '조종: 조이스틱 (반전: 당기면 상승)\n' +
-      '발사: 큰 버튼   부스트: E   회피: 점프   반전: 1\n' +
+      '조종: 조이스틱 (앞: 추진, 좌우: 옆으로 이동)\n' +
+      '조준: 화면 오른쪽을 드래그. 탭하거나 누르고 있으면 발사\n' +
       '촉수가 오면 회피. 균열이 열리면 발사.'
   }
 }

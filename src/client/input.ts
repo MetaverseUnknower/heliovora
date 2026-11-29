@@ -6,7 +6,7 @@ import { engine, inputSystem, InputAction, PointerEventType, PointerLock, Primar
 import { mouseLook } from '../shared/controls'
 import { hudState } from './hudState'
 import { onRightHalf } from '../shared/touch'
-import { stepPhoneStick } from '../shared/phoneStick'
+import { newTouchAim, stepTouchAim } from '../shared/touchAim'
 
 export type FrameInput = {
   mouseDx: number // screen pixels this frame
@@ -31,39 +31,36 @@ const held = (a: InputAction) => inputSystem.isPressed(a)
 const down = (a: InputAction) => inputSystem.isTriggered(a, PointerEventType.PET_DOWN)
 const axis = (pos: InputAction, neg: InputAction) => (held(pos) ? 1 : 0) - (held(neg) ? 1 : 0)
 
-/** On a phone Decentraland's left joystick steers (inverted: pull back to climb) and the engines run at cruise; taps
- *  on the right half of the screen and F fire, E boosts, and the jump button dodges. */
-// the phone's stick, built up while held (shared/phoneStick.ts)
-let stick = { yaw: 0, pitch: 0, at: 0 }
-function phoneStick() {
-  const now = Date.now() / 1000
-  const dt = stick.at ? Math.min(0.1, Math.max(0, now - stick.at)) : 0
-  stick = {
-    yaw: stepPhoneStick(stick.yaw, axis(InputAction.IA_RIGHT, InputAction.IA_LEFT), dt),
-    pitch: stepPhoneStick(stick.pitch, -axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD), dt), // inverted
-    at: now
-  }
-  return stick
-}
+/** On a phone the left joystick drives and a finger on the right half aims and fires; F (the big button) fires too,
+ *  E boosts, the jump button dodges and 1 turns about. */
+// the finger aiming on the right half (shared/touchAim.ts); its degrees are handed on as mouse pixels at the
+// pilot's 0.35 degrees a pixel (pilot.ts, practice.ts)
+const PX_DEG = 0.35
+let aim = newTouchAim()
 
 export function readInput(phone = false): FrameInput {
   const info = PrimaryPointerInfo.getOrNull(engine.RootEntity)
   const click = inputSystem.getInputCommand(InputAction.IA_POINTER, PointerEventType.PET_DOWN)
   const right = !phone || onRightHalf(info?.screenCoordinates?.x, UiCanvasInformation.getOrNull(engine.RootEntity)?.width)
   if (phone) {
-    const st = phoneStick()
+    // the left joystick drives (up thrust, down reverse, sideways strafe); a finger on the right half points the
+    // nose by dragging and fires while it's down (playtest: "make the left joystick drive the ship and the right
+    // finger point it and fire when held or tapped"). Dragging up points the nose up (the screen's y runs up).
+    const r = stepTouchAim(aim, held(InputAction.IA_POINTER), info?.screenCoordinates ?? undefined, UiCanvasInformation.getOrNull(engine.RootEntity)?.width)
+    aim = r.state
+    const finger = aim.aiming
     return {
-      mouseDx: 0,
-      mouseDy: 0,
-      keyYaw: st.yaw,
-      keyPitch: st.pitch,
+      mouseDx: r.deg.x / PX_DEG,
+      mouseDy: -r.deg.y / PX_DEG,
+      keyYaw: 0,
+      keyPitch: 0,
       roll: 0,
-      strafe: 0,
-      thrust: 1,
+      strafe: axis(InputAction.IA_RIGHT, InputAction.IA_LEFT),
+      thrust: axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD),
       lift: 0,
       boost: held(InputAction.IA_PRIMARY),
       fire: (!!click && right) || down(InputAction.IA_SECONDARY),
-      fireHeld: (held(InputAction.IA_POINTER) && right) || held(InputAction.IA_SECONDARY),
+      fireHeld: (held(InputAction.IA_POINTER) && finger) || held(InputAction.IA_SECONDARY),
       dodge: down(InputAction.IA_JUMP),
       leftDown: false,
       rightDown: false,

@@ -117,6 +117,7 @@ export function startPractice() {
   const s = practiceStart()
   const flight = { ...newFlight(s.pos, s.yaw, 0), vel: s.vel, speed: Math.hypot(s.vel.x, s.vel.y, s.vel.z) }
   p = { flight, cam: null, fire: newFire(), taps: newTaps(), model, boosting: false, held: {}, doingAt: 0, orbitHold: true, crashedAt: 0 }
+  hudState.practicing = true
 }
 export function stopPractice() {
   if (p) placeFighter(p.model, null)
@@ -124,6 +125,7 @@ export function stopPractice() {
   showPlanet(null)
   view.at = view.cam = view.look = null
   p = null
+  hudState.practicing = false
   practice.lit = []
   hudState.jets = null
   hudState.turning = 0
