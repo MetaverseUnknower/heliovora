@@ -75,3 +75,12 @@ describe('the documentary streams from Galaxy Gardeners\' media storage', () => 
     expect(documentaryFor('xx' as never)).toBe(DOCUMENTARIES.en) // a language without a cut plays the English
   })
 })
+
+describe('scene.json asks for what the explorer enforces (unity-explorer RestrictedJsApiPermissionsProvider)', () => {
+  it('OPEN_EXTERNAL_LINK, for the showcase\'s links (openExternalUrl is refused without it, outside the preview)', () => {
+    const fs = require('fs')
+    const scene = JSON.parse(fs.readFileSync('scene.json', 'utf8'))
+    const src = ['src/client/showcase.ts'].map((f) => fs.readFileSync(f, 'utf8')).join('\n')
+    if (src.includes('openExternalUrl')) expect(scene.requiredPermissions).toContain('OPEN_EXTERNAL_LINK')
+  })
+})

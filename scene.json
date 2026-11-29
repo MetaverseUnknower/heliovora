@@ -9266,7 +9266,8 @@
     }
   },
   "requiredPermissions": [
-    "ALLOW_MEDIA_HOSTNAMES"
+    "ALLOW_MEDIA_HOSTNAMES",
+    "OPEN_EXTERNAL_LINK"
   ],
   "allowedMediaHostnames": [
     "d3leg80cqp7dv1.cloudfront.net"
