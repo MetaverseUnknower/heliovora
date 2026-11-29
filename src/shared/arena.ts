@@ -1,5 +1,10 @@
-// The arena: a big sphere around the star, centred in the scene, flattened by the scene's height limit
-// (log2(parcels + 1) × 20 m). Everything outside the scene's parcels or above that limit is hidden.
+// The arena: a big sphere around the star, centred in the scene, flattened by the scene's height limit. Everything
+// outside the scene's parcels, below the ground or above that limit is hidden (unity-explorer ConfigureSceneMaterial's
+// vertical clipping, -0.01 .. height). In Genesis City the height is log2(parcels + 1) × 20 m (263 m here); everywhere
+// else, a World and the local preview included, it's a fixed 330 m (ParcelMathHelper.FIXED_SCENE_HEIGHT;
+// LoadScenePointerSystemBase limits by parcels only when realmData.IsGenesis()). Heliovora is a World (playtest: "seems
+// to be a vertical limitation on flight that does not match the horizontal area": it was capped at the Genesis height).
+export const WORLD_HEIGHT = 330
 import { PARCELS_SIDE } from '../config'
 import { Vec3 } from './vec'
 
@@ -7,7 +12,7 @@ export type Arena = { center: Vec3; radius: number; floorY: number; ceilY: numbe
 
 export function arenaFor(side: number): Arena {
   const sceneMax = side * 16
-  const ceilY = Math.log2(side * side + 1) * 20 - 10
+  const ceilY = WORLD_HEIGHT - 10
   const floorY = 10
   const radius = sceneMax / 2 - 12
   // the star keeps its size in a bigger arena (more room to fly, not a bigger target); small test worlds shrink it

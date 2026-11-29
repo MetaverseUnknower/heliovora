@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { arenaFor } from '../src/shared/arena'
+import { ARENA, arenaFor, WORLD_HEIGHT } from '../src/shared/arena'
 
-const limit = (side: number) => Math.log2(side * side + 1) * 20
+// a World's height limit is fixed (unity-explorer FIXED_SCENE_HEIGHT), whatever its size
+const limit = (_side: number) => WORLD_HEIGHT
 
 describe('arenaFor', () => {
   it('fits a 16×16 world', () => {
@@ -43,5 +44,12 @@ describe('the garden world', () => {
     }
     expect(PLANET.c.y + PLANET.r).toBeLessThan(ARENA.ceilY + 10)
     expect(PLANET.c.y - PLANET.r).toBeGreaterThan(0)
+  })
+})
+
+describe('the arena uses a World\'s height (playtest: "a vertical limitation on flight that does not match the horizontal area")', () => {
+  it('flies up to 10 m under the World ceiling (330 m), not the Genesis City one (263 m for this many parcels)', () => {
+    expect(ARENA.ceilY).toBe(WORLD_HEIGHT - 10)
+    expect(ARENA.ceilY).toBeGreaterThan(Math.log2(ARENA.sceneMax / 16 * (ARENA.sceneMax / 16) + 1) * 20)
   })
 })
