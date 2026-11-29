@@ -12,7 +12,7 @@ import { myAddress } from './me'
 
 export type Intent =
   | { kind: 'board'; fighter: number; seat: Seat }
-  | { kind: 'leave' }
+  | { kind: 'leave'; why: 1 | 2 | 3 } // 1 stepped off your pad, 2 held Ctrl, 3 the RETURN button (logged by the server)
   | { kind: 'pose'; pose: Pose }
   | { kind: 'rolled' }
   | { kind: 'hit'; target: HitTarget; from: Vec3 }
@@ -34,7 +34,7 @@ export function setupNet() {
     })
     sendIntent = (i) => {
       if (i.kind === 'board') void room.send('board', { fighter: i.fighter, seat: i.seat })
-      else if (i.kind === 'leave') void room.send('leave', { v: 1 })
+      else if (i.kind === 'leave') void room.send('leave', { v: i.why })
       else if (i.kind === 'pose') void room.send('pose', { ...i.pose, jets: i.pose.jets ?? 0 })
       else if (i.kind === 'rolled') void room.send('rolled', { v: 1 })
       else if (i.kind === 'hit') {

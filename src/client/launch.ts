@@ -37,8 +37,8 @@ const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms %
 /** Leave your fighter and go back to the carrier: hold Ctrl (the explorer's walk key, nothing in a fighter), or the
  *  HUD's button (playtest: "i cannot seem to get out of the camera once i go in"). The server frees the seat and the
  *  system below puts you back on the deck. */
-export function leaveFighter() {
-  if (mySeat()) send({ kind: 'leave' })
+export function leaveFighter(why: 2 | 3 = 3) {
+  if (mySeat()) send({ kind: 'leave', why })
 }
 
 export function setupLaunch() {
@@ -47,7 +47,7 @@ export function setupLaunch() {
     const aboard = !!mySeat() && (hudState.mode === 'pilot' || hudState.mode === 'copilot' || hudState.mode === 'watch')
     const r = holdStep(hold, aboard && inputSystem.isPressed(InputAction.IA_WALK), Date.now() / 1000)
     hold = r.state
-    if (r.fire) leaveFighter()
+    if (r.fire) leaveFighter(2)
   })
 
   onEvent((e: RunEvent) => {

@@ -201,7 +201,7 @@ export function setupHangar() {
       const r = padStep(walk, at >= 0 && pads[at].shown ? at : -1, Date.now() / 1000, padSpots, s ? { fighter: s.fighterId, seat: s.seat } : null, runView()?.phase ?? 'waiting', airborne)
       walk = r.state
       if (r.intent?.kind === 'board') send({ kind: 'board', fighter: r.intent.fighter, seat: r.intent.seat })
-      else if (r.intent?.kind === 'leave') send({ kind: 'leave' })
+      else if (r.intent?.kind === 'leave') send({ kind: 'leave', why: 1 })
     } else walk = newPadWalk()
   })
 

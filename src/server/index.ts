@@ -1,6 +1,7 @@
 // The authoritative half: runs the fight, feeds it what clients report, publishes its state. Clients only ask.
 import { engine } from '@dcl/sdk/ecs'
-import { onLeaveScene } from '@dcl/sdk/players'
+import { onEnterScene, onLeaveScene } from '@dcl/sdk/players'
+import { LEAVE_GRACE_S, newGrace, noteEntered, noteLeft, takeDue } from '../shared/leaveGrace'
 import { room } from '../messages'
 import { DEBUG, DEBUG_BOSS_HP, DEBUG_FAKE_PILOT } from '../config'
 import { ARENA } from '../shared/arena'
@@ -30,7 +31,13 @@ export function startServer() {
     const ok = run.board(who(ctx.from), d.fighter, d.seat === 'copilot' ? 'copilot' : ('pilot' as Seat))
     log(`board ${who(ctx.from)} ${d.fighter} ${d.seat} ${ok ? 'ok' : 'refused'}`)
   })
-  room.onMessage('leave', (_, ctx) => ctx && run.leave(who(ctx.from)))
+  // why someone left is logged (playtest: "i got left behind by a mission again")
+  const WHY = ['?', 'stepped off their pad', 'held Ctrl', 'pressed RETURN TO THE CARRIER']
+  room.onMessage('leave', (d, ctx) => {
+    if (!ctx) return
+    log(`leave ${who(ctx.from)}: ${WHY[d.v] ?? d.v}`)
+    run.leave(who(ctx.from))
+  })
   room.onMessage('pose', (d, ctx) => ctx && run.pose(who(ctx.from), d))
   room.onMessage('rolled', (_, ctx) => ctx && run.rolled(who(ctx.from)))
   room.onMessage('hit', (d, ctx) => {
@@ -47,7 +54,25 @@ export function startServer() {
     }
     run.hurt(who(ctx.from), d.amount, d.cause === 'corona' ? 'corona' : d.cause === 'star' ? 'star' : d.cause === 'arc' ? 'arc' : 'flare')
   })
-  onLeaveScene((userId) => run.leave(normalizeAddress(userId)))
+  // leaving the scene only unseats you if you're still gone LEAVE_GRACE_S later: the launch's teleport into the parking
+  // box read as leaving, and the run was abandoned 1.7 s after launch (shared/leaveGrace.ts)
+  let grace = newGrace()
+  onLeaveScene((userId) => {
+    log(`left the scene ${normalizeAddress(userId)}`)
+    grace = noteLeft(grace, normalizeAddress(userId), Date.now() / 1000)
+  })
+  onEnterScene((p) => {
+    if (grace[normalizeAddress(p.userId)] !== undefined) log(`back in the scene ${normalizeAddress(p.userId)}`)
+    grace = noteEntered(grace, normalizeAddress(p.userId))
+  })
+  engine.addSystem(() => {
+    const r = takeDue(grace, Date.now() / 1000)
+    grace = r.state
+    for (const id of r.due) {
+      log(`leave ${id}: gone from the scene ${LEAVE_GRACE_S} s`)
+      run.leave(id)
+    }
+  })
 
   // DEBUG_FAKE_PILOT: a pilot that isn't there, circling the star, for testing the copilot seat alone
   const fake = 'fake-pilot'

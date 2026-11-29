@@ -245,7 +245,7 @@ function Hud() {
       {/* phones have no Ctrl to hold, and their cursor's never locked: a small way out, top left, always there aboard */}
       {(flying || h.mode === 'watch') && h.phone ? (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 12, top: 84 } }}>
-          <Button text={t('leaveButton')} width={190} size={11} onClick={leaveFighter} />
+          <Button text={t('leaveButton')} width={190} size={11} onClick={() => leaveFighter(3)} />
         </UiEntity>
       ) : null}
       {flying ? (
@@ -275,7 +275,7 @@ function Hud() {
         <UiEntity uiTransform={{ positionType: 'absolute', position: { top: BANNER_TOP + 34 * bannerLines + 4 }, width: '100%', flexDirection: 'column', alignItems: 'center' }}>
           <Label value={t('clickToSteer')} fontSize={20} color={Color4.create(0.6, 1, 0.95, 0.95)} />
           {/* the cursor's free, so this can be clicked: the way out (or hold Ctrl) */}
-          <Button text={t('leaveButton')} width={300} size={16} onClick={leaveFighter} />
+          <Button text={t('leaveButton')} width={300} size={16} onClick={() => leaveFighter(3)} />
           <Label value={t('leaveHint')} fontSize={13} color={Color4.create(0.7, 0.85, 0.9, 0.9)} />
         </UiEntity>
       ) : null}
