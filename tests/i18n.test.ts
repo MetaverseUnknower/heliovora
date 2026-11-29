@@ -24,3 +24,16 @@ describe('i18n (playtest: "a language selector ... the 8 most popular languages 
     expect(tr('xx' as never, 'launching')).toBe('LAUNCHING')
   })
 })
+
+describe('the museums speak the player\'s language', () => {
+  const keys = ['musArchive', 'musShowcase', 'musHangar', 'musDoc', 'musSoon', 'musChapter', 'musModel', 'musTendril', 'musRift', 'musFlare', 'shSub', 'shIntro', 'shBy', 'shRarest', 'shIos', 'shVisit', 'rCommon', 'rUncommon', 'rRare', 'rLegendary', 'rMythic'] as const
+  it('every sign, plaque and button in all nine languages, placeholders kept', () => {
+    for (const l of LANGS)
+      for (const k of keys) {
+        const s = tr(l.code, k, { n: 3, name: 'X' })
+        expect(s.length).toBeGreaterThan(0)
+        expect(s).not.toMatch(/\{\w+\}/)
+        if (l.code !== 'en' && !['rRare'].includes(k)) expect([l.code, k, s]).not.toEqual([l.code, k, tr('en', k, { n: 3, name: 'X' })])
+      }
+  })
+})

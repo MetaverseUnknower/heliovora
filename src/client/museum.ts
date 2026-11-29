@@ -12,6 +12,9 @@ import { MAP, MUSEUM, inMuseum, SCREEN, SHIFT, slidePlaces } from '../shared/mus
 const X = (x: number) => x + SHIFT
 import { MUSEUM_SLIDES } from '../shared/museumSlides'
 import { carrierRoot } from './carrier'
+import { hudState } from './hudState'
+import { t } from './lang'
+import { Key, LANGS, tr } from '../shared/i18n'
 
 const IMG = 'assets/images/museum/'
 
@@ -29,6 +32,29 @@ export function panel(parent: Entity, x: number, y: number, z: number, w: number
   Material.setPbrMaterial(pic, { texture: tex, emissiveTexture: tex, emissiveColor: Color3.White(), emissiveIntensity: glow, roughness: 1, castShadows: false })
   return pic
 }
+
+// labels in the player's language (nine): each keeps how to write itself, and is rewritten when the language changes
+const live: { e: Entity; text: () => string }[] = []
+let liveLang = ''
+let liveSystem = false
+function keepLive(e: Entity, text: () => string) {
+  live.push({ e, text })
+  if (liveSystem) return
+  liveSystem = true
+  engine.addSystem(() => {
+    if (hudState.lang === liveLang) return
+    liveLang = hudState.lang
+    for (const l of live) TextShape.getMutable(l.e).text = l.text()
+  })
+}
+/** A label whose words follow the player's language (`text` is called again whenever it changes). */
+export function tlabel(parent: Entity, x: number, y: number, z: number, yaw: number, text: () => string, size: number, color?: Color4) {
+  const e = label(parent, x, y, z, yaw, text(), size, color)
+  keepLive(e, text)
+  return e
+}
+/** How wide a line reads, in Latin characters (CJK ones are about twice as wide). */
+const reads = (l: string) => [...l].reduce((n, c) => n + (/[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(c) ? 1.8 : 1), 0)
 
 export function label(parent: Entity, x: number, y: number, z: number, yaw: number, text: string, size: number, color = Color4.create(0.4, 1, 0.92, 1)) {
   const e = engine.addEntity()
@@ -61,12 +87,14 @@ function model(parent: Entity, src: string, x: number, y: number, z: number, s: 
 /** A specimen's plaque: a dark board with a cyan edge on a post just in front of its exhibit, tilted back toward you,
  *  its text on the board (playtest: over the plinth's glowing ring the label couldn't be read). `yaw` as a panel's
  *  (0 faces -z): the way you come at the specimen. Fixed, not a billboard. */
-function tag(parent: Entity, x: number, y: number, z: number, yaw: number, text: string, size: number) {
+function tag(parent: Entity, x: number, y: number, z: number, yaw: number, key: Key, size: number) {
   const rot = Quaternion.fromEulerDegrees(0, yaw, 0)
   const face = Vector3.rotate(Vector3.create(0, 0, -1), rot) // toward the reader
-  const lines = text.split('\n')
-  const w = Math.max(1.2, Math.max(...lines.map((l) => l.length)) * size * 0.075 + 0.3)
-  const h = lines.length * size * 0.17 + 0.25
+  // sized for its longest translation, so switching language never spills off the plate
+  const all = LANGS.map((l) => tr(l.code, key))
+  const w = Math.max(1.2, Math.max(...all.flatMap((t) => t.split('\n').map(reads))) * size * 0.075 + 0.3)
+  const h = Math.max(...all.map((t) => t.split('\n').length)) * size * 0.17 + 0.25
+  const text = t(key)
   const post = engine.addEntity()
   Transform.create(post, { parent, position: Vector3.create(x, 0.45, z), scale: Vector3.create(0.08, 0.9, 0.08) })
   MeshRenderer.setBox(post)
@@ -81,10 +109,11 @@ function tag(parent: Entity, x: number, y: number, z: number, yaw: number, text:
   Transform.create(edge, { parent, position: boardAt, rotation: tilt, scale: Vector3.create(w + 0.06, h + 0.06, 0.02) })
   MeshRenderer.setBox(edge)
   Material.setPbrMaterial(edge, { albedoColor: Color4.create(0.3, 1, 0.92, 1), emissiveColor: Color3.create(0.3, 1, 0.92), emissiveIntensity: 1.2 })
-  const t = engine.addEntity()
+  const te = engine.addEntity()
   const front = Vector3.rotate(Vector3.create(0, 0, -0.03), tilt)
-  Transform.create(t, { parent, position: Vector3.add(boardAt, front), rotation: tilt })
-  TextShape.create(t, { text, fontSize: size, textColor: Color4.create(0.88, 0.96, 1, 1), width: w - 0.2, textWrapping: false })
+  Transform.create(te, { parent, position: Vector3.add(boardAt, front), rotation: tilt })
+  TextShape.create(te, { text, fontSize: size, textColor: Color4.create(0.88, 0.96, 1, 1), width: w - 0.2, textWrapping: false })
+  keepLive(te, () => tr(hudState.lang, key))
   void face
 }
 
@@ -101,7 +130,7 @@ export function setupMuseum() {
     const run = places.filter((p) => MUSEUM_SLIDES[p.slide].chapter === ch)
     const mid = run.reduce((a, p) => ({ x: a.x + p.x / run.length, z: a.z + p.z / run.length }), { x: 0, z: 0 })
     const top = Math.max(...run.map((p) => p.y + p.h / 2))
-    label(r, mid.x, top + 0.55, mid.z, run[0].yaw, `CHAPTER ${ch}  ·  ${MUSEUM_SLIDES[run[0].slide].chapterTitle.toUpperCase()}`, 2.2)
+    tlabel(r, mid.x, top + 0.55, mid.z, run[0].yaw, () => `${t('musChapter', { n: ch })}  ·  ${MUSEUM_SLIDES[run[0].slide].chapterTitle.toUpperCase()}`, 2.2)
   }
 
   // the outbreak map across the east wall
@@ -110,11 +139,11 @@ export function setupMuseum() {
 
   // the documentary on the west wall: heard only in here (a poster until it's hosted: briefings.ts DOCUMENTARY_VIDEO)
   const screen = panel(r, SCREEN.x, SCREEN.y, SCREEN.z, SCREEN.w, SCREEN.h, -90, IMG + 'slide_00.jpg', 0.6)
-  label(r, SCREEN.x + 0.1, SCREEN.y + SCREEN.h / 2 + 0.6, SCREEN.z, -90, 'THE HELIOVORA  ·  A DOCUMENTARY', 2.6)
+  tlabel(r, SCREEN.x + 0.1, SCREEN.y + SCREEN.h / 2 + 0.6, SCREEN.z, -90, () => t('musDoc'), 2.6)
   if (DOCUMENTARY_VIDEO) {
     VideoPlayer.create(screen, { src: DOCUMENTARY_VIDEO, playing: true, loop: true, volume: 0 })
     Material.setBasicMaterial(screen, { texture: Material.Texture.Video({ videoPlayerEntity: screen }) })
-  } else label(r, SCREEN.x + 0.1, SCREEN.y - SCREEN.h / 2 - 0.5, SCREEN.z, -90, 'COMING SOON', 1.8, Color4.create(1, 0.8, 0.4, 1))
+  } else tlabel(r, SCREEN.x + 0.1, SCREEN.y - SCREEN.h / 2 - 0.5, SCREEN.z, -90, () => t('musSoon'), 1.8, Color4.create(1, 0.8, 0.4, 1))
 
   // the specimens
   const C = { x: X(590), y: 3.2, z: 26 }
@@ -125,13 +154,13 @@ export function setupMuseum() {
     { e: model(r, 'canopy_trunks', C.x, C.y, C.z, 1.15), tilt: Quaternion.fromEulerDegrees(31, 0, -21), rate: 19 }
   ]
   void sun
-  tag(r, C.x - 2.4, 0, C.z, 90, 'MODEL: A MATURE ENCLOSURE\nplates, fronds and trunks round a living star', 0.9)
+  tag(r, C.x - 2.4, 0, C.z, 90, 'musModel', 0.9)
   model(r, 'tendril', X(557), 0.85, 9.5, 2.2, true)
   glass(r, X(557), 2.4, 9.5, 3.8, 3.1, 2.8)
-  tag(r, X(557), 0, 11.6, 180, 'SPECIMEN: TENDRIL\na reflex that becomes a weapon', 0.8)
-  const cases: [string, number, number, string][] = [
-    ['core_eye', 0.7, MUSEUM.walls[0], 'SPECIMEN: RIFT TISSUE\nvented when the canopy overheats'],
-    ['flare', 0.5, MUSEUM.walls[1], 'SPECIMEN: A CAPTURED FLARE']
+  tag(r, X(557), 0, 11.6, 180, 'musTendril', 0.8)
+  const cases: [string, number, number, Key][] = [
+    ['core_eye', 0.7, MUSEUM.walls[0], 'musRift'],
+    ['flare', 0.5, MUSEUM.walls[1], 'musFlare']
   ]
   for (const [src, s, z, text] of cases) {
     if (src === 'core_eye') {
@@ -149,8 +178,8 @@ export function setupMuseum() {
     tag(r, MUSEUM.wx1 + 3.0, 0, z, -90, text, 0.7)
   }
   // the sign over the doorway, both sides
-  label(r, MUSEUM.door.x0 - 0.1, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, 90, 'XENOBOTANY ARCHIVE', 2.6)
-  label(r, MUSEUM.x0 + 0.15, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, -90, 'HANGAR DECK', 2)
+  tlabel(r, MUSEUM.door.x0 - 0.1, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, 90, () => t('musArchive'), 2.6)
+  tlabel(r, MUSEUM.x0 + 0.15, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, -90, () => t('musHangar'), 2)
   // lamps
   for (const [x, z] of [[X(566), 12.5], [X(566), 39.5], [X(586), 12.5], [X(586), 39.5]])
     {
