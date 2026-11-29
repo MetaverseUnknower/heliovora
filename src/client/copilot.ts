@@ -9,7 +9,7 @@ import { Color3, Quaternion } from '@dcl/sdk/math'
 import { newFire, stepFire, FireState } from '../shared/fire'
 import { fighterTraits } from '../shared/fighterTraits'
 import { forward } from '../shared/flight'
-import { clampTurret } from '../shared/turret'
+import { turretAim } from '../shared/turret'
 import { ARENA } from '../shared/arena'
 import { add, scale, Vec3 } from '../shared/vec'
 import { view } from './dark'
@@ -24,14 +24,16 @@ import { parkAvatar, placeCamera, TURRET_AT, useCamera } from './rig'
 import { Transform } from '@dcl/sdk/ecs'
 
 const DEG_PER_PX = 0.15
-type Copilot = { id: number; yawRel: number; pitch: number; fire: FireState }
+// the aim is held in the world (yaw, pitch: the world's; null until the first pose), the turret turning under it (yawRel,
+// pitchRel: over the ship) as the pilot turns: shared/turret.ts turretAim
+type Copilot = { id: number; yaw: number | null; pitch: number; yawRel: number; pitchRel: number; fire: FireState }
 let c: Copilot | null = null
 export const copilotState = () => c
 
 export function startCopilot(id: number) {
   parkAvatar()
   useCamera(true)
-  c = { id, yawRel: 0, pitch: 10, fire: newFire() }
+  c = { id, yaw: null, pitch: 10, yawRel: 0, pitchRel: 10, fire: newFire() }
   hudState.mode = 'copilot'
 }
 let lastStarD: number | null = null
@@ -64,10 +66,20 @@ export function setupCopilot() {
     const p = fleetPose(c.id)
     if (!p) return
     const i = readInput(hudState.phone)
-    const t = clampTurret(c.yawRel + (i.mouseDx + (hudState.phone ? i.keyYaw : i.roll) * 120 * dt / DEG_PER_PX) * DEG_PER_PX, c.pitch - (i.mouseDy - (hudState.phone ? i.keyPitch : i.thrust) * 90 * dt / DEG_PER_PX) * DEG_PER_PX)
-    c.yawRel = t.yawRel
+    // the mouse (or keys) move the aim in the world; the turret turns under it as the pilot turns (playtest: "copilot
+    // is pretty much unplayable because your cursor is moving relative to the ship")
+    if (c.yaw === null) {
+      c.yaw = p.yaw + c.yawRel
+      c.pitch = p.pitch + c.pitchRel
+    }
+    const t = turretAim({ yaw: c.yaw, pitch: c.pitch }, p.yaw, p.pitch,
+      (i.mouseDx + (hudState.phone ? i.keyYaw : i.roll) * 120 * dt / DEG_PER_PX) * DEG_PER_PX,
+      -(i.mouseDy - (hudState.phone ? i.keyPitch : i.thrust) * 90 * dt / DEG_PER_PX) * DEG_PER_PX)
+    c.yaw = t.yaw
     c.pitch = t.pitch
-    const aim = forward(p.yaw + c.yawRel, p.pitch + c.pitch)
+    c.yawRel = t.yawRel
+    c.pitchRel = t.pitchRel
+    const aim = forward(c.yaw, c.pitch)
     const turret = onFighter(p, TURRET_AT)
     // behind and above the turret, far enough back that the fighter doesn't fill the gunner's view
     const raw = add(add(turret, scale(aim, -12)), { x: 0, y: 4, z: 0 })
@@ -80,7 +92,7 @@ export function setupCopilot() {
     view.look = look
     // turn the turret model to match
     const m = fleetModel(c.id)
-    if (m) Transform.getMutable(m.turret).rotation = Quaternion.fromEulerDegrees(-c.pitch, c.yawRel, 0)
+    if (m) Transform.getMutable(m.turret).rotation = Quaternion.fromEulerDegrees(-c.pitchRel, c.yawRel, 0)
 
     const shot = stepFire(c.fire, i.fire, i.fireHeld, dt, fighterTraits(c.id).fireInterval) // the ship's guns
     c.fire = shot.state
