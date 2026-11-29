@@ -65,12 +65,13 @@ describe('the Species Showcase (playtest: "another xenobotany archive at the oth
 })
 
 describe('the documentary streams from Galaxy Gardeners\' media storage', () => {
-  it('every cut is https from the host scene.json allows, and a language not yet voiced plays the English', async () => {
+  it('every cut is https from the host scene.json allows, each language its own, and one without a cut plays the English', async () => {
     const { DOCUMENTARIES, documentaryFor, MEDIA_HOST } = await import('../src/shared/briefings')
     const scene = JSON.parse(require('fs').readFileSync('scene.json', 'utf8'))
     expect(scene.allowedMediaHostnames).toContain(MEDIA_HOST)
     expect(scene.requiredPermissions).toContain('ALLOW_MEDIA_HOSTNAMES')
     for (const url of Object.values(DOCUMENTARIES)) expect(url).toMatch(new RegExp(`^https://${MEDIA_HOST.replace(/\./g, '\\.')}/heliovora/`))
-    expect(documentaryFor('ko')).toBe(DOCUMENTARIES.en)
+    expect(documentaryFor('ko')).toMatch(/heliovora_ko_/)
+    expect(documentaryFor('xx' as never)).toBe(DOCUMENTARIES.en) // a language without a cut plays the English
   })
 })
