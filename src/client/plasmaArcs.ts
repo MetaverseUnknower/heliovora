@@ -20,7 +20,7 @@ function randomDir(): Vector3 {
 }
 
 /** Each frame, from the star view: the boss's state, whether it's bursting (the killing blow), the canopy's scale. */
-export function stepArcs(s: { dormant: boolean; phase: number; hpFrac: number; dying: boolean; hidden: boolean; canopyScale: number }) {
+export function stepArcs(s: { dormant: boolean; phase: number; hpFrac: number; victory?: number; hidden: boolean; canopyScale: number }) {
   const now = Date.now() / 1000
   while (arcs.length < ARC_MAX) {
     const e = engine.addEntity()
@@ -28,14 +28,16 @@ export function stepArcs(s: { dormant: boolean; phase: number; hpFrac: number; d
     GltfContainer.create(e, { src: 'assets/models/plasma_arc.glb' })
     arcs.push({ e, born: 0, life: 0, dir: Vector3.Up(), twist: 0, r: 0, seed: Math.random() * 100 })
   }
-  const want = s.hidden ? 0 : arcTarget(s)
-  const broken = s.dying ? 1 : brokenOf(s.hpFrac)
+  // on the win (victory 1..0): all of them raging, then fewer and smaller until none
+  const dying = s.victory !== undefined
+  const want = s.hidden ? 0 : dying ? Math.round(ARC_MAX * s.victory!) : arcTarget({ ...s, dying: false })
+  const broken = dying ? 1 : brokenOf(s.hpFrac)
   arcs.forEach((a, i) => {
     const age = now - a.born
     // a finished loop comes up again elsewhere, if this many should be up (staggered, so they don't rise in step)
-    if (age >= a.life && i < want && Math.random() < (s.dying ? 0.5 : 0.04)) {
+    if (age >= a.life && i < want && Math.random() < (dying ? 0.5 : 0.04)) {
       a.born = now
-      a.life = s.dying ? 1.8 + Math.random() * 1.2 : 3.5 + Math.random() * 3
+      a.life = dying ? 1.8 + Math.random() * 1.2 : 3.5 + Math.random() * 3
       a.dir = randomDir()
       a.twist = Math.random() * 360
       a.r = Math.random()
@@ -46,7 +48,7 @@ export function stepArcs(s: { dormant: boolean; phase: number; hpFrac: number; d
       t.scale = Vector3.Zero()
       return
     }
-    const span = arcSpan(broken, a.r) * (s.dying ? 1.4 : 1)
+    const span = arcSpan(broken, a.r) * (dying ? 0.6 + 0.8 * s.victory! : 1)
     // writhing: its height and lean flicker
     const w = 1 + 0.06 * Math.sin(now * 9 + a.seed) + 0.04 * Math.sin(now * 23 + a.seed * 3)
     const R = ARENA.starR * s.canopyScale

@@ -13,6 +13,7 @@ import { bossView, seenAt } from './me'
 import { onEvent } from './net'
 import { stepArcs } from './plasmaArcs'
 import { drawnAt } from './positions'
+import { victory } from '../shared/victory'
 
 const C = ARENA.center
 const V = (p: Vec3) => Vector3.create(p.x, p.y, p.z)
@@ -78,6 +79,9 @@ export function setupStarView() {
     Transform.create(e, { position: V(C), scale: Vector3.Zero() })
     return { e, src, tilt, rate, angle: Math.random() * 360, shown: '' }
   }
+  // which way each layer falls away on the win (victory.ts), and how it tumbles as it goes
+  const DRIFT = [Vector3.normalize(Vector3.create(0.6, 0.5, -0.6)), Vector3.normalize(Vector3.create(-0.7, -0.3, 0.5)), Vector3.normalize(Vector3.create(0.2, -0.8, -0.4))]
+  let bloomed = false
   const canopy = [
     layer((p) => `canopy_plates_p${p}`, Quaternion.fromEulerDegrees(12, 0, 8), 2.2),
     layer((p) => (p >= 3 ? 'canopy_fronds_p3' : 'canopy_fronds_p1'), Quaternion.fromEulerDegrees(-24, 0, 17), -3.4),
@@ -123,22 +127,26 @@ export function setupStarView() {
     roar = Math.max(0, roar - dt * 1.2)
     starFx.shake = Math.max(starFx.shake - dt * 2, roar * 0.6)
     const breathe = 1 + 0.015 * Math.sin(now / 600) + 0.12 * roar
-    const gone = dead ? Math.min(1, (now - deadAt) / 3000) : 0
-    if (dead && gone >= 1 && deadAt > 0) {
+    // the win (shared/victory.ts): the canopy falls away, the prominences calm, the star grows back to its full size;
+    // the garden world blooms as the last of the canopy goes
+    const v = dead ? victory((now - deadAt) / 1000) : null
+    if (v && v.canopyGone && !bloomed) {
       bloom()
-      deadAt = -1e12 // bloom once
+      bloomed = true
     }
+    if (!dead) bloomed = false
     // practice (the splash): a plain sun, burning gold, to fly round (playtest; shared/practiceSky.ts)
     const sun = hudState.mode === 'splash' && !dead
     const shine = dead || sun
     const asleep = !shine && (!b || b.dormant)
     // the canopy (LIV-241, tools/blender/canopy.py): plates, fronds and trunks round the star, each layer turning on its
     // own tilted axis so the pieces slide past each other; sealed asleep and in phase 1, cracking in 2, torn in 3; on
-    // the win it bursts outward, spinning, and is gone. The old crust and the black sleeping ball are retired.
-    const burst = dead ? gone : 0
-    const canopyS = sun || (dead && gone >= 1) ? 0 : R * breathe * (1 + 0.9 * burst * burst)
+    // the win its layers fall away from the star, each its own way, tumbling, and are gone. The old crust and the black
+    // sleeping ball are retired.
+    const fall = v ? v.fall : 0
+    const canopyS = sun || v?.canopyGone ? 0 : R * breathe * (1 + 0.3 * fall) * (fall > 0.75 ? (1 - fall) / 0.25 : 1)
     const phase = !b || b.dormant ? 1 : b.phase
-    canopy.forEach((c) => {
+    canopy.forEach((c, li) => {
       const src = c.src(phase)
       if (src !== c.shown) {
         c.shown = src
@@ -146,15 +154,18 @@ export function setupStarView() {
       }
       const t = Transform.getMutable(c.e)
       t.scale = Vector3.create(canopyS, canopyS, canopyS)
-      c.angle += dt * c.rate * (1 + 6 * burst)
-      t.rotation = Quaternion.multiply(c.tilt, Quaternion.fromEulerDegrees(0, c.angle, 0))
+      t.position = Vector3.add(V(C), Vector3.scale(DRIFT[li], R * 2.6 * fall * fall))
+      c.angle += dt * c.rate * (1 + 6 * fall)
+      const tumble = Quaternion.fromEulerDegrees(fall * 70 * (li + 1), 0, fall * 40)
+      t.rotation = Quaternion.multiply(tumble, Quaternion.multiply(c.tilt, Quaternion.fromEulerDegrees(0, c.angle, 0)))
     })
     // plasma looping out of the cracks as it breaks apart, and erupting as it bursts (plasmaArcs.ts)
-    stepArcs({ dormant: !b || b.dormant, phase, hpFrac: b ? b.hp / b.maxHp : 1, dying: dead && gone < 1, hidden: sun || (!dead && !b), canopyScale: canopyS / R || 1 })
+    // ...and on the win they rage, then calm, rooted on the star itself as it grows
+    stepArcs({ dormant: !b || b.dormant, phase, hpFrac: b ? b.hp / b.maxHp : 1, victory: v ? v.arcs : undefined, hidden: sun || (!dead && !b), canopyScale: v ? v.star : canopyS / R || 1 })
     Transform.getMutable(sleeper).scale = Vector3.Zero()
     Transform.getMutable(starParts.shell).scale = Vector3.Zero()
     // the gold star: just inside the canopy while it holds, full size once it's free (or in practice)
-    const starS = sun ? R * 1.1 : dead ? R * (0.92 + 0.18 * gone) : R * 0.92
+    const starS = sun ? R * 1.1 : v ? R * v.star : R * 0.92
     Transform.getMutable(starParts.star).scale = Vector3.create(starS, starS, starS)
     const light = LightSource.getMutable(glow)
     light.color = shine ? Color3.create(1, 0.78, 0.4) : Color3.create(0.75, 0.35, 1)
