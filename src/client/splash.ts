@@ -139,11 +139,10 @@ export function setupSplash() {
   engine.addSystem(() => {
     // the orbit behind the language screen and the briefing; practice drives its own chase camera
     if (hudState.mode !== 'splash' || splash.state.stage === 'practice') return
-    // the briefing over: when its video finishes (shared/briefingEnd.ts; the explorer honours loop: false), or, if it
-    // never started at all, well after its running time: on to the carrier, as the button would
+    // the briefing over, a second after its running time, before the explorer starts it over (it loops it
+    // whatever loop says; shared/briefingEnd.ts), or when it finishes or fails: on to the carrier, as the button would
     const len = BRIEFING_SECONDS[splash.state.lang]
-    const stuck = !!len && !watch.playingAt && Date.now() - briefingStarted > (len + 20) * 1000
-    if (splash.state.stage === 'briefing' && hudState.video && len && (briefingOver(watch, Date.now(), len) || stuck)) {
+    if (splash.state.stage === 'briefing' && hudState.video && len && briefingOver(watch, Date.now(), len, briefingStarted)) {
       go({ kind: 'continue' })
       return
     }
