@@ -1,33 +1,33 @@
 {
-  "voice": "nmmIJ8k3ukOa1CSFlor3",
-  "lines": [
-    {
-      "shot": "hollow",
-      "text": "Jardineiro. Uma Heliovora cresceu em volta da estrela deste sistema e está engolindo sua luz. O mundo jardim que orbita essa estrela está morrendo no escuro."
-    },
-    {
-      "shot": "carrier",
-      "text": "Sua missão: decolar do Seedbearer e rasgá-la."
-    },
-    {
-      "shot": "pads",
-      "text": "Fique numa plataforma de piloto para voar. Um segundo Jardineiro pode ocupar a do copiloto e operar a torreta."
-    },
-    {
-      "shot": "tendril",
-      "text": "Ela ataca com tentáculos. Desvie deles. Se um te pegar, lute para se soltar, ou deixe um companheiro te libertar a tiros."
-    },
-    {
-      "shot": "rift",
-      "text": "Cada ataque a superaquece, e ela abre uma fenda para liberar o calor. Esse é o ponto fraco. Chegue ao alcance e atire."
-    },
-    {
-      "shot": "controls",
-      "text": "Mouse para mirar. W e S, propulsão. A e D, giro. Um e três, deslizar. Espaço e Shift, subir e descer. E, turbo. F ou clique, atirar. Quatro, esquivar. Dois, meia-volta."
-    },
-    {
-      "shot": "reborn",
-      "text": "Fique longe da superfície: o calor e o plasma vão te queimar. Boa caçada."
-    }
-  ]
+ "voice": "nmmIJ8k3ukOa1CSFlor3",
+ "lines": [
+  {
+   "shot": "hollow",
+   "text": "Jardineiro. Uma Heliovora cresceu em volta da estrela deste sistema e está engolindo sua luz. O mundo jardim que orbita essa estrela está morrendo no escuro."
+  },
+  {
+   "shot": "carrier",
+   "text": "Sua missão: decolar do Seedbearer e rasgá-la."
+  },
+  {
+   "shot": "pads",
+   "text": "Fique numa plataforma de piloto para voar. Um segundo Jardineiro pode ocupar a do copiloto e operar a torreta."
+  },
+  {
+   "shot": "tendril",
+   "text": "Ela ataca com tentáculos. Desvie deles. Se um te pegar, lute para se soltar, ou deixe um companheiro te libertar a tiros."
+  },
+  {
+   "shot": "rift",
+   "text": "Cada ataque a superaquece, e ela abre uma fenda para liberar o calor. Esse é o ponto fraco. Chegue ao alcance e atire."
+  },
+  {
+   "shot": "controls",
+   "text": "Mouse para mirar. W e S, propulsão. A e D, giro. Dois e três, deslizar. Espaço e Shift, subir e descer. E, turbo. F ou clique, atirar. Quatro, esquivar. Um, meia-volta."
+  },
+  {
+   "shot": "reborn",
+   "text": "Fique longe da superfície: o calor e o plasma vão te queimar. Boa caçada."
+  }
+ ]
 }

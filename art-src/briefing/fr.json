@@ -1,33 +1,33 @@
 {
-  "voice": "nmmIJ8k3ukOa1CSFlor3",
-  "lines": [
-    {
-      "shot": "hollow",
-      "text": "Jardinier. Une Heliovora a poussé autour de l'étoile de ce système et dévore sa lumière. Le monde jardin qui orbite autour de cette étoile meurt dans le noir."
-    },
-    {
-      "shot": "carrier",
-      "text": "Ta mission : décoller du Seedbearer et l'éventrer."
-    },
-    {
-      "shot": "pads",
-      "text": "Place-toi sur une plateforme pilote pour voler. Un second Jardinier peut prendre la place copilote et tenir la tourelle."
-    },
-    {
-      "shot": "tendril",
-      "text": "Elle frappe avec des tentacules. Esquive-les. Si l'un t'attrape, débats-toi, ou laisse un ailier te libérer d'un tir."
-    },
-    {
-      "shot": "rift",
-      "text": "Chaque attaque la fait surchauffer, et elle ouvre une faille pour évacuer la chaleur. C'est son point faible. Approche-toi et tire."
-    },
-    {
-      "shot": "controls",
-      "text": "La souris pour viser. Z et S, poussée. Q et D, roulis. Un et trois, décalage. Espace et Maj, monter et plonger. E, boost. F ou clic, tir. Quatre, esquive. Deux, demi-tour."
-    },
-    {
-      "shot": "reborn",
-      "text": "Reste loin de sa surface : sa chaleur et son plasma te brûleront. Bonne chasse."
-    }
-  ]
+ "voice": "nmmIJ8k3ukOa1CSFlor3",
+ "lines": [
+  {
+   "shot": "hollow",
+   "text": "Jardinier. Une Heliovora a poussé autour de l'étoile de ce système et dévore sa lumière. Le monde jardin qui orbite autour de cette étoile meurt dans le noir."
+  },
+  {
+   "shot": "carrier",
+   "text": "Ta mission : décoller du Seedbearer et l'éventrer."
+  },
+  {
+   "shot": "pads",
+   "text": "Place-toi sur une plateforme pilote pour voler. Un second Jardinier peut prendre la place copilote et tenir la tourelle."
+  },
+  {
+   "shot": "tendril",
+   "text": "Elle frappe avec des tentacules. Esquive-les. Si l'un t'attrape, débats-toi, ou laisse un ailier te libérer d'un tir."
+  },
+  {
+   "shot": "rift",
+   "text": "Chaque attaque la fait surchauffer, et elle ouvre une faille pour évacuer la chaleur. C'est son point faible. Approche-toi et tire."
+  },
+  {
+   "shot": "controls",
+   "text": "La souris pour viser. Z et S, poussée. Q et D, roulis. Deux et trois, décalage. Espace et Maj, monter et plonger. E, boost. F ou clic, tir. Quatre, esquive. Un, demi-tour."
+  },
+  {
+   "shot": "reborn",
+   "text": "Reste loin de sa surface : sa chaleur et son plasma te brûleront. Bonne chasse."
+  }
+ ]
 }

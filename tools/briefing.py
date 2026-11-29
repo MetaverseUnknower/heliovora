@@ -20,18 +20,19 @@ FONTS = {'ja': '/System/Library/Fonts/ヒラギノ丸ゴ ProN W4.ttc', 'ko': '/S
 FONT = '/System/Library/Fonts/Supplemental/Arial Bold.ttf'
 GOLD, INK = (255, 205, 90), (235, 250, 255)
 # the words in the controls line that name an action, and the keys they light
-WORD_ACTIONS = {'mouse': ['mouse'], 'w': ['fwd'], 's': ['back'], 'a': ['rollL'], 'd': ['rollR'], '1': ['left'], 'one': ['left'],
+WORD_ACTIONS = {'mouse': ['mouse'], 'w': ['fwd'], 's': ['back'], 'a': ['rollL'], 'd': ['rollR'], '2': ['left'], 'two': ['left'],
                 '3': ['right'], 'three': ['right'], 'space': ['up'], 'shift': ['down'], 'e': ['boost'], 'f': ['fire'],
-                'click': ['click'], '4': ['dodge'], 'four': ['dodge'], '2': ['flip'], 'two': ['flip']}
+                'click': ['click'], '4': ['dodge'], 'four': ['dodge'], '1': ['flip'], 'one': ['flip']}
 # the same in the other languages' controls lines (each names its own keyboard guide's keys: art-src/briefing/<lang>.json)
 WORD_ACTIONS_IN = {
-    'es': {'ratón': ['mouse'], 'uno': ['left'], 'tres': ['right'], 'espacio': ['up'], 'mayús': ['down'], 'clic': ['click'], 'cuatro': ['dodge'], 'dos': ['flip']},
-    'pt': {'e': [], 'turbo': ['boost'], 'um': ['left'], 'três': ['right'], 'espaço': ['up'], 'clique': ['click'], 'quatro': ['dodge'], 'dois': ['flip']},
-    'fr': {'souris': ['mouse'], 'z': ['fwd'], 'q': ['rollL'], 'a': [], 'w': [], 'un': ['left'], 'trois': ['right'], 'espace': ['up'], 'maj': ['down'], 'clic': ['click'], 'quatre': ['dodge'], 'deux': ['flip']},
-    'de': {'maus': ['mouse'], 'eins': ['left'], 'drei': ['right'], 'leertaste': ['up'], 'umschalt': ['down'], 'klick': ['click'], 'vier': ['dodge'], 'zwei': ['flip']},
-    'ru': {'мышью': ['mouse'], 'мышь': ['mouse'], 'один': ['left'], 'три': ['right'], 'пробел': ['up'], 'клик': ['click'], 'четыре': ['dodge'], 'два': ['flip']},
-    'zh': {'鼠标': ['mouse'], '一': ['left'], '三': ['right'], '空格键': ['up'], '点击': ['click'], '四': ['dodge'], '二': ['flip']},
-    'ja': {'マウス': ['mouse'], 'スペース': ['up'], 'シフト': ['down'], 'クリック': ['click']},
+    'es': {'ratón': ['mouse'], 'dos': ['left'], 'tres': ['right'], 'espacio': ['up'], 'mayús': ['down'], 'clic': ['click'], 'cuatro': ['dodge'], 'uno': ['flip']},
+    'pt': {'e': [], 'turbo': ['boost'], 'dois': ['left'], 'três': ['right'], 'espaço': ['up'], 'clique': ['click'], 'quatro': ['dodge'], 'um': ['flip']},
+    'fr': {'souris': ['mouse'], 'z': ['fwd'], 'q': ['rollL'], 'a': [], 'w': [], 'deux': ['left'], 'trois': ['right'], 'espace': ['up'], 'maj': ['down'], 'clic': ['click'], 'quatre': ['dodge'], 'un': ['flip']},
+    'de': {'maus': ['mouse'], 'zwei': ['left'], 'drei': ['right'], 'leertaste': ['up'], 'umschalt': ['down'], 'klick': ['click'], 'vier': ['dodge'], 'eins': ['flip']},
+    'ru': {'мышью': ['mouse'], 'мышь': ['mouse'], 'два': ['left'], 'три': ['right'], 'пробел': ['up'], 'клик': ['click'], 'четыре': ['dodge'], 'один': ['flip']},
+    'zh': {'鼠标': ['mouse'], '二': ['left'], '三': ['right'], '空格键': ['up'], '点击': ['click'], '四': ['dodge'], '一': ['flip']},
+    # Japanese speech-to-text writes the numbers in kanji, and hears the E key as R
+    'ja': {'マウス': ['mouse'], 'スペース': ['up'], 'シフト': ['down'], 'クリック': ['click'], '二': ['left'], '三': ['right'], '四': ['dodge'], '一': ['flip'], 'r': ['boost']},
     'ko': {'마우스': ['mouse'], '스페이스': ['up'], '시프트': ['down'], '클릭': ['click']},
 }
 
@@ -104,7 +105,14 @@ def actions_of(lang, word):
         return own[w]
     # CJK speech-to-text runs words together: look for the language's key words inside it
     hits = [a for k, acts in own.items() if len(k) > 1 and k in w for a in acts]
-    return hits or WORD_ACTIONS.get(w, [])
+    if hits:
+        return hits
+    # Korean writes its particles onto the key: "2와", "1로", "E로" name 2, 1 and E
+    if lang == 'ko':
+        bare = re.sub(r'[\uac00-\ud7af]', '', w)
+        if bare != w and bare:
+            return WORD_ACTIONS.get(bare, [])
+    return WORD_ACTIONS.get(w, [])
 
 
 def words_of(lang, i, path):
@@ -126,12 +134,22 @@ def words_of(lang, i, path):
 def sentences(text, words):
     """The line split into sentences, each with the time its first word is spoken."""
     parts = [p.strip() for p in re.split(r'(?<=[.!?。！？])\s*', text) if p.strip()]
+    # Chinese and Japanese have no spaces and speech-to-text gives them a word a character: there each sentence takes
+    # as many words as it has characters (punctuation and spaces aside); counting spaces moved their captions on a
+    # sentence a word, so they ran ahead of the voice
+    bare = lambda t: re.sub(r'[\s.,!?;:。，、！？；：…—\-]', '', t)
+    by_chars = bool(re.search(r'[\u3040-\u30ff\u4e00-\u9fff]', text)) and not re.search(r'[\uac00-\ud7af]', text)
     out, wi = [], 0
     for p in parts:
-        n = max(1, len(p.split()))
         start = words[min(wi, len(words) - 1)]['start'] if words else 0
         out.append((start, p))
-        wi += n
+        if by_chars:
+            need, got = len(bare(p)), 0
+            while wi < len(words) and got < need:
+                got += max(1, len(bare(words[wi]['text'])))
+                wi += 1
+        else:
+            wi += max(1, len(p.split()))
     return out
 
 
@@ -192,7 +210,7 @@ def main(lang):
     vo = os.path.join(ROOT, 'art-src', 'briefing', lang)
     lengths = json.load(open(os.path.join(vo, 'lengths.json')))
     frames_dir = FRAMES
-    sky = Image.open(os.path.join(ROOT, 'assets', 'images', 'space-sky.jpg')).convert('RGBA')
+    sky = Image.open(os.path.join(ROOT, 'art-src', 'space-sky.jpg')).convert('RGBA')
     sky = sky.crop((0, 0, sky.width, sky.width * H // W)).resize((W, H)).point(lambda v: int(v * 0.55))
     tmp = tempfile.mkdtemp()
     n, starts = 0, []

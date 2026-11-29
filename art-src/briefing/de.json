@@ -1,33 +1,33 @@
 {
-  "voice": "nmmIJ8k3ukOa1CSFlor3",
-  "lines": [
-    {
-      "shot": "hollow",
-      "text": "Gärtner. Um den Stern dieses Systems ist eine Heliovora gewachsen und verschlingt sein Licht. Die Gartenwelt, die ihn umkreist, stirbt im Dunkeln."
-    },
-    {
-      "shot": "carrier",
-      "text": "Dein Auftrag: Starte vom Seedbearer und reiß sie auf."
-    },
-    {
-      "shot": "pads",
-      "text": "Stell dich auf eine Pilotenplattform, um zu fliegen. Ein zweiter Gärtner kann die Schützenplattform nehmen und den Geschützturm bedienen."
-    },
-    {
-      "shot": "tendril",
-      "text": "Sie schlägt mit Tentakeln zu. Weich ihnen aus. Packt dich einer, reiß dich los, oder lass dich von einem Flügelmann freischießen."
-    },
-    {
-      "shot": "rift",
-      "text": "Jeder Schlag überhitzt sie, und sie öffnet einen Riss, um die Hitze abzulassen. Das ist ihre Schwachstelle. Komm in Reichweite und feuere."
-    },
-    {
-      "shot": "controls",
-      "text": "Maus zum Zielen. W und S, Schub. A und D, rollen. Eins und drei, seitlich. Leertaste und Umschalt, steigen und sinken. E, Boost. F oder Klick, feuern. Vier, ausweichen. Zwei, Kehrtwende."
-    },
-    {
-      "shot": "reborn",
-      "text": "Halte Abstand zu ihrer Oberfläche: Hitze und Plasma verbrennen dich. Gute Jagd."
-    }
-  ]
+ "voice": "nmmIJ8k3ukOa1CSFlor3",
+ "lines": [
+  {
+   "shot": "hollow",
+   "text": "Gärtner. Um den Stern dieses Systems ist eine Heliovora gewachsen und verschlingt sein Licht. Die Gartenwelt, die ihn umkreist, stirbt im Dunkeln."
+  },
+  {
+   "shot": "carrier",
+   "text": "Dein Auftrag: Starte vom Seedbearer und reiß sie auf."
+  },
+  {
+   "shot": "pads",
+   "text": "Stell dich auf eine Pilotenplattform, um zu fliegen. Ein zweiter Gärtner kann die Schützenplattform nehmen und den Geschützturm bedienen."
+  },
+  {
+   "shot": "tendril",
+   "text": "Sie schlägt mit Tentakeln zu. Weich ihnen aus. Packt dich einer, reiß dich los, oder lass dich von einem Flügelmann freischießen."
+  },
+  {
+   "shot": "rift",
+   "text": "Jeder Schlag überhitzt sie, und sie öffnet einen Riss, um die Hitze abzulassen. Das ist ihre Schwachstelle. Komm in Reichweite und feuere."
+  },
+  {
+   "shot": "controls",
+   "text": "Maus zum Zielen. W und S, Schub. A und D, rollen. Zwei und drei, seitlich. Leertaste und Umschalt, steigen und sinken. E, Boost. F oder Klick, feuern. Vier, ausweichen. Eins, Kehrtwende."
+  },
+  {
+   "shot": "reborn",
+   "text": "Halte Abstand zu ihrer Oberfläche: Hitze und Plasma verbrennen dich. Gute Jagd."
+  }
+ ]
 }

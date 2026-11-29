@@ -9,15 +9,15 @@ export const BRIEFING_VIDEOS: Partial<Record<Lang, string>> = {
   // the English streams too (playtest: "still aint seeing any graphics": the briefing screen showed no video at all).
   // The local preview's server answers a byte-range request with the whole file and no content type, and the explorer's
   // video player on macOS (AVFoundation) needs ranges to stream: the copy in the scene never played there
-  en: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_en_v3.mp4',
-  es: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_es_v3.mp4',
-  pt: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_pt_v3.mp4',
-  fr: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_fr_v3.mp4',
-  de: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_de_v3.mp4',
-  ru: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_ru_v3.mp4',
-  zh: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_zh_v3.mp4',
-  ja: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_ja_v3.mp4',
-  ko: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_ko_v3.mp4'
+  en: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_en_v4.mp4',
+  es: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_es_v4.mp4',
+  pt: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_pt_v4.mp4',
+  fr: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_fr_v4.mp4',
+  de: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_de_v4.mp4',
+  ru: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_ru_v4.mp4',
+  zh: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_zh_v4.mp4',
+  ja: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_ja_v4.mp4',
+  ko: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_ko_v4.mp4'
 }
 
 /** The Heliovora documentary (../Heliovora-Documentary), on the museum's screen, one cut per language: too big for the
@@ -27,7 +27,7 @@ export const BRIEFING_VIDEOS: Partial<Record<Lang, string>> = {
 /** Each briefing's running time (s), from its cut: when it's over you're taken to the carrier (the explorer sends this
  *  video player no 'ended' event). Keep in step with the uploaded cuts. */
 export const BRIEFING_SECONDS: Partial<Record<Lang, number>> = {
-  en: 60.7, es: 70.3, pt: 69.9, fr: 64.5, de: 69.2, ru: 66.4, zh: 69.8, ja: 70.6, ko: 63.8
+  en: 60.2, es: 69.1, pt: 68.9, fr: 64.9, de: 68.6, ru: 66.3, zh: 70.9, ja: 68.2, ko: 64.5 // v4: strafe 2 / 3, U-turn 1
 }
 
 export const DOCUMENTARIES: Partial<Record<Lang, string>> = {

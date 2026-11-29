@@ -1,33 +1,33 @@
 {
-  "voice": "nmmIJ8k3ukOa1CSFlor3",
-  "lines": [
-    {
-      "shot": "hollow",
-      "text": "Gardener. A Heliovora has grown around this system's star and is swallowing its light. The garden world that orbits it is dying in the dark."
-    },
-    {
-      "shot": "carrier",
-      "text": "Your mission: launch from the Seedbearer and tear it open."
-    },
-    {
-      "shot": "pads",
-      "text": "Stand on a pilot pad to fly. A second Gardener can take the copilot pad and man the turret."
-    },
-    {
-      "shot": "tendril",
-      "text": "It strikes with tendrils. Dodge them. If one catches you, struggle free, or have a wingmate shoot you loose."
-    },
-    {
-      "shot": "rift",
-      "text": "Each strike overheats it, and it splits a rift open to vent. That's its weak point. Get in range and fire."
-    },
-    {
-      "shot": "controls",
-      "text": "Mouse to aim. W and S, thrust. A and D, roll. One and three, strafe. Space and Shift, climb and dive. E, boost. F or click, fire. Four, dodge. Two, U-turn."
-    },
-    {
-      "shot": "reborn",
-      "text": "Keep clear of its surface: its heat and plasma will burn you. Good hunting."
-    }
-  ]
+ "voice": "nmmIJ8k3ukOa1CSFlor3",
+ "lines": [
+  {
+   "shot": "hollow",
+   "text": "Gardener. A Heliovora has grown around this system's star and is swallowing its light. The garden world that orbits it is dying in the dark."
+  },
+  {
+   "shot": "carrier",
+   "text": "Your mission: launch from the Seedbearer and tear it open."
+  },
+  {
+   "shot": "pads",
+   "text": "Stand on a pilot pad to fly. A second Gardener can take the copilot pad and man the turret."
+  },
+  {
+   "shot": "tendril",
+   "text": "It strikes with tendrils. Dodge them. If one catches you, struggle free, or have a wingmate shoot you loose."
+  },
+  {
+   "shot": "rift",
+   "text": "Each strike overheats it, and it splits a rift open to vent. That's its weak point. Get in range and fire."
+  },
+  {
+   "shot": "controls",
+   "text": "Mouse to aim. W and S, thrust. A and D, roll. Two and three, strafe. Space and Shift, climb and dive. E, boost. F or click, fire. Four, dodge. One, U-turn."
+  },
+  {
+   "shot": "reborn",
+   "text": "Keep clear of its surface: its heat and plasma will burn you. Good hunting."
+  }
+ ]
 }
