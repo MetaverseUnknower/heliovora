@@ -44,8 +44,13 @@ export function leaveFighter(why: 2 | 3 = 3) {
 export function setupLaunch() {
   let hold = newHold()
   engine.addSystem(() => {
-    const aboard = !!mySeat() && (hudState.mode === 'pilot' || hudState.mode === 'copilot' || hudState.mode === 'watch')
-    const r = holdStep(hold, aboard && inputSystem.isPressed(InputAction.IA_WALK), Date.now() / 1000)
+    // only while you fly or work the turret: never in the launch cutscene, where the parked avatar's keys misread
+    const aboard = !!mySeat() && (hudState.mode === 'pilot' || hudState.mode === 'copilot')
+    if (!aboard) {
+      hold = newHold() // armed only by a release seen while aboard
+      return
+    }
+    const r = holdStep(hold, inputSystem.isPressed(InputAction.IA_WALK), Date.now() / 1000)
     hold = r.state
     if (r.fire) leaveFighter(2)
   })

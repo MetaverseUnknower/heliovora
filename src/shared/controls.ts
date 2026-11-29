@@ -12,12 +12,15 @@ export function mouseLook(dx: number, dy: number, locked: boolean): { dx: number
 
 /** Hold Ctrl this long to leave your fighter and go back to the carrier (playtest: once aboard there was no way out). */
 export const HOLD_LEAVE_S = 1.5
-export type Hold = { since: number | null; fired: boolean }
-export const newHold = (): Hold => ({ since: null, fired: false })
-/** Fires once when the key has been held HOLD_LEAVE_S; letting go resets it. */
+export type Hold = { since: number | null; fired: boolean; armed: boolean }
+/** Not armed until the key's been seen up: a key that reads as down from the start (Ctrl, the explorer's walk key, read
+ *  as held while the avatar was parked: the server logged 'leave: held Ctrl' 2 s after launch) never counts. */
+export const newHold = (): Hold => ({ since: null, fired: false, armed: false })
+/** Fires once when the key has been held HOLD_LEAVE_S, counting only a hold that began after it was let go. */
 export function holdStep(s: Hold, held: boolean, t: number): { state: Hold; fire: boolean } {
-  if (!held) return { state: newHold(), fire: false }
+  if (!held) return { state: { since: null, fired: false, armed: true }, fire: false }
+  if (!s.armed) return { state: s, fire: false }
   const since = s.since ?? t
-  if (!s.fired && t - since >= HOLD_LEAVE_S) return { state: { since, fired: true }, fire: true }
-  return { state: { since, fired: s.fired }, fire: false }
+  if (!s.fired && t - since >= HOLD_LEAVE_S) return { state: { since, fired: true, armed: true }, fire: true }
+  return { state: { since, fired: s.fired, armed: true }, fire: false }
 }

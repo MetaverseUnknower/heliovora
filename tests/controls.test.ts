@@ -37,9 +37,34 @@ describe('holdToLeave (playtest: "i cannot seem to get out of the camera once i 
     return fired
   }
   it('fires once after Ctrl is held for HOLD_LEAVE_S', () => {
-    expect(run([[0, true], [HOLD_LEAVE_S - 0.1, true], [HOLD_LEAVE_S + 0.05, true], [HOLD_LEAVE_S + 1, true]])).toEqual([HOLD_LEAVE_S + 0.05])
+    expect(run([[-0.5, false], [0, true], [HOLD_LEAVE_S - 0.1, true], [HOLD_LEAVE_S + 0.05, true], [HOLD_LEAVE_S + 1, true]])).toEqual([HOLD_LEAVE_S + 0.05])
   })
   it('a tap, or a hold let go too soon, does nothing', () => {
     expect(run([[0, true], [0.3, false], [0.5, true], [0.5 + HOLD_LEAVE_S - 0.2, true], [2.5, false]])).toEqual([])
+  })
+})
+
+describe('holdToLeave only counts a hold that starts while you fly (playtest: "got left behind by a mission yet again": the server log said "leave: held Ctrl" 2 s after launch)', () => {
+  it('a key already down when you boarded never fires, however long it reads as held', () => {
+    let s = newHold()
+    let fired = false
+    for (let t = 0; t < 10; t += 0.1) {
+      const r = holdStep(s, true, t)
+      s = r.state
+      fired ||= r.fire
+    }
+    expect(fired).toBe(false)
+  })
+  it('let go, then held: that fires', () => {
+    let s = newHold()
+    s = holdStep(s, true, 0).state
+    s = holdStep(s, false, 0.5).state
+    let fired = false
+    for (let t = 1; t < 3; t += 0.1) {
+      const r = holdStep(s, true, t)
+      s = r.state
+      fired ||= r.fire
+    }
+    expect(fired).toBe(true)
   })
 })
