@@ -46,7 +46,7 @@ for i, (x, y, z, yaw) in enumerate([(-11, -26, -4, 205), (-5.5, -31, -6.5, 195),
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
 nt = w.node_tree
 env = nt.nodes.new('ShaderNodeTexEnvironment')
-env.image = bpy.data.images.load(os.path.join(ROOT, 'assets', 'images', 'space-sky.jpg'))
+env.image = bpy.data.images.load(os.path.join(ROOT, 'art-src', 'space-sky.jpg'))
 bg = next(n for n in nt.nodes if n.type == 'BACKGROUND')
 nt.links.new(env.outputs['Color'], bg.inputs['Color'])
 bg.inputs['Strength'].default_value = 0.9

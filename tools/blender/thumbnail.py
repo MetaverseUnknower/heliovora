@@ -75,7 +75,7 @@ for name, loc, s, (px, ry, yz) in ships:
 # the sky: the game's own starfield
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
 env = w.node_tree.nodes.new('ShaderNodeTexEnvironment')
-env.image = bpy.data.images.load(os.path.join(ROOT, 'assets', 'images', 'space-sky.jpg'))
+env.image = bpy.data.images.load(os.path.join(ROOT, 'art-src', 'space-sky.jpg'))
 bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND')
 w.node_tree.links.new(env.outputs['Color'], bg.inputs['Color'])
 bg.inputs['Strength'].default_value = 0.9

@@ -1,7 +1,7 @@
 import { engine } from '@dcl/sdk/ecs'
 import { getExplorerInformation } from '~system/Runtime'
 import { DEBUG } from '../config'
-import { buildArena, setSky } from './arena'
+import { buildArena } from './arena'
 import { setupAudio } from './audio'
 import { setupDark } from './dark'
 import { setupCheer } from './cheer'
@@ -31,12 +31,7 @@ import { setupFleet } from './fleet'
 import { setupStarView } from './starView'
 
 export function startClient() {
-  getExplorerInformation({})
-    .then((e) => {
-      hudState.phone = e.platform === 'mobile'
-      setSky(hudState.phone)
-    })
-    .catch(() => setSky(false))
+  getExplorerInformation({}).then((e) => (hudState.phone = e.platform === 'mobile')).catch(() => {})
   setupNet()
   buildArena()
   setupStarView()
