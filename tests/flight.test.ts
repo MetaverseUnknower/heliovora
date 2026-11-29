@@ -250,3 +250,11 @@ describe('extra bodies (practice: "a regular sun and planet they can fly around 
     expect(deepest).toBeGreaterThanOrEqual(planet.r)
   })
 })
+
+describe('dragScale (practice holds its orbit until you take the controls)', () => {
+  it('without drag a coasting ship keeps its speed; with it, it slows', () => {
+    const f0 = newFlight({ x: C.x - 150, y: C.y, z: C.z - 250 }, 0, 30)
+    expect(fly(f0, 5, {}, { ...space, dragScale: 0 }).speed).toBeCloseTo(30, 1)
+    expect(fly(f0, 5, {}, space).speed).toBeLessThan(20)
+  })
+})

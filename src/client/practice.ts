@@ -14,7 +14,7 @@ import { stickPitch } from '../shared/controls'
 import { Key } from '../shared/i18n'
 import { jetLevels } from '../shared/jets'
 import { Action, litActions } from '../shared/keyboard'
-import { practicePlanet, PRACTICE_ORBIT_S } from '../shared/practiceSky'
+import { practicePlanet, practiceStart, PRACTICE_SKY_T0 } from '../shared/practiceSky'
 import { RING, throughRing, wrapPractice } from '../shared/splash'
 import { TURN_RATE } from '../shared/tuning'
 import { add, scale } from '../shared/vec'
@@ -38,7 +38,8 @@ const NAMES: Record<Action, Key> = {
   mouse: 'actAim', click: 'actFire'
 }
 
-let p: { flight: Flight; cam: Cam | null; fire: FireState; taps: Taps; model: FighterModel; boosting: boolean; held: Record<string, number>; doingAt: number } | null = null
+// orbitHold: drag stays off until you touch thrust, strafe, climb or boost, so the starting orbit holds (practiceSky.ts)
+let p: { flight: Flight; cam: Cam | null; fire: FireState; taps: Taps; model: FighterModel; boosting: boolean; held: Record<string, number>; doingAt: number; orbitHold: boolean } | null = null
 let model: FighterModel | null = null
 
 // the ring in front of the carrier's bay: gold segments round a circle, facing north, practice only
@@ -90,9 +91,11 @@ function showPlanet(t: number | null) {
 
 export function startPractice() {
   if (!model) model = makeFighter(0)
-  skyT0 = Date.now() / 1000 - PRACTICE_ORBIT_S / 12 // the planet starts out ahead and to the right, in view
-  // out in the open south of the star, facing it
-  p = { flight: newFlight({ x: C.x, y: C.y, z: C.z - 260 }, 0, 15), cam: null, fire: newFire(), taps: newTaps(), model, boosting: false, held: {}, doingAt: 0 }
+  skyT0 = Date.now() / 1000 - PRACTICE_SKY_T0 // the planet starts out ahead, in view
+  // already in orbit round the sun (playtest: "on a path to orbit around the sun, not crash into it")
+  const s = practiceStart()
+  const flight = { ...newFlight(s.pos, s.yaw, 0), vel: s.vel, speed: Math.hypot(s.vel.x, s.vel.y, s.vel.z) }
+  p = { flight, cam: null, fire: newFire(), taps: newTaps(), model, boosting: false, held: {}, doingAt: 0, orbitHold: true }
 }
 export function stopPractice() {
   if (p) placeFighter(p.model, null)
@@ -119,13 +122,14 @@ export function setupPractice() {
     const dodge = tap.roll ?? (i.dodge ? 'right' : null)
     hudState.turning = Math.min(1, Math.abs(yaw) + Math.abs(pitch))
     const before = p.flight
+    if (i.thrust || i.strafe || i.lift || i.boost) p.orbitHold = false
     // the sun's pull and the planet's: practice your slingshots
     const skyT = now / 1000 - skyT0
     showPlanet(skyT)
     let f = stepFlight(
       before,
       { yaw, pitch, roll: i.roll, thrust: i.thrust, lift: i.lift, strafe: i.strafe, boost: i.boost, dodge, uTurn: i.uTurn },
-      { gravity: 1, steer: 1, drag: { x: 0, y: 0, z: 0 }, bodies: [practicePlanet(skyT)] },
+      { gravity: 1, steer: 1, drag: { x: 0, y: 0, z: 0 }, bodies: [practicePlanet(skyT)], dragScale: p.orbitHold ? 0 : 1 },
       dt
     )
     const wrapped = wrapPractice(f.pos)

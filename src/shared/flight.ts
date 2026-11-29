@@ -50,9 +50,10 @@ export type Flight = {
 /** gravity: the star's pull ×1, ×3 while it inhales, 0 when it shouldn't pull; steer scales the turn rates (0.2 while
  *  held); drag is a tow velocity (a tendril's); speedCap (held) slows it hard. */
 /** `carrierGone`: the carrier has jumped away (shared/carrier.ts), so its hull isn't there to hit. */
-/** A body besides the star (practice's planet): it pulls (gm, capped like the star) and it's solid (radius r). */
+/** `dragScale`: 0 lets a coasting ship keep its speed (practice holds its starting orbit until you take the controls).
+ *  A body besides the star (practice's planet): it pulls (gm, capped like the star) and it's solid (radius r). */
 export type Body = { c: Vec3; r: number; gm: number }
-export type FlightEnv = { gravity: number; steer: number; drag: Vec3; speedCap?: number; carrierGone?: boolean; bodies?: Body[] }
+export type FlightEnv = { gravity: number; steer: number; drag: Vec3; speedCap?: number; carrierGone?: boolean; bodies?: Body[]; dragScale?: number }
 
 const RAD = Math.PI / 180
 const wrap = (deg: number) => ((deg % 360) + 360) % 360
@@ -204,7 +205,7 @@ export function stepFlight(f: Flight, i: FlightInput, env: FlightEnv, dt: number
     a = add(a, scale(to, Math.min(GRAV_CAP, b.gm / (d * d)) / d))
   }
   a = add(a, boundary(f.pos).push)
-  vel = scale(add(vel, scale(a, dt)), Math.exp(-DRAG * dt))
+  vel = scale(add(vel, scale(a, dt)), Math.exp(-DRAG * (env.dragScale ?? 1) * dt))
   const cap = Math.min(VMAX, env.speedCap ?? Infinity)
   const sp = len(vel)
   if (sp > cap) vel = scale(vel, cap / sp)
