@@ -6,7 +6,7 @@
   "scripts": {
     "start": "tools/preview.sh",
     "build": "sdk-commands build",
-    "deploy": "sdk-commands deploy --target-content https://worlds-content-server.decentraland.org",
+    "deploy": "node tools/deploy-single.cjs deploy --target-content https://worlds-content-server.decentraland.org",
     "test": "vitest run",
     "sounds": "bash tools/make-sounds.sh",
     "server-logs": "sdk-commands scene-insights tail",
