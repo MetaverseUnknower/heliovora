@@ -6,6 +6,7 @@ import { engine, inputSystem, InputAction, PointerEventType, PointerLock, Primar
 import { mouseLook } from '../shared/controls'
 import { hudState } from './hudState'
 import { onRightHalf } from '../shared/touch'
+import { stepPhoneStick } from '../shared/phoneStick'
 
 export type FrameInput = {
   mouseDx: number // screen pixels this frame
@@ -32,16 +33,30 @@ const axis = (pos: InputAction, neg: InputAction) => (held(pos) ? 1 : 0) - (held
 
 /** On a phone Decentraland's left joystick steers (inverted: pull back to climb) and the engines run at cruise; taps
  *  on the right half of the screen and F fire, E boosts, and the jump button dodges. */
+// the phone's stick, built up while held (shared/phoneStick.ts)
+let stick = { yaw: 0, pitch: 0, at: 0 }
+function phoneStick() {
+  const now = Date.now() / 1000
+  const dt = stick.at ? Math.min(0.1, Math.max(0, now - stick.at)) : 0
+  stick = {
+    yaw: stepPhoneStick(stick.yaw, axis(InputAction.IA_RIGHT, InputAction.IA_LEFT), dt),
+    pitch: stepPhoneStick(stick.pitch, -axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD), dt), // inverted
+    at: now
+  }
+  return stick
+}
+
 export function readInput(phone = false): FrameInput {
   const info = PrimaryPointerInfo.getOrNull(engine.RootEntity)
   const click = inputSystem.getInputCommand(InputAction.IA_POINTER, PointerEventType.PET_DOWN)
   const right = !phone || onRightHalf(info?.screenCoordinates?.x, UiCanvasInformation.getOrNull(engine.RootEntity)?.width)
-  if (phone)
+  if (phone) {
+    const st = phoneStick()
     return {
       mouseDx: 0,
       mouseDy: 0,
-      keyYaw: axis(InputAction.IA_RIGHT, InputAction.IA_LEFT),
-      keyPitch: -axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD), // inverted
+      keyYaw: st.yaw,
+      keyPitch: st.pitch,
       roll: 0,
       strafe: 0,
       thrust: 1,
@@ -55,6 +70,7 @@ export function readInput(phone = false): FrameInput {
       uTurn: down(InputAction.IA_ACTION_3), // 1 (playtest: "strafe is 2 and 3 and uturn is 1"; was 2)
       leave: false
     }
+  }
   // the mouse steers only while the cursor is locked; the click that locks it doesn't fire (playtest)
   const locked = PointerLock.getOrNull(engine.CameraEntity)?.isPointerLocked ?? true
   hudState.cursorFree = !locked
