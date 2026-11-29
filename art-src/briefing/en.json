@@ -1,14 +1,41 @@
 {
   "voice": "nmmIJ8k3ukOa1CSFlor3",
   "lines": [
-    {"shot": "garden", "text": "Gardener. Every garden in the galaxy grows by starlight."},
-    {"shot": "hollow", "text": "Something has been hollowing the stars out from the inside. Now it has taken the star that lights this world. We call it the Hollow."},
-    {"shot": "carrier", "text": "The carrier Seedbearer is in range, with five fighters aboard. Your squadron's orders: burn it out."},
-    {"shot": "pads", "text": "On the hangar deck, walk onto a pilot pad to fly. Once a ship has its pilot, a second Gardener can take the copilot's pad and work its turret."},
-    {"shot": "launch", "text": "The squadron launches together. Out there it's dark. Steer by the stars and your radar."},
-    {"shot": "tendril", "text": "When it reaches for you with a tendril, dodge. If it catches you, struggle free, or let a wingmate shoot you loose."},
-    {"shot": "rift", "text": "After every attack, its rift opens. That's the only time it can be hurt. Get in range, and fire."},
-    {"shot": "controls", "text": "Point your ship with the mouse. W and S to thrust. A and D to roll, one and three to strafe. Space and Shift to climb and dive. E to boost. F, or click, to fire. Four to dodge. Two for a cobra turn."},
-    {"shot": "reborn", "text": "Burn the Hollow out, and the star burns gold again. Good hunting, Gardener."}
+    {
+      "shot": "garden",
+      "text": "Gardener. This world has lived on its star's light since its first seed took root."
+    },
+    {
+      "shot": "hollow",
+      "text": "Now something has grown around that star. A Heliovora: a living canopy that swallows starlight. Pilots call it the Hollow. Beneath it, the gardens are dying in the dark."
+    },
+    {
+      "shot": "carrier",
+      "text": "But their seeds are still alive, waiting for the light. The carrier Seedbearer has brought five fighters to break the canopy open. That's why you're here."
+    },
+    {
+      "shot": "pads",
+      "text": "On the hangar deck, walk onto a pilot pad to fly. Once a ship has its pilot, a second Gardener can take the copilot's pad and work its turret."
+    },
+    {
+      "shot": "launch",
+      "text": "The squadron launches together. Out there it's dark. Steer by the stars and your radar."
+    },
+    {
+      "shot": "tendril",
+      "text": "When it reaches for you with a tendril, dodge. If it catches you, struggle free, or let a wingmate shoot you loose."
+    },
+    {
+      "shot": "rift",
+      "text": "When its tendrils strike, the Hollow overheats, and splits a rift open to vent the heat. That's when it can be hurt. Get in range, and fire."
+    },
+    {
+      "shot": "controls",
+      "text": "Point your ship with the mouse. W and S to thrust. A and D to roll, one and three to strafe. Space and Shift to climb and dive. E to boost. F, or click, to fire. Four to dodge. Two for a cobra turn."
+    },
+    {
+      "shot": "reborn",
+      "text": "Tear the Hollow open, let the light back in, and the flowers will open again. Good hunting, Gardener."
+    }
   ]
 }
