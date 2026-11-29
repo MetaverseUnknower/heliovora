@@ -77,19 +77,30 @@ describe('achievements (playtest: "add leaderboards and achievements")', () => {
     }
     expect(has('a', 'slingshot')).toBe(false)
   })
+  it('bullseye now the star needs waking (playtest: "not convinced i am getting achievements"): the first shot you land while the rift is open goes into it', () => {
+    fly()
+    for (let k = 0; k < 3; k++) {
+      now += 200
+      run.hit('a', 'star', { x: C.x + 60, y: C.y, z: C.z }) // waking it: these don't count against it
+    }
+    now += 200
+    run.debugOpen()
+    run.hit('a', 'core', { x: C.x + 60, y: C.y, z: C.z })
+    expect(has('a', 'bullseye')).toBe(true)
+  })
+  it('no bullseye if your first shot at the open rift strikes the shell beside it', () => {
+    fly()
+    run.debugOpen()
+    run.hit('a', 'star', { x: C.x + 60, y: C.y, z: C.z })
+    now += 200
+    run.hit('a', 'core', { x: C.x + 60, y: C.y, z: C.z })
+    expect(has('a', 'bullseye')).toBe(false)
+  })
   it('bullseye: your first shot of the run lands in the open rift; not if it is a later one', () => {
     fly()
     run.debugOpen()
     run.hit('a', 'core', { x: C.x + 60, y: C.y, z: C.z })
     expect(has('a', 'bullseye')).toBe(true)
-  })
-  it('no bullseye when the first shot missed (star closed)', () => {
-    fly()
-    run.hit('a', 'star', { x: C.x + 60, y: C.y, z: C.z })
-    now += 200
-    run.debugOpen()
-    run.hit('a', 'core', { x: C.x + 60, y: C.y, z: C.z })
-    expect(has('a', 'bullseye')).toBe(false)
   })
   it('escape artist: struggling free', () => {
     fly()

@@ -1,4 +1,5 @@
 // The authoritative half: runs the fight, feeds it what clients report, publishes its state. Clients only ask.
+import { createKeeper } from '../shared/keeper'
 import { engine } from '@dcl/sdk/ecs'
 import { onEnterScene, onLeaveScene } from '@dcl/sdk/players'
 import { Storage } from '@dcl/sdk/server'
@@ -32,14 +33,19 @@ export function startServer() {
   })
   const names = new Map<string, string>() // display names, as players arrive
   const nameOf = (a: string) => names.get(a) || `${a.slice(0, 6)}…${a.slice(-4)}`
-  async function keepAchievement(a: string, id: Achievement) {
-    try {
-      const had = (await Storage.player.get<Achievement[]>(a, 'achievements.v1')) ?? []
-      if (had.includes(id)) return
-      await Storage.player.set(a, 'achievements.v1', [...had, id])
+  // one write at a time per player (shared/keeper.ts: several at once overwrote each other)
+  const keep = createKeeper(
+    async (a) => (await Storage.player.get<string[]>(a, 'achievements.v1')) ?? undefined,
+    async (a, v) => { await Storage.player.set(a, 'achievements.v1', v) },
+    (a, id) => {
       log(`achieved ${a} ${id}`)
       // to everyone: the one who earned it gets the full card, the rest a smaller one with their name
-      room.send('ev', { json: encodeEvent({ kind: 'achieved', id, a, who: nameOf(a) }) })
+      room.send('ev', { json: encodeEvent({ kind: 'achieved', id: id as Achievement, a, who: nameOf(a) }) })
+    }
+  )
+  async function keepAchievement(a: string, id: Achievement) {
+    try {
+      await keep(a, id)
     } catch (e) {
       log(`achievement not kept ${a} ${id}: ${String(e)}`)
     }
