@@ -3,7 +3,7 @@
 import { Billboard, BillboardMode, engine, Entity, GltfContainer, LightSource, Material, MaterialTransparencyMode, MeshCollider, MeshRenderer, TextShape, Transform } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { getPlayer } from '@dcl/sdk/players'
-import { BAY, HANGAR, HANGAR_SPOTS, SPAWN } from '../shared/formation'
+import { BAY, HANGAR, HANGAR_SPOTS, padSpot, SPAWN } from '../shared/formation'
 import { newPadWalk, Pad as PadSpot, padAt, padStep } from '../shared/pads'
 import { movePlayerTo } from '~system/RestrictedActions'
 import { getExplorerInformation } from '~system/Runtime'
@@ -103,8 +103,8 @@ export function setupHangar() {
   }
   HANGAR_SPOTS.forEach((s, i) => {
     parked[i] = makeFighter(i)
-    pad(i, 'pilot', s.x - 3.2, s.z - 9)
-    pad(i, 'copilot', s.x + 3.2, s.z - 9)
+    pad(i, 'pilot', padSpot(i, 'pilot').x, padSpot(i, 'pilot').z)
+    pad(i, 'copilot', padSpot(i, 'copilot').x, padSpot(i, 'copilot').z)
   })
   // navigation beacons on the carrier's outside, so it reads as a ship from out in the dark: red and green either side
   // of the bay and at its stern and bow, blinking slowly; a white strobe atop the command tower (carrier.py), a double

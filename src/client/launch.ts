@@ -6,7 +6,7 @@ import { engine, inputSystem, InputAction, Transform } from '@dcl/sdk/ecs'
 import { holdStep, newHold } from '../shared/controls'
 import { getPlayer } from '@dcl/sdk/players'
 import { ARENA } from '../shared/arena'
-import { BAY, formationSlot, HANGAR, HANGAR_SPOTS, launchPath, LEAD, onDeck, SPAWN } from '../shared/formation'
+import { BAY, formationSlot, HANGAR, HANGAR_SPOTS, launchPath, LEAD, onDeck, returnSpot, SPAWN } from '../shared/formation'
 import { forward } from '../shared/flight'
 import { RunEvent } from '../shared/run'
 import { LAUNCH_S } from '../shared/tuning'
@@ -39,6 +39,16 @@ const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms %
  *  system below puts you back on the deck. */
 export function leaveFighter(why: 2 | 3 = 3) {
   if (mySeat()) send({ kind: 'leave', why })
+}
+
+// the seat you last flew in: back from a mission you stand in front of its pad, facing your fighter (playtest: "can
+// they be standing in front of their pilot pads instead of all in the same spot"); never had one: the deck's spawn
+let lastSeat: { fighterId: number; seat: 'pilot' | 'copilot' } | null = null
+function backOnDeck() {
+  if (!lastSeat) return unparkAvatar(SPAWN, { x: SPAWN.x, y: 2, z: BAY.z })
+  const at = returnSpot(lastSeat.fighterId, lastSeat.seat)
+  const f = HANGAR_SPOTS[lastSeat.fighterId]
+  unparkAvatar(at, { x: f.x, y: 2, z: f.z })
 }
 
 export function setupLaunch() {
@@ -74,7 +84,7 @@ export function setupLaunch() {
       stopPilot()
       stopCopilot()
       useCamera(false)
-      if (parkedAt) unparkAvatar(SPAWN, { x: SPAWN.x, y: 2, z: BAY.z })
+      if (parkedAt) backOnDeck()
       parkedAt = 0
       watching = false
       hudState.mode = 'hangar'
@@ -85,6 +95,7 @@ export function setupLaunch() {
     const rv = runView()
     const fv = fighterViews()
     const seat = mySeat()
+    if (seat) lastSeat = { fighterId: seat.fighterId, seat: seat.seat }
     const t = phaseAge()
     if (rv?.phase === 'fighting') seenAt('fighting:' + rv.startedAt)
     // the squadron's launch takes LAUNCH_S; a latecomer's short one runs the same curve at double speed
@@ -182,7 +193,7 @@ export function setupLaunch() {
       } else placeCamera({ x: MID, y: 18, z: BAY.z + 6 }, ARENA.center)
     } else if (mine?.state === 'out' && parkedAt) {
       useCamera(false)
-      unparkAvatar(SPAWN, { x: SPAWN.x, y: 2, z: BAY.z })
+      backOnDeck()
       parkedAt = 0
       hudState.mode = 'hangar'
     }
@@ -192,13 +203,13 @@ export function setupLaunch() {
       const me = Transform.getOrNull(engine.PlayerEntity)
       if (me && !onDeck(me.position)) {
         lastDeckReturn = Date.now()
-        unparkAvatar(SPAWN, { x: SPAWN.x, y: 2, z: BAY.z })
+        backOnDeck()
       }
     }
     // left your seat mid-fight, or never had one: back on the deck
     if (!seat && parkedAt && rv && rv.phase !== 'won' && rv.phase !== 'lost') {
       useCamera(false)
-      unparkAvatar(SPAWN, { x: SPAWN.x, y: 2, z: BAY.z })
+      backOnDeck()
       parkedAt = 0
       hudState.mode = 'hangar'
     }

@@ -20,6 +20,17 @@ export function onDeck(p: Vec3): boolean {
 }
 // five abreast, 12.5 m apart: their X-wings (8.9 m across) clear each other and the bay's edges
 export const HANGAR_SPOTS: Vec3[] = [0, 1, 2, 3, 4].map((i) => ({ x: MID - 25 + i * 12.5, y: 1.6, z: 28 }))
+/** Each fighter's pads on the deck: the pilot's 3.2 m to its left, the copilot's to its right, 9 m in front of it. */
+export const padSpot = (fighter: number, seat: 'pilot' | 'copilot') => ({
+  x: HANGAR_SPOTS[fighter].x + (seat === 'pilot' ? -3.2 : 3.2), y: 0, z: HANGAR_SPOTS[fighter].z - 9
+})
+/** Where you stand when you're back from a mission (playtest: "can they be standing in front of their pilot pads
+ *  instead of all in the same spot"): 2.5 m in front of your own pad, off it (standing on it would board you again),
+ *  facing your fighter. */
+export const returnSpot = (fighter: number, seat: 'pilot' | 'copilot') => {
+  const p = padSpot(fighter, seat)
+  return { x: p.x, y: 0.1, z: p.z - 2.5 }
+}
 /** The lead's place in the formation, out over the dark, facing the star (yaw 0, +z). */
 export const LEAD: Vec3 = { x: MID, y: ARENA.center.y - 10, z: 72 }
 

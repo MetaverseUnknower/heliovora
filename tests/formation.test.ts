@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ARENA } from '../src/shared/arena'
-import { BAY, formationSlot, HANGAR, HANGAR_SPOTS, launchPath, LEAD, onDeck, SPAWN } from '../src/shared/formation'
+import { BAY, formationSlot, HANGAR, HANGAR_SPOTS, launchPath, LEAD, onDeck, padSpot, returnSpot, SPAWN } from '../src/shared/formation'
+import { padAt, PAD_R } from '../src/shared/pads'
 import { CRUISE, FIGHTERS, LAUNCH_S } from '../src/shared/tuning'
 import { dist } from '../src/shared/vec'
 
@@ -77,5 +78,23 @@ describe('five fighters (up to ten players)', () => {
   it('flies a five-ship V, every slot at least 10 m from every other', () => {
     const s = [0, 1, 2, 3, 4].map((i) => formationSlot(i, LEAD, 0))
     for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) expect(dist(s[i], s[j])).toBeGreaterThanOrEqual(10)
+  })
+})
+
+describe('back from a mission you stand in front of your own pad (playtest: "can they be standing in front of their pilot pads instead of all in the same spot")', () => {
+  it('each seat has its own spot, on the deck, just off its pad (not on it: that would board you again)', () => {
+    const spots = new Set<string>()
+    for (let f = 0; f < 5; f++)
+      for (const seat of ['pilot', 'copilot'] as const) {
+        const r = returnSpot(f, seat)
+        const p = padSpot(f, seat)
+        spots.add(`${r.x},${r.z}`)
+        expect(onDeck(r)).toBe(true)
+        const d = Math.hypot(r.x - p.x, r.z - p.z)
+        expect(d).toBeGreaterThan(PAD_R + 0.5)
+        expect(d).toBeLessThan(4)
+        expect(padAt(r, [{ fighter: f, seat, x: p.x, z: p.z }])).toBe(-1)
+      }
+    expect(spots.size).toBe(10)
   })
 })
