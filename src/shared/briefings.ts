@@ -4,9 +4,12 @@
 import { Lang } from './i18n'
 
 export const BRIEFING_VIDEOS: Partial<Record<Lang, string>> = {
-  // made by tools/briefing.py (English first; the rest once it's approved). Played from the scene for now: before
-  // deploying, host it and put its URL here (it's 8 MB)
-  en: 'assets/videos/briefing_en.mp4'
+  // made by tools/briefing.py. The English ships in the scene; the translations stream from Galaxy Gardeners' media
+  // storage (tools/upload_media.cjs, the host allowed in scene.json)
+  en: 'assets/videos/briefing_en.mp4',
+  es: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_es_v1.mp4',
+  fr: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_fr_v1.mp4',
+  pt: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_pt_v1.mp4'
 }
 
 /** The Heliovora documentary (../Heliovora-Documentary), on the museum's screen, one cut per language: too big for the
