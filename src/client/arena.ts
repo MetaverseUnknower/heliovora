@@ -13,18 +13,16 @@ export const PLANET_AT = PLANET.c
 
 export function buildArena() {
   const m = ARENA.sceneMax
-  // the sky itself: the explorer's own night sky (scene.json fixes the time at midnight), near-black, its procedural
-  // stars drawn at the screen's resolution, no clouds, no fog and the sun's disc hidden. Not a picture of ours: in a
-  // World the explorer sends every scene texture through Decentraland's converter, which caps it at 1024 px (metamorph
-  // ConverterService: Resize 1024x1024>), so a painted starfield came out 1024 x 512 over the whole sky, each pixel a
-  // blur a dozen screen pixels wide (playtest: "i still see a doody quality skybox"; the preview skips the converter).
-  // The sky's colours also set the ambient light: nearly none, so the dark is dark and you see by the ship's lights
-  // and the star's.
+  // the sky itself: our starfield (tools/make-sky.py: a galaxy band, a nebula, three bright stars to steer by), with no
+  // fog and the sun's disc hidden. It's named *_skybox: a World's asset bundles cap a scene's images at 1024 px, but
+  // keep an image named so up to 4096 x 2048 (decentraland/abgen texprofile.rs); named otherwise it came out 1024 x 512
+  // (playtest: "doody quality skybox"), and the explorer's own night sky instead had a horizon and a ground below
+  // it (playtest: "there's like a ground now"). The sky's colours set the ambient light: nearly none, so the dark is
+  // dark and you see by the ship's lights and the star's.
   const dim = (r: number, g: number, b: number) => ({ keys: [{ time: 0, color: Color4.create(r, g, b, 1) }] })
   Skybox.createOrReplace(engine.RootEntity, {
-    skyColors: { zenith: dim(0.03, 0.03, 0.045), horizon: dim(0.03, 0.03, 0.045), nadir: dim(0.02, 0.02, 0.03), rim: dim(0.03, 0.03, 0.045) },
-    clouds: { opacity: 0 },
-    stars: { brightness: 8 }
+    skyboxTexture: 'assets/images/space_skybox.jpg',
+    skyColors: { zenith: dim(0.03, 0.03, 0.045), horizon: dim(0.03, 0.03, 0.045), nadir: dim(0.02, 0.02, 0.03) }
   })
   EnvironmentFog.createOrReplace(engine.RootEntity, { density: 0, color: dim(0, 0, 0) })
   Sun.createOrReplace(engine.RootEntity, { visible: false, intensity: 0.15 })

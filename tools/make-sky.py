@@ -15,8 +15,11 @@ H = W // 2
 K = W / 4096  # sizes below were tuned at 4096
 rng = np.random.default_rng(7)
 img = np.zeros((H, W, 3), np.float32)
-# art only now (the Blender renders' backdrop): the game uses the explorer's procedural night sky (client/arena.ts)
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art-src', 'space-sky.jpg' if W >= 8192 else f'space-sky-{W // 1024}k.jpg')
+# 8192: art-src/space-sky.jpg, the Blender renders' backdrop. 4096 (SKY_W=4096): the game's sky,
+# assets/images/space_skybox.jpg. A World's asset bundles cap a scene's images at 1024, except a standalone image
+# named *_skybox, kept to fit 4096 x 2048 (decentraland/abgen texprofile.rs SKYBOX_MAX_*, 0.28.0)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art-src', 'space-sky.jpg') if W >= 8192 else \
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'images', 'space_skybox.jpg')
 
 # pixel <-> direction. u: 0 at the left edge; the centre (u = 0.5) faces +Z; longitude grows toward +X (east).
 def to_px(d):
