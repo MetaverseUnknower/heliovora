@@ -77,8 +77,9 @@ box('hullR', X1 + 0.6, X1 + 6, Z0 - 2, DZ0, 0, TOP + 4, HULL)
 box('hullR', X1 + 0.6, X1 + 6, DZ1, Z1 + 4, 0, TOP + 4, HULL)
 box('hullR', X1 + 0.6, X1 + 6, DZ0, DZ1, DTOP, TOP + 4, HULL)
 # the passage through the hull: its walls and ceiling, green-lit edges at both ends
-box('passage', X1 + 0.6, X1 + 6, DZ0 - 0.3, DZ0, 0, DTOP, WALL, True)
-box('passage', X1 + 0.6, X1 + 6, DZ1, DZ1 + 0.3, 0, DTOP, WALL, True)
+# (set in from the hull's faces at DZ0 / DZ1: sharing their plane, the two flickered through each other in the doorway)
+box('passage', X1 + 0.6, X1 + 6, DZ0, DZ0 + 0.3, 0, DTOP - 0.1, WALL, True)
+box('passage', X1 + 0.6, X1 + 6, DZ1 - 0.3, DZ1, 0, DTOP - 0.1, WALL, True)
 box('passageTop', X1 + 0.6, X1 + 6, DZ0, DZ1, DTOP - 0.1, DTOP, WALL)
 for x in (X1 - 0.03, X1 + 6.0):
     box('doorEdge', x, x + 0.06, DZ0 - 0.15, DZ0, 0, DTOP, GREEN)

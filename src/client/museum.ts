@@ -3,7 +3,7 @@
 // the documentary on the west wall (heard only inside), and specimens: a model enclosure turning round its star, a
 // tendril in a tank, rift tissue and a captured flare in cases. It rides the carrier with the hangar.
 import {
-  engine, Entity, GltfContainer, LightSource, Material, MaterialTransparencyMode, MeshRenderer, TextShape, Transform, VideoPlayer
+  Billboard, BillboardMode, engine, Entity, GltfContainer, LightSource, Material, MaterialTransparencyMode, MeshRenderer, TextShape, Transform, VideoPlayer
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { DOCUMENTARY_VIDEO } from '../shared/briefings'
@@ -46,11 +46,22 @@ function glass(parent: Entity, x: number, y: number, z: number, sx: number, sy: 
   })
 }
 
-function model(parent: Entity, src: string, x: number, y: number, z: number, s: number) {
+function model(parent: Entity, src: string, x: number, y: number, z: number, s: number, face = false) {
   const e = engine.addEntity()
   Transform.create(e, { parent, position: Vector3.create(x, y, z), scale: Vector3.create(s, s, s) })
   GltfContainer.create(e, { src: `assets/models/${src}.glb` })
+  // a specimen made to be seen from one side (the eye's disc, the tendril, the flare) turns to whoever's looking
+  // (playtest: "some of the specimens are only visible from one side")
+  if (face) Billboard.create(e, { billboardMode: BillboardMode.BM_Y })
   return e
+}
+
+/** A specimen's label: it turns to whoever's reading (playtest: "some of the specimen labels are facing the wrong way"). */
+function tag(parent: Entity, x: number, y: number, z: number, text: string, size: number) {
+  const e = engine.addEntity()
+  Transform.create(e, { parent, position: Vector3.create(x, y, z) })
+  TextShape.create(e, { text, fontSize: size, textColor: Color4.create(0.85, 0.95, 1, 1), outlineWidth: 0.08, outlineColor: Color3.Black() })
+  Billboard.create(e, { billboardMode: BillboardMode.BM_Y })
 }
 
 export function setupMuseum() {
@@ -89,18 +100,18 @@ export function setupMuseum() {
     { e: model(r, 'canopy_trunks', C.x, C.y, C.z, 1.15), tilt: Quaternion.fromEulerDegrees(31, 0, -21), rate: 19 }
   ]
   void sun
-  label(r, C.x, 1.25, C.z - 1.75, 180, 'MODEL: A MATURE ENCLOSURE\nplates, fronds and trunks round a living star', 0.9, Color4.create(0.85, 0.95, 1, 1))
-  model(r, 'tendril', 557, 0.85, 9.5, 2.2)
+  tag(r, C.x - 1.9, 1.35, C.z, 'MODEL: A MATURE ENCLOSURE\nplates, fronds and trunks round a living star', 0.9)
+  model(r, 'tendril', 557, 0.85, 9.5, 2.2, true)
   glass(r, 557, 2.4, 9.5, 3.8, 3.1, 2.8)
-  label(r, 557, 1.1, 11, 180, 'SPECIMEN: TENDRIL\na reflex that becomes a weapon', 0.8, Color4.create(0.85, 0.95, 1, 1))
+  tag(r, 557, 1.15, 11.2, 'SPECIMEN: TENDRIL\na reflex that becomes a weapon', 0.8)
   const cases: [string, number, number, string][] = [
     ['core_eye', 0.7, MUSEUM.walls[0], 'SPECIMEN: RIFT TISSUE\nvented when the canopy overheats'],
     ['flare', 0.5, MUSEUM.walls[1], 'SPECIMEN: A CAPTURED FLARE']
   ]
   for (const [src, s, z, text] of cases) {
-    model(r, src, MUSEUM.wx1 + 1.5, 1.6, z, s)
+    model(r, src, MUSEUM.wx1 + 1.5, 1.6, z, s, true)
     glass(r, MUSEUM.wx1 + 1.5, 1.55, z, 1.7, 1.3, 1.7)
-    label(r, MUSEUM.wx1 + 2.55, 1.05, z, -90, text, 0.7, Color4.create(0.85, 0.95, 1, 1))
+    tag(r, MUSEUM.wx1 + 2.6, 1.15, z, text, 0.7)
   }
   // the sign over the doorway, both sides
   label(r, MUSEUM.door.x0 - 0.1, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, -90, 'XENOBOTANY ARCHIVE', 2.6)

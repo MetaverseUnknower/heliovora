@@ -73,12 +73,18 @@ def cyl_x(name, x0, x1, z, y, r, m, seg=20):
 
 # ---- the body: blocks either side of the hangar section, decks over it, flush with its bay face (z 52)
 box('bodyW', SX0, HX0, Z0, Z1 - 2, 0, DECK1, HULL)
-box('bodyE', HX1, SX1, Z0, Z1 - 2, 0, DECK1, HULL)
+# east of the hangar, around the museum's hall (museum.py: x 552-598.6, z 5.4-46.6, up to 9.6): whole, its west face
+# stood at the end of the hangar's doorway passage and walled the museum off from view
+MX1, MZ0, MZ1, MTOP = 598.6, 5.4, 46.6, 9.6
+box('bodyE', HX1, SX1, Z0, Z1 - 2, MTOP, DECK1, HULL)
+box('bodyE', MX1, SX1, Z0, Z1 - 2, 0, MTOP, HULL)
+box('bodyE', HX1, MX1, Z0, MZ0, 0, MTOP, HULL)
+box('bodyE', HX1, MX1, MZ1, Z1 - 2, 0, MTOP, HULL)
 box('bodyOverHangar', HX0, HX1, Z0, Z1 - 2, HTOP, DECK1, HULL)
 # a keel line along the bottom, either side of the hangar (across it, it lay over the deck's floor: playtest "we
 # have lost the floor of the hangar")
 box('belly', SX0 + 10, HX0, Z0 + 4, Z1 - 6, -0.01, 0.6, DARK)
-box('belly', HX1, SX1 - 10, Z0 + 4, Z1 - 6, -0.01, 0.6, DARK)
+box('belly', 600, SX1 - 10, Z0 + 4, Z1 - 6, -0.01, 0.6, DARK)  # (past the museum, museum.py x 552-598: it stood over its floor)
 # the upper deck, stepped back, and the command tower behind the hangar
 box('deck2', SX0 + 40, SX1 - 40, Z0 + 4, Z1 - 12, DECK1, DECK2, PLATE)
 box('tower', TX0, TX1, TZ0, TZ1, DECK2, TTOP, HULL)
