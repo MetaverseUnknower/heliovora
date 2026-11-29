@@ -168,13 +168,21 @@ def frond(bm, uv, c, d, length, width, r):
         for j in range(nt + 1):
             t = j / nt * 2 - 1
             p = (c + d * ((s - 0.4) * length) + b * (t * w)).normalized() * (r + 0.006 * (1 - t * t) + 0.03 * s ** 3)
-            row.append((bm.verts.new(p), (t + 1) / 2, s))
+            # (the leaf's own point, and one a hair inside it for its underside)
+            row.append((bm.verts.new(p), (t + 1) / 2, s, bm.verts.new(p * (1 - 0.0015))))
         rows.append(row)
+    # its face points out, away from the star, and it has a real underside facing in: the explorer culls back faces,
+    # and every leaf faced inward, so in the game they were invisible from outside (playtest: "i am not seeing the leafs
+    # wrapped around the surface in world like i am seeing in the briefing video"; Blender drew both sides)
     for i in range(ns):
         for j in range(nt):
-            vs = [rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]]
-            f = bm.faces.new([x[0] for x in vs])
-            for loop, x in zip(f.loops, vs):
+            q = [rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]]  # outward
+            f = bm.faces.new([x[0] for x in q])
+            for loop, x in zip(f.loops, q):
+                loop[uv].uv = (x[1], x[2])
+            q = [rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]]  # the underside, inward
+            f = bm.faces.new([x[3] for x in q])
+            for loop, x in zip(f.loops, q):
                 loop[uv].uv = (x[1], x[2])
 
 
@@ -192,6 +200,10 @@ def fronds(phase):
         tang = c.cross(V((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized()).normalized()
         if k < n:
             frond(bm, uv, c, tang, rnd.uniform(0.45, 0.75), rnd.uniform(0.09, 0.15), R_FROND + 0.004 * (k % 4))
+    bm.normal_update()
+    out = sum(1 for f in bm.faces if f.normal.dot(f.calc_center_median()) > 0)
+    print('CHECK fronds', phase, 'faces', len(bm.faces), 'facing outward', out)
+    assert out * 2 == len(bm.faces), (out, len(bm.faces))
     return link(f'fronds{phase}', bm, [FROND])
 
 
