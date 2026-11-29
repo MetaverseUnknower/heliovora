@@ -71,6 +71,17 @@ export function setupStarView() {
     const r = Math.sqrt(1 - y * y)
     streaks.push({ e, dir: { x: Math.cos(a) * r, y, z: Math.sin(a) * r }, t0: (i * 0.137) % 1 })
   }
+  // the canopy's three layers: [models per phase], axis tilt, degrees a second
+  const layer = (src: (phase: number) => string, tilt: Quaternion, rate: number) => {
+    const e = engine.addEntity()
+    Transform.create(e, { position: V(C), scale: Vector3.Zero() })
+    return { e, src, tilt, rate, angle: Math.random() * 360, shown: '' }
+  }
+  const canopy = [
+    layer((p) => `canopy_plates_p${p}`, Quaternion.fromEulerDegrees(12, 0, 8), 2.2),
+    layer((p) => (p >= 3 ? 'canopy_fronds_p3' : 'canopy_fronds_p1'), Quaternion.fromEulerDegrees(-24, 0, 17), -3.4),
+    layer(() => 'canopy_trunks', Quaternion.fromEulerDegrees(31, 0, -21), 5.1)
+  ]
   let faceDir = Vector3.Forward()
   let shownCrust = 'star_shell'
   // asleep it is a hole in the stars: an unlit black ball (a lit crust caught the explorer's sky and read as a moon)
@@ -120,13 +131,27 @@ export function setupStarView() {
     const sun = hudState.mode === 'splash' && !dead
     const shine = dead || sun
     const asleep = !shine && (!b || b.dormant)
-    const ss = asleep ? R * 1.03 : 0 // dome.glb is a radius-1 ball
-    Transform.getMutable(sleeper).scale = Vector3.create(ss, ss, ss)
-    const shellS = asleep || sun ? 0 : R * breathe * (1 - gone)
-    const sh = Transform.getMutable(starParts.shell)
-    sh.scale = Vector3.create(shellS, shellS, shellS)
-    sh.rotation = Quaternion.fromEulerDegrees(0, (now / 1000) * 4, 0)
-    const starS = asleep ? 0 : R * (1 + 0.1 * (sun ? 1 : gone))
+    // the canopy (LIV-241, tools/blender/canopy.py): plates, fronds and trunks round the star, each layer turning on its
+    // own tilted axis so the pieces slide past each other; sealed asleep and in phase 1, cracking in 2, torn in 3; on
+    // the win it bursts outward, spinning, and is gone. The old crust and the black sleeping ball are retired.
+    const burst = dead ? gone : 0
+    const canopyS = sun || (dead && gone >= 1) ? 0 : R * breathe * (1 + 0.9 * burst * burst)
+    const phase = !b || b.dormant ? 1 : b.phase
+    canopy.forEach((c) => {
+      const src = c.src(phase)
+      if (src !== c.shown) {
+        c.shown = src
+        GltfContainer.createOrReplace(c.e, { src: `assets/models/${src}.glb` })
+      }
+      const t = Transform.getMutable(c.e)
+      t.scale = Vector3.create(canopyS, canopyS, canopyS)
+      c.angle += dt * c.rate * (1 + 6 * burst)
+      t.rotation = Quaternion.multiply(c.tilt, Quaternion.fromEulerDegrees(0, c.angle, 0))
+    })
+    Transform.getMutable(sleeper).scale = Vector3.Zero()
+    Transform.getMutable(starParts.shell).scale = Vector3.Zero()
+    // the gold star: just inside the canopy while it holds, full size once it's free (or in practice)
+    const starS = sun ? R * 1.1 : dead ? R * (0.92 + 0.18 * gone) : R * 0.92
     Transform.getMutable(starParts.star).scale = Vector3.create(starS, starS, starS)
     const light = LightSource.getMutable(glow)
     light.color = shine ? Color3.create(1, 0.78, 0.4) : Color3.create(0.75, 0.35, 1)
