@@ -3,7 +3,7 @@
 // star, and is relaunched from the carrier's reserve when shot down. The run is won when the star dies, and lost when
 // the reserve is spent with nobody left flying. Then it resets for the next crew.
 import { ARENA } from './arena'
-import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, ramDamage, stepBoss, Target } from './boss'
+import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, ramDamage, reel, stepBoss, Target } from './boss'
 import { fighterTraits } from './fighterTraits'
 import { brokenOf, heatDps } from './heat'
 import { Settings } from './settings'
@@ -12,9 +12,8 @@ import { Achievement, DODGES_FOR, KAMIKAZE_RAM, SLINGSHOT_NEAR, SLINGSHOT_SPEED 
 import { Pose } from './smooth'
 import {
   ARC_DPS, CORONA_DPS, COUNTDOWN_S, QUIET_MS, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
-  RELAUNCH_S, VMAX, RESERVE_BASE, ROLL_COOLDOWN, ROLL_DODGE_MS
-} from './tuning'
-import { dist, len, scale, sub, Vec3 } from './vec'
+  RELAUNCH_S, VMAX, RESERVE_BASE, ROLL_COOLDOWN, ROLL_DODGE_MS, RAM_DMG, RIFT_CUT_MS, RIFT_RAM_FRAC, RIFT_RAM_R } from './tuning'
+import { add, dist, len, scale, sub, Vec3 } from './vec'
 
 export type Seat = 'pilot' | 'copilot'
 export type RunPhase = 'waiting' | 'countdown' | 'launching' | 'fighting' | 'won' | 'lost'
@@ -54,6 +53,7 @@ export type RunEvent =
   | { kind: 'achieved'; id: Achievement } // to one player: just earned (achievements.ts)
   | { kind: 'records'; fastest: Fastest; wins: { name: string; n: number }[] } // the leaderboards
   | { kind: 'mine'; wins: number; best: number } // to one player: their own record
+  | { kind: 'riftRam'; fighterId: number; at: Vec3; ms: number } // a kamikaze into the open rift: everyone's cutscene
   | { kind: 'welcome'; first: boolean; settings?: Settings; achievements?: Achievement[] } // to one player as they arrive: first visit or not, and their saved settings (server Storage)
   | { kind: 'lost' }
   | { kind: 'reset' }
@@ -77,13 +77,14 @@ export function createRun(deps: RunDeps) {
   let fighters: Fighter[] = []
   let boss: Boss = newBoss(1)
   let view: RunView
+  let cutUntil = 0 // a rift kamikaze's cutscene: the fight is held till then
   let lastTick = deps.now()
   const hits = new Map<string, number[]>()
   const joined = new Set<string>()
   let dodges = 0
   // what happened this run, logged as one line when it ends: the numbers playtest tuning works from
   const newStats = () => ({
-    shots: {} as Record<string, number>, grabs: 0, struggles: 0, freed: { struggled: 0, shot: 0, timeout: 0, gone: 0 },
+    shots: {} as Record<string, number>, grabs: 0, struggles: 0, freed: { struggled: 0, shot: 0, timeout: 0, gone: 0, reeled: 0 },
     downs: 0, hurt: { flare: 0, corona: 0, held: 0, star: 0, heat: 0, arc: 0 }, dodges: 0, rammed: 0
   })
   let stats = newStats()
@@ -113,6 +114,7 @@ export function createRun(deps: RunDeps) {
     joined.clear()
     stats = newStats()
     awarded.clear()
+    cutUntil = 0
     if (announce) deps.send('all', { kind: 'reset' })
   }
   reset(false)
@@ -284,7 +286,7 @@ export function createRun(deps: RunDeps) {
 
     hit(a: string, target: HitTarget, from: Vec3) {
       const f = seatOf(a)
-      if (!f || !inPlay(f) || view.phase !== 'fighting') return
+      if (!f || !inPlay(f) || view.phase !== 'fighting' || deps.now() < cutUntil) return
       // the pilot a tendril holds can't shoot it loose: struggle, or a wingmate (your own gunner too) shoots you free
       // (playtest: "seems like i can shoot out my own tendril ... make it so i have to struggle or get a wingmate")
       if (typeof target !== 'string' && target.tendril === f.id && f.pilot === a) return
@@ -311,6 +313,8 @@ export function createRun(deps: RunDeps) {
       if (!Number.isFinite(amount)) return
       const f = seatOf(a)
       if (!f || !inPlay(f) || view.phase !== 'fighting') return
+      // the fight is held while everyone watches a rift kamikaze
+      if (cause !== 'star' && deps.now() < cutUntil) return
       // asleep, its corona is dark and harmless: it only burns once it's awake
       if (cause === 'corona' && boss.dormant) return
       const now = deps.now()
@@ -325,6 +329,25 @@ export function createRun(deps: RunDeps) {
         const speed = Math.min(Math.max(0, amount), VMAX, len(f.vel) * 1.25 + 10)
         const ram = ramDamage(speed)
         if (ram >= KAMIKAZE_RAM) award(a, 'kamikaze')
+        // into the open rift: a big share of the star, and everyone watches (a cutscene, the fight held meanwhile)
+        const rift = add(ARENA.center, scale(boss.riftDir, ARENA.starR))
+        if (ram > 0 && boss.open && !boss.dormant && f.pose && dist(f.pose, rift) <= ARENA.starR * RIFT_RAM_R) {
+          const dmg = boss.maxHp * RIFT_RAM_FRAC * Math.max(0.5, ram / RAM_DMG)
+          f.dealt += dmg
+          stats.rammed += dmg
+          const r = hitBoss(boss, 'core', now, dmg)
+          boss = r.boss
+          emit(r.events)
+          if (!boss.dead) {
+            const at = { x: f.pose.x, y: f.pose.y, z: f.pose.z }
+            const rl = reel(boss, now, RIFT_CUT_MS)
+            boss = rl.boss
+            emit(rl.events)
+            cutUntil = now + RIFT_CUT_MS
+            deps.send('all', { kind: 'riftRam', fighterId: f.id, at, ms: RIFT_CUT_MS })
+          }
+          return
+        }
         if (ram > 0) {
           f.dealt += ram
           stats.rammed += ram

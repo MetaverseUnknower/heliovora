@@ -35,7 +35,7 @@ export type Boss = {
   shafts: Shaft[]
   blindUntil: Record<number, number>
 }
-export type ReleaseHow = 'shot' | 'struggled' | 'timeout' | 'gone'
+export type ReleaseHow = 'shot' | 'struggled' | 'timeout' | 'gone' | 'reeled' // reeled: let go as it reels from a rift kamikaze
 export type BossEvent =
   | { kind: 'telegraph'; attack: Attack; targetId: number; aim: Vec3; ms: number }
   | { kind: 'grab'; fighterId: number }
@@ -203,6 +203,13 @@ export function stepBoss(b: Boss, now: number, targets: Target[], rnd: () => num
 
 /** How much a fighter flying into the star at `speed` m/s tears off it. */
 export const ramDamage = (speed: number) => Math.max(0, Math.min(1, (speed - RAM_MIN) / (VMAX - RAM_MIN))) * RAM_DMG
+
+/** Rammed in the rift (run.ts): it reels for `ms`, letting go of everyone it holds, its rift shut, nothing coming. */
+export function reel(b: Boss, now: number, ms: number): Out {
+  const ev: BossEvent[] = b.grabs.map((g) => ({ kind: 'release' as const, fighterId: g.fighterId, how: 'reeled' as const }))
+  if (b.open) ev.push({ kind: 'close' })
+  return { boss: { ...b, grabs: [], windups: [], open: false, openUntil: 0, inhaleUntil: 0, nextAt: now + ms + WAKE_MS }, events: ev }
+}
 
 /** A hit: a shot into the open core, a shot off the closed star, or (`dmg`) a fighter flown into it. */
 export function hitBoss(b: Boss, part: 'core' | 'star', now: number, dmg?: number): Out {

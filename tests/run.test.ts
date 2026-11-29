@@ -5,7 +5,7 @@ import { createRun, Run, RunEvent } from '../src/shared/run'
 import { Pose } from '../src/shared/smooth'
 import {
   BOSS_HP_PER_FIGHTER, COUNTDOWN_S, END_S, FLARE_DMG, HELD_DPS, HULL, LAUNCH_S, MAX_HITS_PER_S, RELAUNCH_S, RESERVE_BASE,
-  RAM_DMG, VMAX,
+  RAM_DMG, VMAX, RIFT_RAM_FRAC, RIFT_CUT_MS,
 } from '../src/shared/tuning'
 
 const C = ARENA.center
@@ -600,5 +600,57 @@ describe('a pose\'s thrusters (sent on to wingmates)', () => {
     expect(f(0).pose?.jets).toBe(0)
     run.pose('a', pose(7, { jets: NaN }))
     expect(f(0).pose?.jets).toBe(0)
+  })
+})
+
+describe('a kamikaze into the open rift (playtest: "a kamikaze hit in the rift takes out a substantial amount of damage and shows everyone a cutscene")', () => {
+  // awake, the rift open on its -z side; a fighter diving in at `speed` from `side` (-1: into the rift, +1: the far side)
+  const dive = (speed: number, side = -1) => {
+    solo()
+    for (let k = 0; k < 3; k++) {
+      now += 200
+      run.hit('a', 'star', C) // three shots wake it
+    }
+    run.debugOpen()
+    const R = ARENA.starR
+    now += 100
+    run.pose('a', pose(1e6, { x: C.x, y: C.y, z: C.z + side * (R + 1 + speed / 10) }))
+    now += 100
+    run.pose('a', pose(1e6 + 1, { x: C.x, y: C.y, z: C.z + side * (R + 1) }))
+    sent = []
+    const before = run.bossView().hp
+    run.hurt('a', speed, 'star')
+    return before - run.bossView().hp
+  }
+  it('tears off a big share of the star at full speed, far more than a ram anywhere else', () => {
+    const into = dive(VMAX)
+    expect(into).toBeCloseTo(run.bossView().maxHp * RIFT_RAM_FRAC, 0)
+    expect(into).toBeGreaterThan(RAM_DMG * 1.5)
+  })
+  it('anywhere else is an ordinary ram', () => {
+    expect(dive(VMAX, 1)).toBeCloseTo(RAM_DMG, 0)
+    expect(kinds()).not.toContain('riftRam')
+  })
+  it('tells everyone, with who and where, and the star reels: the rift shuts and nothing is coming', () => {
+    dive(VMAX)
+    const e = sent.map((x) => x.ev).find((x) => x.kind === 'riftRam')
+    expect(e).toMatchObject({ kind: 'riftRam', fighterId: 0, ms: RIFT_CUT_MS })
+    expect(sent.find((x) => x.ev.kind === 'riftRam')!.to).toBe('all')
+    expect(run.bossView().open).toBe(false)
+    expect(run.bossView().windups).toHaveLength(0)
+  })
+  it('nothing hurts anyone while everyone watches it, and the fight picks up after', () => {
+    run.board('b', 1, 'pilot')
+    dive(VMAX)
+    run.pose('b', pose(5, { x: C.x + 100 }))
+    const hull = f(1).hull
+    run.hurt('b', 1000, 'flare')
+    expect(f(1).hull).toBe(hull)
+    advance(RIFT_CUT_MS / 1000 + 0.2)
+    run.hurt('b', 1000, 'flare')
+    expect(f(1).hull).toBeLessThan(hull)
+  })
+  it('a slow drift into it is no kamikaze', () => {
+    expect(dive(20)).toBe(0)
   })
 })

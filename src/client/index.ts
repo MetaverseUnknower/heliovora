@@ -9,6 +9,7 @@ import { setupSplash } from './splash'
 import { setupSettings } from './settings'
 import { setupRecords } from './records'
 import { setupRecordsWall } from './recordsWall'
+import { setupRiftCut } from './riftCut'
 import { setupPractice } from './practice'
 import { t } from './lang'
 import { setupGuns } from './guns'
@@ -53,6 +54,7 @@ export function startClient() {
   setupSettings()
   setupRecords()
   setupRecordsWall()
+  setupRiftCut()
   setupPractice()
   setupLaunch()
 

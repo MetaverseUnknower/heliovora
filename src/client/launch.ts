@@ -2,6 +2,7 @@
 // the bay into formation, and anyone aboard watches it through a short sequence of shots: the deck, the fighters
 // dropping out of the bay, then the V with the dark star ahead. Then control hands over in formation. Shot down, you
 // relaunch from the bay mouth. Won or lost, a card says so; then everyone is back on the deck.
+import { cutActive } from './riftCut'
 import { engine, inputSystem, InputAction, Transform } from '@dcl/sdk/ecs'
 import { holdProgress, holdStep, newHold } from '../shared/controls'
 import { getPlayer } from '@dcl/sdk/players'
@@ -185,7 +186,7 @@ export function setupLaunch() {
     if (!flying && pilotState()) stopPilot()
     if (!flying && copilotState()) stopCopilot()
     // shot down: watch the fight from the carrier's bay until the relaunch; out of spares: back on the deck
-    if (mine?.state === 'down' && parkedAt) {
+    if (mine?.state === 'down' && parkedAt && !cutActive()) {
       useCamera(true)
       // flown into the star: watch yourself go up first, the camera drawing back from the blast, then the bay
       const since = (Date.now() - myBoom.t0) / 1000

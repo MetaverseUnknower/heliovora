@@ -3,7 +3,7 @@ import { RunEvent } from './run'
 
 const KINDS = new Set([
   'telegraph', 'grab', 'release', 'inhale', 'flare', 'open', 'close', 'roar', 'dead', 'launch', 'down', 'relaunch',
-  'won', 'lost', 'reset', 'wake', 'blind', 'welcome', 'achieved', 'records', 'mine', 'stir'
+  'won', 'lost', 'reset', 'wake', 'blind', 'welcome', 'achieved', 'records', 'mine', 'riftRam', 'stir'
 ])
 
 export const encodeEvent = (e: RunEvent) => JSON.stringify(e)

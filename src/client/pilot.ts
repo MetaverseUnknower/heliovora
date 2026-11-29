@@ -1,5 +1,6 @@
 // The pilot: reads the stick, flies the fighter (free flight, the star's pull, a tendril's grip), drives the chase
 // camera, fires, judges its own flare and corona hits, and reports its pose ten times a second.
+import { cutActive } from './riftCut'
 import { Color3 } from '@dcl/sdk/math'
 import { ARENA } from '../shared/arena'
 import { chaseCam, Cam } from '../shared/camera'
@@ -116,6 +117,12 @@ function botInput(f: Flight): FrameInput {
 export function setupPilot() {
   engine.addSystem((dt) => {
     if (!p || dt <= 0) return
+    // everyone's watching a rift kamikaze (riftCut.ts): the ship holds where it is, the controls dead
+    if (cutActive()) {
+      hudState.warn = ''
+      hudState.voice = { tendrilOnMe: false, tooClose: false, outOfBounds: false, inRange: false, firedOutOfRange: false }
+      return
+    }
     const now = Date.now()
     // gone into the star: the ship's in pieces (explosion.ts crashHere), the controls dead; watch the blast and keep
     // telling the server until it agrees and the fighter's down

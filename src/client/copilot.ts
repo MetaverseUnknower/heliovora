@@ -1,5 +1,6 @@
 // The copilot: rides a wingmate's fighter (the pilot's pose, smoothed), sits at the turret behind the canopy, aims it
 // anywhere across the upper half of the sky with the mouse, and fires. The turret never fires by itself.
+import { cutActive } from './riftCut'
 import { WAKE_HITS } from '../shared/tuning'
 import { brokenOf, burnLevel, tooCloseToStar } from '../shared/heat'
 import { inAnArc } from './plasmaArcs'
@@ -56,6 +57,10 @@ function onFighter(p: { x: number; y: number; z: number; yaw: number; pitch: num
 export function setupCopilot() {
   engine.addSystem((dt) => {
     if (!c || dt <= 0) return
+    if (cutActive()) {
+      hudState.warn = '' // everyone's watching a rift kamikaze (riftCut.ts): the turret holds
+      return
+    }
     const p = fleetPose(c.id)
     if (!p) return
     const i = readInput(hudState.phone)

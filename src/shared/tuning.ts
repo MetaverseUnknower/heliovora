@@ -39,6 +39,12 @@ export const HIT_DMG = 1
  *  the fighter (a spare). */
 export const RAM_DMG = 30
 export const RAM_MIN = 30
+/** A kamikaze into the open rift (playtest: "a kamikaze hit in the rift takes out a substantial amount of damage and
+ *  shows everyone a cutscene"): this share of the star's full health at full speed (half of it at the least), within
+ *  RIFT_RAM_R × starR of the rift's middle; then RIFT_CUT_MS for everyone to watch it, the fight held. */
+export const RIFT_RAM_FRAC = 0.3
+export const RIFT_RAM_R = 0.5
+export const RIFT_CUT_MS = 4500
 export const CLOSED_DMG = 0.05 // fraction of HIT_DMG for a shot that isn't into the open core
 export const FIRST_MS = 2500
 export const WINDUP_MS = [1400, 1100, 800]
