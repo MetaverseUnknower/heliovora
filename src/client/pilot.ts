@@ -6,6 +6,7 @@ import { chaseCam, Cam } from '../shared/camera'
 import { newTaps, onTaps, Taps } from '../shared/doubleTap'
 import { newFire, stepFire, FireState } from '../shared/fire'
 import { fighterTraits } from '../shared/fighterTraits'
+import { newStruggle, Struggle, struggleStep } from '../shared/struggle'
 import { brokenOf, burnLevel, tooCloseToStar } from '../shared/heat'
 import { inAnArc } from './plasmaArcs'
 import { boundary, Flight, newFlight, rolling, stepFlight, touchesStar } from '../shared/flight'
@@ -48,6 +49,7 @@ type Pilot = {
   seq: number
   sentAt: number
   coronaAt: number
+  struggle: Struggle
   arcAt: number
   starAt: number
   crashedAt: number // when it touched the star: blown up here and now, waiting for the server to agree
@@ -68,7 +70,7 @@ export function startPilot(id: number, at = startSpot(id)) {
   useCamera(true)
   p = {
     id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), boosting: false, jets: 0, seq: nextSeq(true),
-    sentAt: 0, coronaAt: 0, arcAt: 0, starAt: 0, crashedAt: 0, model: models[id]
+    sentAt: 0, coronaAt: 0, arcAt: 0, struggle: newStruggle(), starAt: 0, crashedAt: 0, model: models[id]
   }
   hudState.mode = 'pilot'
 }
@@ -149,10 +151,12 @@ export function setupPilot() {
     p.taps = tap.state
     let dodge = tap.roll ?? (i.dodge ? 'right' : null)
     if (held) {
-      // caught: every A, D or 1 is a struggle against the tendril, not a dodge
+      // caught: every A, D or 1 is a struggle against the tendril, not a dodge; you see the ship jerk toward that side
+      // and the tendril snap it back (shared/struggle.ts)
       if (i.leftDown || i.rightDown || i.dodge) send({ kind: 'rolled' })
       dodge = null
     }
+    p.struggle = held ? struggleStep(p.struggle, i.leftDown ? -1 : i.rightDown || i.dodge ? 1 : 0, dt) : newStruggle()
     const uTurn = i.uTurn
 
     // the star's gravity (×3 while it inhales); a tendril holds you 30 m outside the corona instead of dropping you in
@@ -187,7 +191,7 @@ export function setupPilot() {
 
     // draw it; let the star know where it is; the chase camera follows, shaken by the star's roar
     const spin = rolling(f) ? (1 - f.rollT / 0.6) * 360 * f.rollDir : 0
-    const pose = { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank + spin }
+    const pose = { ...f.pos, yaw: f.yaw, pitch: f.pitch, bank: f.bank + spin + p.struggle.bank } // (sent too: wingmates see you fight it)
     placeFighter(p.model, pose)
     // the thrusters fire the way you're pushing (the boost only while it really burns)
     const jets = jetLevels({ thrust: held ? 0 : i.thrust, strafe: held ? 0 : i.strafe, lift: held ? 0 : i.lift, roll: held ? 0 : i.roll, boost: boosting })
