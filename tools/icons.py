@@ -22,7 +22,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SVG_DIR = os.path.join(ROOT, 'art-src', 'icons')
 PNG_DIR = os.path.join(ROOT, 'assets', 'images', 'icons')
 SIZE = 512
-USED = {'pilot', 'copilot', 'hull', 'boost', 'dodge', 'spares', 'target', 'warning', 'radio'}
+USED = {'pilot', 'copilot', 'hull', 'boost', 'dodge', 'spares', 'target', 'warning', 'radio', 'fighter'}
 GLOW = (47, 230, 200)  # the sheet's cyan
 LINE = '#eafffa'
 

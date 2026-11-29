@@ -10,7 +10,11 @@ import { startPractice, stopPractice, whenReady } from './practice'
 import { t } from './lang'
 import { placeCamera, useCamera } from './rig'
 
-export const splash = { state: { stage: 'language', lang: 'en' } as SplashState, video: 0 as Entity }
+// you arrive on the carrier's deck (playtest: "start the player in the carrier"); the Flight Training booths there
+// (hangar.ts) open practice, and the deck's language picker sets the language
+export const splash = { state: { stage: 'done', lang: 'en' } as SplashState, video: 0 as Entity }
+/** Called when training ends and you're back on the deck (hangar.ts puts you outside the booth you used). */
+export const onTrainingDone = { cb: () => {} }
 let t0 = Date.now()
 
 function go(e: SplashEvent) {
@@ -32,6 +36,7 @@ function go(e: SplashEvent) {
     useCamera(false)
     InputModifier.deleteFrom(engine.PlayerEntity)
     hudState.mode = 'hangar'
+    onTrainingDone.cb()
     if (hudState.phone) {
       hudState.cardKey = 'phoneCard'
       hudState.cardUntil = Date.now() + 16000
@@ -60,7 +65,7 @@ export function setupSplash() {
   splash.video = engine.addEntity()
   Transform.create(splash.video, {})
   t0 = Date.now()
-  begin()
+  hudState.mode = 'hangar'
   // through the ring at the carrier's bay: ready
   whenReady(() => {
     hudState.banner = t('ready')
