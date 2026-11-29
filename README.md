@@ -11,7 +11,12 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 
 - **Board.** The carrier Seedbearer's hangar holds five fighters. Walk onto a PILOT pad to fly; once a fighter has a
   pilot, its COPILOT pad lights up for someone to work the turret. The first person aboard starts a
-  30-second countdown; a full carrier (ten seats) launches at once. It plays fine alone.
+  30-second countdown; a full carrier (ten seats) launches at once. It plays fine alone. Jumping or gliding around
+  on your pad doesn't lose your seat; standing off it for a second does. Once aboard, hold Ctrl (or click RETURN TO
+  THE CARRIER with the cursor free) to leave your fighter.
+- **Practise first.** The Flight Training booths in the hangar's back corners put you in a practice ship circling a
+  sun, with a garden planet whose gravity you can slingshot round. Fly at the planet and it swells to fill your view,
+  its atmosphere glowing at its edge. Fly into the sun and you're out.
 - **Launch.** The squadron drops out of the bay and forms up in a V, and the Seedbearer jumps away (it comes back for
   you if you're shot down, and to take everyone home). Then the arena is yours: fly anywhere.
 - **Find it.** Space is dark: stars to steer by (a galaxy band, a nebula, three bright beacon stars), and the Heliovora a
@@ -23,13 +28,27 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
   - A tendril's tip follows you through its wind-up (TENDRIL! DODGE): a steady turn won't shake it; dodge (4), or break
     hard with a boost. One that catches you slows your steering, drags you in and burns your hull. Mash A / D to
     struggle free, or have anyone (your copilot too) shoot the tendril. Help is always faster.
-  - Don't hug it: its corona burns, and flying into the star itself destroys you outright.
+  - Don't hug it: its corona burns, and flying into the star itself destroys you outright (TOO CLOSE! PULL AWAY warns
+    you in time). Ramming it at speed does hurt it, though: the faster you hit, the more damage.
+  - The more it breaks open, the further its heat reaches and the harder it burns: an orange haze closes in from the
+    edges of your screen as it does. Huge plasma arcs loop out of its cracks, and flying through one burns fast;
+    a dodge won't save you, so steer round them.
   - As it weakens, starlight breaks through widening cracks. Looking into it washes out your screen, and a shaft of
     light sweeping over you blinds you and gives it a free attack.
 - **The cockpit voice** calls what matters as it happens, through the radio, in your language: CAUGHT! BREAK FREE,
   TENDRIL! EVADE, HULL CRITICAL, RIFT OPEN! FIRE!, TARGET IN RANGE, WINGMATE CAUGHT and more; the music ducks under it.
 - **Win or lose.** Shot down, you relaunch from the carrier while it has spare fighters. Tear the Heliovora open and the
   star burns gold again, and the garden world blooms.
+
+## Aboard the Seedbearer
+
+- **The Xenobotany Archive** (through the hangar's east doorway): the Heliovora's story in forty exhibits, a map of
+  the outbreak across the galaxy, preserved specimens (rift tissue, a tendril in a tank) and a model of the living
+  Dyson sphere it builds round a star.
+- **The Species Showcase** (west doorway): flora that Galaxy Gardeners players have really discovered, each with its
+  holographic scan, its traits and the player who found it, with links to the iOS game's website and its Decentraland
+  World (galaxygardeners.dcl.eth).
+- **The briefing** plays before your first launch, with a keyboard guide in your language.
 
 ## Controls
 
@@ -45,6 +64,7 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 | Dodge (a barrel roll) | 4, or double-tap A / D | jump |
 | Cobra turn (up and over, then a half roll; keeps your momentum) | 2 | 2 |
 | Struggle when caught | mash A / D | mash jump |
+| Leave your fighter | hold Ctrl (or click RETURN TO THE CARRIER) | the RETURN TO THE CARRIER button |
 
 The mouse steers only while the cursor is locked: click to take the stick.
 
@@ -92,6 +112,9 @@ the script runs it separately and brings it back whenever it stops.
 ## Credits
 
 Made by Unknower, with Claude, for GAME OVER 2026. Part of the Galaxy Gardeners universe.
+
+The Heliovora's lore and the Xenobotany Archive's slides are Unknower's. The Species Showcase's flora were discovered
+by Galaxy Gardeners players, credited by their in-game names.
 
 Music made with [Suno](https://suno.com): "The Unknown Awaits" (the carrier), "Launch Authorization", "Starfall
 Protocol" (the fight), "Victory" and "Fallen Squadron" (defeat).

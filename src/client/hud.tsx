@@ -242,6 +242,12 @@ function Hud() {
         </UiEntity>
       ) : null}
       {flying ? <Radar /> : null}
+      {/* phones have no Ctrl to hold, and their cursor's never locked: a small way out, top left, always there aboard */}
+      {(flying || h.mode === 'watch') && h.phone ? (
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 12, top: 84 } }}>
+          <Button text={t('leaveButton')} width={190} size={11} onClick={leaveFighter} />
+        </UiEntity>
+      ) : null}
       {flying ? (
         // dead centre, where the explorer's own crosshair sits (it hides itself under a scene camera): shots go exactly
         // where the screen's centre points (aim.ts crosshairShot)
