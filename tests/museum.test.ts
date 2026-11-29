@@ -71,6 +71,11 @@ describe('the documentary streams from Galaxy Gardeners\' media storage', () => 
     expect(scene.allowedMediaHostnames).toContain(MEDIA_HOST)
     expect(scene.requiredPermissions).toContain('ALLOW_MEDIA_HOSTNAMES')
     for (const url of Object.values(DOCUMENTARIES)) expect(url).toMatch(new RegExp(`^https://${MEDIA_HOST.replace(/\./g, '\\.')}/heliovora/`))
+    // the translated briefings stream from the same place (the explorer matches the host exactly: unity-explorer
+    // SceneData.IsUrlDomainAllowed); the English ships in the scene
+    const { BRIEFING_VIDEOS } = await import('../src/shared/briefings')
+    for (const url of Object.values(BRIEFING_VIDEOS))
+      if (!url!.startsWith('assets/')) expect(new URL(url!).host).toBe(MEDIA_HOST)
     expect(documentaryFor('ko')).toMatch(/heliovora_ko_/)
     expect(documentaryFor('xx' as never)).toBe(DOCUMENTARIES.en) // a language without a cut plays the English
   })
