@@ -1,6 +1,6 @@
 // The copilot: rides a wingmate's fighter (the pilot's pose, smoothed), sits at the turret behind the canopy, aims it
 // anywhere across the upper half of the sky with the mouse, and fires. The turret never fires by itself.
-import { brokenOf, burnLevel } from '../shared/heat'
+import { brokenOf, burnLevel, tooCloseToStar } from '../shared/heat'
 import { inAnArc } from './plasmaArcs'
 import { engine } from '@dcl/sdk/ecs'
 import { Color3, Quaternion } from '@dcl/sdk/math'
@@ -31,11 +31,14 @@ export function startCopilot(id: number) {
   c = { id, yawRel: 0, pitch: 10, fire: newFire() }
   hudState.mode = 'copilot'
 }
+let lastStarD: number | null = null
 export function stopCopilot() {
   c = null
   hudState.warn = ''
   hudState.burn = 0
   hudState.inArc = false
+  hudState.voice.tooClose = false
+  lastStarD = null
   view.at = view.cam = view.look = null
 }
 
@@ -81,11 +84,17 @@ export function setupCopilot() {
     const awake = !!b && !b.dormant
     const dStar = Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z)
     hudState.inArc = awake && b!.phase >= 2 && inAnArc(p)
+    // TOO CLOSE for the gunner too: their pilot diving at the star is their ship diving at it (closing speed from how
+    // the fighter moved since last frame)
+    const closing = lastStarD === null ? 0 : (lastStarD - dStar) / dt
+    lastStarD = dStar
+    const near = awake && tooCloseToStar(dStar, Math.max(0, closing), brokenOf(b!.hp / b!.maxHp))
+    hudState.voice.tooClose = near
     hudState.burn = hudState.inArc ? 1 : burnLevel(dStar, awake ? brokenOf(b!.hp / b!.maxHp) : 0)
     const held = !!bossView()?.grabs.includes(c.id)
     hudState.held = false
-    hudState.warn = held ? say('pilotCaught') : bossView()?.open ? say('riftFire') : ''
-    hudState.warnTone = held ? 'danger' : 'go'
+    hudState.warn = held ? say('pilotCaught') : near ? say('tooClose') : bossView()?.open ? say('riftFire') : ''
+    hudState.warnTone = held || near ? 'danger' : 'go'
     const rr = rangeReadout(Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z))
     hudState.range = { inRange: rr.inRange, text: say(rr.key, { m: rr.m }) }
     hudState.aim = aimAt(add(turret, scale(aim, 1.6)), cam, look, p)

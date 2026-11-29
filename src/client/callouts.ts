@@ -26,7 +26,7 @@ export function setupCallouts() {
         inArc: flying && hudState.inArc,
         held: !!mine?.held,
         wingmateHeld: fv.some((f) => f && f.id !== mine?.id && f.held && f.state === 'flying'),
-        tooClose: pilot && v.tooClose,
+        tooClose: !!seat && v.tooClose, // pilot or copilot (copilot.ts sets it from the shared ship)
         outOfBounds: pilot && v.outOfBounds,
         firedOutOfRange: pilot && v.firedOutOfRange,
         inRange: pilot && v.inRange,
