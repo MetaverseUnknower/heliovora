@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOOTHS, boothAt, boothStep, BOOTH_DWELL_S, newBooth } from '../src/shared/booth'
+import { BOOTHS, boothAt, boothFacing, boothStep, BOOTH_DWELL_S, newBooth } from '../src/shared/booth'
 import { HANGAR, HANGAR_SPOTS, SPAWN } from '../src/shared/formation'
 
 const run = (steps: [number, number][]) => {
@@ -21,6 +21,21 @@ describe('flight training booths (playtest: "start the player in the carrier, an
       expect(b.z).toBeGreaterThan(HANGAR.z0)
       expect(Math.hypot(b.x - SPAWN.x, b.z - SPAWN.z)).toBeGreaterThan(8)
       for (const s of HANGAR_SPOTS) expect(Math.hypot(b.x - s.x, b.z - s.z)).toBeGreaterThan(10)
+    }
+  })
+  it('sit in the back corners, turned to face into the deck (playtest: "further into the corners and rotate them inward")', () => {
+    const [w, e] = BOOTHS
+    expect(w.x - HANGAR.x0).toBeLessThan(5)
+    expect(HANGAR.x1 - e.x).toBeLessThan(5)
+    for (const b of BOOTHS) {
+      expect(b.z - HANGAR.z0).toBeLessThan(5)
+      // a 4 m booth turned 45° reaches 2.83 m from its centre: clear of both walls
+      expect(Math.min(b.x - HANGAR.x0, HANGAR.x1 - b.x)).toBeGreaterThan(2.83)
+      expect(b.z - HANGAR.z0).toBeGreaterThan(2.83)
+      // facing into the deck: toward where you arrive
+      const f = boothFacing(b)
+      const to = { x: SPAWN.x - b.x, z: SPAWN.z + 10 - b.z }
+      expect(f.x * to.x + f.z * to.z).toBeGreaterThan(0.6 * Math.hypot(to.x, to.z))
     }
   })
   it('finds the booth you are standing in', () => {

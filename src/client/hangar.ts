@@ -12,7 +12,7 @@ import { hudState } from './hudState'
 import { t as say } from './lang'
 import { fighterViews, myAddress, mySeat, phaseAge, runView } from './me'
 import { COUNTDOWN_S } from '../shared/tuning'
-import { BOOTHS, boothAt, boothStep, newBooth } from '../shared/booth'
+import { BOOTHS, boothAt, boothFacing, boothStep, newBooth } from '../shared/booth'
 import { carrierMode, carrierRoot } from './carrier'
 import { onTrainingDone, splashReplay } from './splash'
 import { send } from './net'
@@ -28,11 +28,13 @@ const pads: Pad[] = []
 
 // a Flight Training booth: a dark frame with cyan trim, open to the deck, a glowing ring on its floor, the fighter on
 // its back wall and its name over the opening
-function booth(x: number, z: number) {
-  const parent = carrierRoot()
+function booth(x: number, z: number, yaw: number) {
+  // one piece, turned to face into the deck
+  const parent = engine.addEntity()
+  Transform.create(parent, { parent: carrierRoot(), position: Vector3.create(x, 0, z), rotation: Quaternion.fromEulerDegrees(0, yaw, 0) })
   const part = (px: number, py: number, pz: number, sx: number, sy: number, sz: number, glow = false) => {
     const e = engine.addEntity()
-    Transform.create(e, { parent, position: Vector3.create(x + px, py, z + pz), scale: Vector3.create(sx, sy, sz) })
+    Transform.create(e, { parent, position: Vector3.create(px, py, pz), scale: Vector3.create(sx, sy, sz) })
     MeshRenderer.setBox(e)
     MeshCollider.setBox(e)
     const c = glow ? Color3.create(0.35, 1, 0.92) : Color3.create(0.16, 0.18, 0.21)
@@ -46,16 +48,16 @@ function booth(x: number, z: number) {
   part(-1.82, 1.7, 1.9, 0.06, 3.4, 0.06, true)
   part(1.82, 1.7, 1.9, 0.06, 3.4, 0.06, true)
   const ring = engine.addEntity()
-  Transform.create(ring, { parent, position: Vector3.create(x, 0.02, z), scale: Vector3.create(3, 0.02, 3) })
+  Transform.create(ring, { parent, position: Vector3.create(0, 0.02, 0), scale: Vector3.create(3, 0.02, 3) })
   MeshRenderer.setCylinder(ring)
   Material.setPbrMaterial(ring, { albedoColor: Color4.create(0.1, 0.5, 0.5, 1), emissiveColor: Color3.create(0.3, 1, 0.9), emissiveIntensity: 0.8 })
   const screen = engine.addEntity()
-  Transform.create(screen, { parent, position: Vector3.create(x, 1.9, z - 1.77), rotation: Quaternion.fromEulerDegrees(0, 180, 0), scale: Vector3.create(1.6, 1.6, 1) })
+  Transform.create(screen, { parent, position: Vector3.create(0, 1.9, -1.77), rotation: Quaternion.fromEulerDegrees(0, 180, 0), scale: Vector3.create(1.6, 1.6, 1) })
   MeshRenderer.setPlane(screen)
   const tex = Material.Texture.Common({ src: 'assets/images/icons/fighter-on.png' })
   Material.setPbrMaterial(screen, { texture: tex, emissiveTexture: tex, emissiveColor: Color3.White(), emissiveIntensity: 0.9, transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND })
   const sign = engine.addEntity()
-  Transform.create(sign, { parent, position: Vector3.create(x, 3.9, z + 1.9), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  Transform.create(sign, { parent, position: Vector3.create(0, 3.9, 1.9), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
   TextShape.create(sign, { text: say('flightTraining'), fontSize: 2.4, textColor: Color4.create(0.4, 1, 0.92, 1), outlineWidth: 0.1, outlineColor: Color3.create(0, 0, 0) })
   boothSigns.push(sign)
 }
@@ -139,13 +141,15 @@ export function setupHangar() {
   TextShape.create(board, { text: '', fontSize: 9, textColor: Color4.create(1, 0.78, 0.35, 1) })
 
   // the Flight Training booths at the back of the deck (shared/booth.ts): stand in one and you're in practice
-  BOOTHS.forEach((b) => booth(b.x, b.z))
+  BOOTHS.forEach((b) => booth(b.x, b.z, b.yaw))
   let inBooth = newBooth()
   let lastBooth = 0
   onTrainingDone.cb = () => {
+    // back on the deck just in front of the booth's opening, facing out across the deck
     const b = BOOTHS[lastBooth]
+    const f = boothFacing(b)
     inBooth = newBooth(false)
-    movePlayerTo({ newRelativePosition: Vector3.create(b.x, 0.1, b.z + 3.5), cameraTarget: Vector3.create(b.x, 2, BAY.z) }).catch(() => {})
+    movePlayerTo({ newRelativePosition: Vector3.create(b.x + f.x * 3.5, 0.1, b.z + f.z * 3.5), cameraTarget: Vector3.create(b.x + f.x * 20, 2, b.z + f.z * 20) }).catch(() => {})
   }
   engine.addSystem(() => {
     const me = Transform.getOrNull(engine.PlayerEntity)
