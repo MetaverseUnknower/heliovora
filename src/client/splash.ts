@@ -1,7 +1,8 @@
 // The splash (shared/splash.ts): on arrival the camera circles out in space while you pick a language; then you fly
 // a practice ship (client/practice.ts), with the briefing video one button away; then you're on the carrier's deck.
 // The deck's Practice button brings you back.
-import { engine, Entity, InputModifier, Transform, VideoPlayer, videoEventsSystem } from '@dcl/sdk/ecs'
+import { engine, Entity, InputModifier, Material, MeshRenderer, Transform, VideoPlayer, videoEventsSystem } from '@dcl/sdk/ecs'
+import { Quaternion, Vector3 } from '@dcl/sdk/math'
 import { BRIEFING_VIDEOS } from '../shared/briefings'
 import { Lang } from '../shared/i18n'
 import { splashOrbit, splashStep, SplashEvent, SplashState } from '../shared/splash'
@@ -16,6 +17,9 @@ export const splash = { state: { stage: 'done', lang: 'en' } as SplashState, vid
 /** Called when training ends and you're back on the deck (hangar.ts puts you outside the booth you used). */
 export const onTrainingDone = { cb: () => {} }
 let t0 = Date.now()
+// the briefing's screen: this far in front of the camera, this tall (16:9), filling about half the view's height
+const SCREEN_D = 6
+const SCREEN_H = 3.4
 
 function go(e: SplashEvent) {
   const before = splash.state.stage
@@ -26,7 +30,7 @@ function go(e: SplashEvent) {
   const url = BRIEFING_VIDEOS[splash.state.lang]
   const watching = now === 'briefing' && !!url
   hudState.videoState = -1
-  if (watching) VideoPlayer.createOrReplace(splash.video, { src: url!, playing: true, loop: false, volume: 1 })
+  if (watching) VideoPlayer.createOrReplace(splash.video, { src: url!, playing: true, loop: false, volume: 1, spatial: false })
   else if (VideoPlayer.has(splash.video)) VideoPlayer.deleteFrom(splash.video)
   hudState.video = watching
   // the practice ship flies only while you're practising
@@ -76,7 +80,9 @@ function begin() {
 
 export function setupSplash() {
   splash.video = engine.addEntity()
-  Transform.create(splash.video, {})
+  Transform.create(splash.video, { scale: Vector3.Zero() })
+  MeshRenderer.setPlane(splash.video)
+  Material.setBasicMaterial(splash.video, { texture: Material.Texture.Video({ videoPlayerEntity: splash.video }) })
   // what the explorer says the briefing video is doing (playtest: the briefing screen showed no video at all): shown
   // under it while it isn't playing, and logged
   videoEventsSystem.registerVideoEventsEntity(splash.video, (e) => {
@@ -99,5 +105,16 @@ export function setupSplash() {
     if (hudState.mode !== 'splash' || splash.state.stage === 'practice') return
     const { pos, look } = splashOrbit((Date.now() - t0) / 1000)
     placeCamera(pos, look)
+    // the briefing plays on a screen in the world, just in front of the camera (playtest: its state stayed -1: the
+    // explorer never ran it). It only plays videos something in the world shows, ranked by size on screen, distance
+    // and angle, and pauses any beyond 100 m (unity-explorer UpdateMediaPlayerPrioritizationSystem); the video entity
+    // sat bare at the scene's origin, 770 m away, drawn only by the HUD
+    const t = Transform.getMutable(splash.video)
+    if (hudState.video) {
+      const dir = Vector3.normalize(Vector3.subtract(Vector3.create(look.x, look.y, look.z), Vector3.create(pos.x, pos.y, pos.z)))
+      t.position = Vector3.add(Vector3.create(pos.x, pos.y, pos.z), Vector3.scale(dir, SCREEN_D))
+      t.rotation = Quaternion.lookRotation(dir)
+      t.scale = Vector3.create(SCREEN_H * 16 / 9, SCREEN_H, 1)
+    } else t.scale = Vector3.Zero()
   })
 }

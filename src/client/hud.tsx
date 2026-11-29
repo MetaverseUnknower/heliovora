@@ -108,7 +108,8 @@ function Splash() {
     const w = Math.min(cw * 0.7, 1100)
     return (
       <UiEntity uiTransform={{ ...full, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-        {h.video ? <UiEntity uiTransform={{ width: w, height: Math.min((w * 9) / 16, ch * 0.7) }} uiBackground={{ color: Color4.create(0, 0, 0, 0.6), videoTexture: { videoPlayerEntity: splash.video } }} /> : null}
+        {/* the video itself plays on a screen in the world in front of the camera (splash.ts); this keeps its place */}
+        {h.video ? <UiEntity uiTransform={{ width: w, height: Math.min((w * 9) / 16, ch * 0.7) }} /> : null}
         {h.video && h.videoState !== 4 ? (
           <Label value={['', 'VIDEO ERROR', 'LOADING THE BRIEFING…', 'READY', '', 'BUFFERING…', 'SEEKING…', 'PAUSED'][h.videoState] ?? `VIDEO STATE ${h.videoState}`} fontSize={16} color={Color4.create(0.6, 1, 0.95, 1)} uiTransform={{ margin: 8 }} />
         ) : null}
