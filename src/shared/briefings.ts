@@ -5,16 +5,16 @@ import { Lang } from './i18n'
 
 export const BRIEFING_VIDEOS: Partial<Record<Lang, string>> = {
   // made by tools/briefing.py. The English ships in the scene; the translations stream from Galaxy Gardeners' media
-  // storage (tools/upload_media.cjs, the host allowed in scene.json). v2: the short briefing (about a minute)
+  // storage (tools/upload_media.cjs, the host allowed in scene.json). v3: the short briefing (about a minute) with its infographics
   en: 'assets/videos/briefing_en.mp4',
-  es: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_es_v2.mp4',
-  pt: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_pt_v2.mp4',
-  fr: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_fr_v2.mp4',
-  de: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_de_v2.mp4',
-  ru: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_ru_v2.mp4',
-  zh: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_zh_v2.mp4',
-  ja: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_ja_v2.mp4',
-  ko: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_ko_v2.mp4'
+  es: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_es_v3.mp4',
+  pt: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_pt_v3.mp4',
+  fr: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_fr_v3.mp4',
+  de: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_de_v3.mp4',
+  ru: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_ru_v3.mp4',
+  zh: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_zh_v3.mp4',
+  ja: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_ja_v3.mp4',
+  ko: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/briefing/briefing_ko_v3.mp4'
 }
 
 /** The Heliovora documentary (../Heliovora-Documentary), on the museum's screen, one cut per language: too big for the
