@@ -327,6 +327,32 @@ describe('flying into the star (playtest: "if you fly directly into the star you
     run.tick()
     expect(f(0).state).toBe('down')
   })
+  it('tells everyone it went into the star, and where (playtest: "a dramatic explosion when a player hits the sun")', () => {
+    solo()
+    now += 500
+    run.pose('a', { x: 100, y: 50, z: 200, yaw: 0, pitch: 0, bank: 0, seq: 1e6, t: now })
+    const last = f(0).pose!
+    run.hurt('a', 0, 'star')
+    now += 100
+    run.tick()
+    const down = sent.map((x) => x.ev).find((e) => e.kind === 'down')
+    // where the server last heard it was
+    expect(down).toMatchObject({ kind: 'down', fighterId: 0, star: true, at: { x: last.x, y: last.y, z: last.z } })
+    expect(last.x).toBe(100)
+  })
+  it('a fighter shot down the ordinary way is not a star crash', () => {
+    solo()
+    now += 500
+    run.hurt('a', 1000, 'flare')
+    run.hurt('a', 1000, 'flare')
+    for (let k = 0; k < 40 && f(0).state !== 'down'; k++) {
+      now += 500
+      run.hurt('a', 1000, 'flare')
+      run.tick()
+    }
+    const down = sent.map((x) => x.ev).find((e) => e.kind === 'down')
+    expect(down && 'star' in down ? down.star : false).toBeFalsy()
+  })
 })
 
 describe('debugHp', () => {

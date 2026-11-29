@@ -55,3 +55,6 @@ make fx_puff 0.22 '0.8*(random(0)*2-1)*exp(-18*t)' 'bandpass=f=2400:width_type=h
 # seconds, then the jump's boom; and jumping back in: a boom that sucks in
 make fx_depart 6.8 '(0.45*(random(0)*2-1)*min(1,t/4)+0.5*sin(2*PI*(38+14*t)*t)*min(1,t/3))*lt(t,6)+0.95*(random(0)*2-1)*gt(t,5.95)*exp(-5*(t-5.95))' 'lowpass=f=900,highpass=f=25'
 make fx_arrive 1.4 '0.9*(random(0)*2-1)*exp(-5*t)+0.5*sin(2*PI*(160-100*t)*t)*exp(-3*t)' 'lowpass=f=1200,highpass=f=25'
+# a fighter flying into the star (playtest: "a dramatic explosion when a player hits the sun"): a crack, a deep boom,
+# and a long rolling fire-roar dying away
+make fx_explode 4.5 '0.9*(random(0)*2-1)*exp(-9*t)+0.8*sin(2*PI*(55-30*t)*t)*exp(-1.6*t)+0.5*(random(0)*2-1)*exp(-0.9*t)*(0.6+0.4*sin(2*PI*5*t))' 'lowpass=f=1800,highpass=f=25,volume=1.4'

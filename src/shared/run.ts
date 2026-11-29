@@ -41,7 +41,7 @@ export type BossView = {
 export type RunEvent =
   | Exclude<BossEvent, { kind: 'hurt' }>
   | { kind: 'launch'; fighters: number[] }
-  | { kind: 'down'; fighterId: number }
+  | { kind: 'down'; fighterId: number; star?: boolean; at?: Vec3 } // star: it flew into the star (the big explosion, at `at`)
   | { kind: 'relaunch'; fighterId: number }
   | { kind: 'won' }
   | { kind: 'lost' }
@@ -50,12 +50,12 @@ export type HitTarget = 'core' | 'star' | { tendril: number }
 export type RunDeps = { now(): number; rnd(): number; send(to: string[] | 'all', ev: RunEvent): void; log(m: string): void }
 
 /** heardAt: when the server last heard this pilot's position (or gave it a fresh start: launch out, relaunch). */
-type Fighter = FighterView & { vel: Vec3; rollingUntil: number; coronaAt: number; rolledAt: number; struggleAt: number; heardAt: number }
+type Fighter = FighterView & { vel: Vec3; crashed: boolean; rollingUntil: number; coronaAt: number; rolledAt: number; struggleAt: number; heardAt: number }
 
 export function createRun(deps: RunDeps) {
   const fresh = (id: number): Fighter => ({
     id, pilot: '', copilot: '', hull: HULL, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
-    vel: { x: 0, y: 0, z: 0 }, rollingUntil: 0, coronaAt: 0, rolledAt: -1e12, struggleAt: -1e12, heardAt: 0
+    vel: { x: 0, y: 0, z: 0 }, crashed: false, rollingUntil: 0, coronaAt: 0, rolledAt: -1e12, struggleAt: -1e12, heardAt: 0
   })
   let fighters: Fighter[] = []
   let boss: Boss = newBoss(1)
@@ -264,6 +264,7 @@ export function createRun(deps: RunDeps) {
       if (cause === 'star') {
         stats.hurt.star += f.hull
         f.hull = 0
+        f.crashed = true
         return
       }
       let dmg = Math.max(0, amount)
@@ -304,9 +305,11 @@ export function createRun(deps: RunDeps) {
             f.hull = Math.max(0, f.hull - HELD_DPS * dt)
           }
           if (f.state === 'flying' && f.hull <= 0) {
-            Object.assign(f, { state: 'down', downAt: now, pose: null })
+            const at = f.pose ? { x: f.pose.x, y: f.pose.y, z: f.pose.z } : undefined
+            const star = f.crashed
+            Object.assign(f, { state: 'down', downAt: now, pose: null, crashed: false })
             stats.downs++
-            deps.send('all', { kind: 'down', fighterId: f.id })
+            deps.send('all', star ? { kind: 'down', fighterId: f.id, star, at } : { kind: 'down', fighterId: f.id })
           } else if (f.state === 'down' && now - f.downAt >= RELAUNCH_S * 1000) {
             if (view.reserve > 0) {
               view = { ...view, reserve: view.reserve - 1 }

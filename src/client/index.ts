@@ -17,6 +17,7 @@ import { send, setupNet } from './net'
 import { setupPilot } from './pilot'
 import { setupCopilot } from './copilot'
 import { setupCallouts } from './callouts'
+import { setupExplosions } from './explosion'
 import { carrierMode, setupCarrier } from './carrier'
 import { setupHangar } from './hangar'
 import { setupLaunch } from './launch'
@@ -39,6 +40,7 @@ export function startClient() {
 
   setupCarrier()
   setupCallouts()
+  setupExplosions()
   setupHangar()
   setupSplash()
   setupPractice()

@@ -10,7 +10,8 @@ import { forward } from '../shared/flight'
 import { RunEvent } from '../shared/run'
 import { LAUNCH_S } from '../shared/tuning'
 import { RETURN_S } from '../shared/carrier'
-import { add, scale, Vec3 } from '../shared/vec'
+import { add, norm, scale, sub, Vec3 } from '../shared/vec'
+import { myBoom } from './explosion'
 import { copilotState, startCopilot, stopCopilot } from './copilot'
 import { PLANET_AT } from './arena'
 import { fleetPose } from './fleet'
@@ -151,7 +152,14 @@ export function setupLaunch() {
     // shot down: watch the fight from the carrier's bay until the relaunch; out of spares: back on the deck
     if (mine?.state === 'down' && parkedAt) {
       useCamera(true)
-      placeCamera({ x: MID, y: 18, z: BAY.z + 6 }, ARENA.center)
+      // flown into the star: watch yourself go up first, the camera drawing back from the blast, then the bay
+      const since = (Date.now() - myBoom.t0) / 1000
+      if (myBoom.at && since < 3) {
+        const a = myBoom.at
+        const out = norm(sub(a, ARENA.center))
+        const back = 45 + since * 18
+        placeCamera(add(add(a, scale(out, back)), { x: 0, y: 12 + since * 4, z: 0 }), a)
+      } else placeCamera({ x: MID, y: 18, z: BAY.z + 6 }, ARENA.center)
     } else if (mine?.state === 'out' && parkedAt) {
       useCamera(false)
       unparkAvatar(SPAWN, { x: SPAWN.x, y: 2, z: BAY.z })
