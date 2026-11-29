@@ -205,6 +205,16 @@ describe('hits', () => {
     for (let i = 0; i < 20; i++) run.hit('a', 'core', { x: C.x + 60, y: C.y, z: C.z })
     expect(hp - run.bossView().hp).toBeCloseTo(MAX_HITS_PER_S)
   })
+  it('the held pilot can\'t shoot their own tendril loose (playtest: "make it so i have to struggle or get a wingmate to shoot it out")', () => {
+    solo()
+    run.debugGrab(0)
+    for (let i = 0; i < 12; i++) {
+      now += 200
+      run.hit('a', { tendril: 0 }, { x: C.x + 60, y: C.y, z: C.z })
+    }
+    advance(0.1)
+    expect(f(0).held).toBe(true)
+  })
   it('free a held fighter: gun hits from anyone, rolls from the held pilot', () => {
     solo()
     run.board('c', 0, 'copilot')

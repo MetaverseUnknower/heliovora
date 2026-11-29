@@ -241,6 +241,9 @@ export function createRun(deps: RunDeps) {
     hit(a: string, target: HitTarget, from: Vec3) {
       const f = seatOf(a)
       if (!f || !inPlay(f) || view.phase !== 'fighting') return
+      // the pilot a tendril holds can't shoot it loose: struggle, or a wingmate (your own gunner too) shoots you free
+      // (playtest: "seems like i can shoot out my own tendril ... make it so i have to struggle or get a wingmate")
+      if (typeof target !== 'string' && target.tendril === f.id && f.pilot === a) return
       // range is judged from where the server last saw this fighter, not where the shot says it came from
       const at = f.pose ? { x: f.pose.x, y: f.pose.y, z: f.pose.z } : from
       if (dist(at, ARENA.center) > HIT_RANGE) return

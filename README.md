@@ -27,7 +27,7 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
   open rift; your guns reach about 380 m. It gets angrier as it weakens. A solo run takes about three minutes.
   - A tendril's tip follows you through its wind-up (TENDRIL! DODGE): a steady turn won't shake it; dodge (4), or break
     hard with a boost. One that catches you slows your steering, drags you in and burns your hull. Mash A / D to
-    struggle free, or have anyone (your copilot too) shoot the tendril. Help is always faster.
+    struggle free, or have a wingmate (your copilot too) shoot the tendril; you can't shoot your own. Help is always faster.
   - Don't hug it: its corona burns, and flying into the star itself destroys you outright (TOO CLOSE! PULL AWAY warns
     you in time). Ramming it at speed does hurt it, though: the faster you hit, the more damage.
   - The more it breaks open, the further its heat reaches and the harder it burns: an orange haze closes in from the
