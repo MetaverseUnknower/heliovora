@@ -43,7 +43,8 @@ export function setupLaunch() {
         .map((f) => (f.copilot ? `${nameOf(f.pilot)} & ${nameOf(f.copilot)}` : nameOf(f.pilot)))
         .join('\n')
       hudState.card = `${t('starBurns')}\n\n${t('wonBody')}\n\n${t('time', { t: fmt(Date.now() - seenAt('fighting:' + (rv?.startedAt ?? 0))) })}\n\n${crew}`
-      hudState.cardUntil = Date.now() + 11000
+      // over the reborn star, and gone before the Seedbearer jumps back in (playtest frames: it covered the arrival)
+      hudState.cardUntil = Date.now() + (RETURN_S - 0.9) * 1000
     } else if (e.kind === 'lost') {
       hudState.card = `${t('starLost')}\n\n${t('lostBody')}`
       hudState.cardUntil = Date.now() + 11000
