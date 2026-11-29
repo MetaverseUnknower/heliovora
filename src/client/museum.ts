@@ -7,7 +7,9 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { DOCUMENTARY_VIDEO } from '../shared/briefings'
-import { MAP, MUSEUM, inMuseum, SCREEN, slidePlaces } from '../shared/museum'
+import { MAP, MUSEUM, inMuseum, SCREEN, SHIFT, slidePlaces } from '../shared/museum'
+
+const X = (x: number) => x + SHIFT
 import { MUSEUM_SLIDES } from '../shared/museumSlides'
 import { carrierRoot } from './carrier'
 
@@ -89,7 +91,7 @@ function tag(parent: Entity, x: number, y: number, z: number, yaw: number, text:
 export function setupMuseum() {
   const r = carrierRoot()
   const room = engine.addEntity()
-  Transform.create(room, { parent: r, rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  Transform.create(room, { parent: r, position: Vector3.create(SHIFT, 0, 0), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
   GltfContainer.create(room, { src: 'assets/models/museum.glb' })
 
   // the slides, and a plaque over each chapter's run
@@ -115,7 +117,7 @@ export function setupMuseum() {
   } else label(r, SCREEN.x + 0.1, SCREEN.y - SCREEN.h / 2 - 0.5, SCREEN.z, -90, 'COMING SOON', 1.8, Color4.create(1, 0.8, 0.4, 1))
 
   // the specimens
-  const C = { x: 590, y: 3.2, z: 26 }
+  const C = { x: X(590), y: 3.2, z: 26 }
   const sun = model(r, 'star', C.x, C.y, C.z, 0.9)
   const layers = [
     { e: model(r, 'canopy_plates_p2', C.x, C.y, C.z, 1.15), tilt: Quaternion.fromEulerDegrees(12, 0, 8), rate: 9 },
@@ -124,9 +126,9 @@ export function setupMuseum() {
   ]
   void sun
   tag(r, C.x - 2.4, 0, C.z, 90, 'MODEL: A MATURE ENCLOSURE\nplates, fronds and trunks round a living star', 0.9)
-  model(r, 'tendril', 557, 0.85, 9.5, 2.2, true)
-  glass(r, 557, 2.4, 9.5, 3.8, 3.1, 2.8)
-  tag(r, 557, 0, 11.6, 180, 'SPECIMEN: TENDRIL\na reflex that becomes a weapon', 0.8)
+  model(r, 'tendril', X(557), 0.85, 9.5, 2.2, true)
+  glass(r, X(557), 2.4, 9.5, 3.8, 3.1, 2.8)
+  tag(r, X(557), 0, 11.6, 180, 'SPECIMEN: TENDRIL\na reflex that becomes a weapon', 0.8)
   const cases: [string, number, number, string][] = [
     ['core_eye', 0.7, MUSEUM.walls[0], 'SPECIMEN: RIFT TISSUE\nvented when the canopy overheats'],
     ['flare', 0.5, MUSEUM.walls[1], 'SPECIMEN: A CAPTURED FLARE']
@@ -150,7 +152,7 @@ export function setupMuseum() {
   label(r, MUSEUM.door.x0 - 0.1, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, 90, 'XENOBOTANY ARCHIVE', 2.6)
   label(r, MUSEUM.x0 + 0.15, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, -90, 'HANGAR DECK', 2)
   // lamps
-  for (const [x, z] of [[566, 12.5], [566, 39.5], [586, 12.5], [586, 39.5]])
+  for (const [x, z] of [[X(566), 12.5], [X(566), 39.5], [X(586), 12.5], [X(586), 39.5]])
     {
       const l = engine.addEntity()
       Transform.create(l, { parent: r, position: Vector3.create(x, 7.5, z) })

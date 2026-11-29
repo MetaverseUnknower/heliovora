@@ -54,7 +54,9 @@ export function wrapPractice(p: Vec3): Vec3 {
   if (Math.hypot(p.x - RING.c.x, p.y - RING.c.y, p.z - RING.c.z) < RING_CLEAR) return p
   let q = p
   const d = Math.hypot(p.x - C.x, p.y - C.y, p.z - C.z)
-  if (d > ARENA.radius - 30) q = { x: C.x - (p.x - C.x) * 0.94, y: p.y, z: C.z - (p.z - C.z) * 0.94 }
+  // in on the opposite side, a fixed 30 m further in than you went out (a ratio drifted with the arena's size)
+  const k = (d - 30) / Math.max(d, 1)
+  if (d > ARENA.radius - 30) q = { x: C.x - (p.x - C.x) * k, y: p.y, z: C.z - (p.z - C.z) * k }
   // no vertical wrap: it threw anyone flying low (down by the bay) to the ceiling; the floor and ceiling hold you
   return q
 }

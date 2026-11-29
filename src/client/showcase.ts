@@ -8,7 +8,11 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { openExternalUrl } from '~system/RestrictedActions'
-import { MUSEUM, SHOWCASE, SHOWCASE_BANNER, speciesPlaces } from '../shared/museum'
+import { ARENA } from '../shared/arena'
+import { MUSEUM, SHIFT, SHOWCASE, SHOWCASE_BANNER, speciesPlaces } from '../shared/museum'
+
+/** A museum x (as authored, round 512) mirrored to the showcase and moved to this scene's middle. */
+const M = (x: number) => ARENA.sceneMax - (x + SHIFT)
 import { SHOWCASE_SPECIES } from '../shared/speciesShowcase'
 import { carrierRoot } from './carrier'
 import { label, panel } from './museum'
@@ -26,7 +30,7 @@ const ORDER = ['common', 'uncommon', 'rare', 'legendary', 'mythic']
 export function setupShowcase() {
   const r = carrierRoot()
   const room = engine.addEntity()
-  Transform.create(room, { parent: r, rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  Transform.create(room, { parent: r, position: Vector3.create(SHIFT, 0, 0), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
   GltfContainer.create(room, { src: 'assets/models/museum_west.glb' })
 
   // the species, each with its name in its rarity's colour, its rarity and its world
@@ -42,12 +46,12 @@ export function setupShowcase() {
   const best = [...SHOWCASE_SPECIES].sort((a, b) => ORDER.indexOf(b.rarity) - ORDER.indexOf(a.rarity))[0]
   if (best) {
     const holo = engine.addEntity()
-    Transform.create(holo, { parent: r, position: Vector3.create(1024 - 590, 3.2, 26), scale: Vector3.create(3, 3, 1) })
+    Transform.create(holo, { parent: r, position: Vector3.create(M(590), 3.2, 26), scale: Vector3.create(3, 3, 1) })
     MeshRenderer.setPlane(holo)
     const tex = Material.Texture.Common({ src: `assets/images/species/${best.file}` })
     Material.setPbrMaterial(holo, { texture: tex, emissiveTexture: tex, emissiveColor: Color3.White(), emissiveIntensity: 1.1, castShadows: false })
     Billboard.create(holo, { billboardMode: BillboardMode.BM_Y })
-    label(r, 1024 - 590 + 1.75, 1.35, 26, -90, `RAREST FIND: ${best.name.toUpperCase()}\n${best.rarity}`, 0.9, RARITY[best.rarity] ?? RARITY.common)
+    label(r, M(590) + 1.75, 1.35, 26, -90, `RAREST FIND: ${best.name.toUpperCase()}\n${best.rarity}`, 0.9, RARITY[best.rarity] ?? RARITY.common)
   }
 
   // the far wall: the game, and a way to it
@@ -66,9 +70,9 @@ export function setupShowcase() {
   label(r, SHOWCASE.x1 - 0.1, 4.2, 35, 90, 'Flora discovered by Galaxy Gardeners players.\nEach is the holographic scan from a real expedition.', 1.2, Color4.create(0.85, 0.95, 1, 1))
   // the doorway's signs, both sides
   const dz = (MUSEUM.door.z0 + MUSEUM.door.z1) / 2
-  label(r, 1024 - MUSEUM.door.x0 + 0.1, 5.8, dz, -90, 'SPECIES SHOWCASE', 2.6)
+  label(r, ARENA.sceneMax - MUSEUM.door.x0 + 0.1, 5.8, dz, -90, 'SPECIES SHOWCASE', 2.6)
   label(r, SHOWCASE.x1 - 0.15, 5.8, dz, 90, 'HANGAR DECK', 2)
-  for (const [x, z] of [[1024 - 566, 12.5], [1024 - 566, 39.5], [1024 - 586, 12.5], [1024 - 586, 39.5]]) {
+  for (const [x, z] of [[M(566), 12.5], [M(566), 39.5], [M(586), 12.5], [M(586), 39.5]]) {
     const l = engine.addEntity()
     Transform.create(l, { parent: r, position: Vector3.create(x, 7.5, z) })
     LightSource.create(l, { type: LightSource.Type.Point({}), color: Color3.create(1, 0.95, 0.85), intensity: 60000, range: 26 })

@@ -9,6 +9,7 @@ import {
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA } from '../shared/arena'
 import { Carrier, carrierPose, carrierStep, CarrierMode, carrierWanted, newCarrier } from '../shared/carrier'
+import { SHIFT } from '../shared/museum'
 import { play } from './audio'
 import { hudState } from './hudState'
 import { t } from './lang'
@@ -37,7 +38,7 @@ export const carrierMode = (): CarrierMode => state.mode
 export function setupCarrier() {
   const r = carrierRoot()
   const ship = engine.addEntity()
-  Transform.create(ship, { parent: r, rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  Transform.create(ship, { parent: r, position: Vector3.create(SHIFT, 0, 0), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
   GltfContainer.create(ship, { src: 'assets/models/carrier.glb' })
 
   // the engines: a flame out of each, and a stream of exhaust when they burn hard

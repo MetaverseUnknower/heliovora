@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { carrierPose, carrierStep, carrierWanted, HOLD_S, insideHull, LEAVE_S, newCarrier, pushOutOfHull, RETURN_S } from '../src/shared/carrier'
 import { BAY, HANGAR_SPOTS } from '../src/shared/formation'
+import { ARENA } from '../src/shared/arena'
+
+const MID = ARENA.sceneMax / 2
 
 const run = (s = newCarrier(), wantHome: boolean, secs: number, dt = 0.05) => {
   for (let t = 0; t < secs; t += dt) s = carrierStep(s, wantHome, dt)
@@ -9,21 +12,21 @@ const run = (s = newCarrier(), wantHome: boolean, secs: number, dt = 0.05) => {
 
 describe('the carrier hull', () => {
   it('is solid along the whole ship, not only the hangar', () => {
-    expect(insideHull({ x: 320, y: 20, z: 30 })).toBe(true) // the stern end
-    expect(insideHull({ x: 700, y: 20, z: 30 })).toBe(true) // the bow end
-    expect(insideHull({ x: 475, y: 60, z: 20 })).toBe(true) // the tower
+    expect(insideHull({ x: MID - 192, y: 20, z: 30 })).toBe(true) // the stern end
+    expect(insideHull({ x: MID + 188, y: 20, z: 30 })).toBe(true) // the bow end
+    expect(insideHull({ x: MID - 37, y: 60, z: 20 })).toBe(true) // the tower
   })
   it('leaves the space in front of it, and the relaunch spot, clear', () => {
-    expect(insideHull({ x: 512, y: 20, z: 80 })).toBe(false)
+    expect(insideHull({ x: MID, y: 20, z: 80 })).toBe(false)
     expect(insideHull({ x: HANGAR_SPOTS[0].x, y: 12, z: BAY.z + 14 })).toBe(false)
-    expect(insideHull({ x: 600, y: 90, z: 30 })).toBe(false) // high over the deck
+    expect(insideHull({ x: MID + 88, y: 90, z: 30 })).toBe(false) // high over the deck
   })
   it('pushes a fighter out through the nearest face', () => {
-    const p = pushOutOfHull({ x: 600, y: 20, z: 54 }) // just inside the north face
+    const p = pushOutOfHull({ x: MID + 88, y: 20, z: 54 }) // just inside the north face
     expect(insideHull(p)).toBe(false)
     expect(p.z).toBeGreaterThan(54)
     expect(p.y).toBe(20)
-    const q = pushOutOfHull({ x: 600, y: 45, z: 20 }) // just under the upper deck's top
+    const q = pushOutOfHull({ x: MID + 88, y: 45, z: 20 }) // just under the upper deck's top
     expect(insideHull(q)).toBe(false)
     expect(q.y).toBeGreaterThan(45)
   })

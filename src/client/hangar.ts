@@ -12,6 +12,7 @@ import { hudState } from './hudState'
 import { t as say } from './lang'
 import { fighterViews, myAddress, mySeat, phaseAge, runView } from './me'
 import { COUNTDOWN_S } from '../shared/tuning'
+import { SHIFT } from '../shared/museum'
 import { BOOTHS, boothAt, boothFacing, boothStep, newBooth } from '../shared/booth'
 import { carrierMode, carrierRoot } from './carrier'
 import { onTrainingDone, splashReplay } from './splash'
@@ -92,7 +93,8 @@ function pad(fighter: number, seat: Seat, x: number, z: number) {
 
 export function setupHangar() {
   const h = engine.addEntity()
-  Transform.create(h, { parent: carrierRoot(), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  // (authored round a middle of 512: moved to this scene's middle)
+  Transform.create(h, { parent: carrierRoot(), position: Vector3.create(SHIFT, 0, 0), rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
   GltfContainer.create(h, { src: 'assets/models/hangar.glb' })
   for (const z of [18, 36]) {
     const l = engine.addEntity()

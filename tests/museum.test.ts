@@ -41,10 +41,10 @@ describe('the Xenobotany Archive (playtest: "a museum with a map of the Heliovor
     }
   })
   it('counts the museum and its passage as aboard: nobody wandering it is sent back to the deck', () => {
-    expect(inMuseum({ x: 575, y: 0.1, z: 26 })).toBe(true)
-    expect(onDeck({ x: 575, y: 0.1, z: 26 })).toBe(true)
-    expect(onDeck({ x: 549, y: 0.1, z: 17 })).toBe(true) // in the passage
-    expect(onDeck({ x: 575, y: 0.1, z: 80 })).toBe(false)
+    expect(inMuseum({ x: MUSEUM.x0 + 23, y: 0.1, z: 26 })).toBe(true)
+    expect(onDeck({ x: MUSEUM.x0 + 23, y: 0.1, z: 26 })).toBe(true)
+    expect(onDeck({ x: MUSEUM.x0 - 3, y: 0.1, z: 17 })).toBe(true) // in the passage
+    expect(onDeck({ x: MUSEUM.x0 + 23, y: 0.1, z: 80 })).toBe(false)
   })
 })
 
@@ -59,7 +59,7 @@ describe('the Species Showcase (playtest: "another xenobotany archive at the oth
     for (const a of places) for (const b of places) if (a !== b && Math.abs(a.z - b.z) < 0.1) expect(Math.abs(a.x - b.x)).toBeGreaterThanOrEqual(a.w + 0.3)
   })
   it('counts the showcase and its passage as aboard', () => {
-    expect(onDeck({ x: 449, y: 0.1, z: 26 })).toBe(true)
-    expect(onDeck({ x: 475, y: 0.1, z: 17 })).toBe(true)
+    expect(onDeck({ x: SHOWCASE.x0 + 23, y: 0.1, z: 26 })).toBe(true)
+    expect(onDeck({ x: SHOWCASE.x1 + 3, y: 0.1, z: 17 })).toBe(true)
   })
 })

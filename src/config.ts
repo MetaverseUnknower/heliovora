@@ -1,5 +1,5 @@
 /** The scene is PARCELS_SIDE × PARCELS_SIDE parcels; scene.json must match. */
-export const PARCELS_SIDE = 64
+export const PARCELS_SIDE = 96 // playtest: "can we make the scene larger then? i want more room to fly around" (was 64)
 /** The no-server fallback: true runs the whole run inside each visitor's own scene (single player only). Set it if
  *  the assigned World can't run an authoritative Multiplayer Server. */
 export const LOCAL_RUN = false
