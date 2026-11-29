@@ -8,7 +8,7 @@
 // Laid out on a fixed grid of rows, not lines of text, so everything lines up. The explorer draws TextShape fontSize 10
 // as about a metre-tall line (TextMeshPro in world units), so sizes here are a tenth of a metre each.
 // Fed by records.ts; redrawn when anything on it changes, the language included.
-import { engine, Entity, Material, MeshRenderer, TextAlignMode, TextShape, Transform } from '@dcl/sdk/ecs'
+import { engine, Entity, Material, MaterialTransparencyMode, MeshRenderer, TextAlignMode, TextShape, Transform } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ACHIEVEMENTS } from '../shared/achievements'
 import { HANGAR } from '../shared/formation'
@@ -24,7 +24,7 @@ const MIDX = (HANGAR.x0 + HANGAR.x1) / 2
 const at = (u: number, y: number, off: number) => Vector3.create(MIDX + 10 - u, y, HANGAR.z0 + off)
 const FACE = Quaternion.fromEulerDegrees(0, 180, 0)
 const Y0 = 1.2
-const Y1 = 8.4
+const Y1 = 9.2 // tall enough for the achievement tiles' badges
 const HEAD = 0.8 // a board's header band
 const ROW = 0.56
 
@@ -118,10 +118,14 @@ export function setupRecordsWall() {
     const top = achTop - Math.floor(i / 3) * (ah + gap)
     const edge = slab(u - 0.03, u + tw + 0.03, top - ah - 0.03, top + 0.03, 0.125, DIM, 0)
     const face = slab(u, u + tw, top - ah, top, 0.135, Color4.create(0.035, 0.05, 0.07, 1), 0.6)
+    // its badge (tools/badges.py) at the top: the earned one or its grey silhouette
+    const badge = engine.addEntity()
+    Transform.create(badge, { parent: carrierRoot(), position: at(u + tw / 2, top - 0.44, 0.15), rotation: FACE, scale: Vector3.create(0.68, 0.68, 1) })
+    MeshRenderer.setPlane(badge)
     return {
-      id, edge, face,
-      name: text(u + tw / 2, top - 0.32, 2.2, DIM, M, tw - 0.15),
-      desc: text(u + tw / 2, top - 0.95, 1.55, DIM, M, tw - 0.2)
+      id, edge, face, badge,
+      name: text(u + tw / 2, top - 0.98, 2.2, DIM, M, tw - 0.15),
+      desc: text(u + tw / 2, top - 1.45, 1.55, DIM, M, tw - 0.2)
     }
   })
 
@@ -170,6 +174,11 @@ export function setupRecordsWall() {
       TextShape.getMutable(tile.desc).textColor = got ? WHITE : DIM
       paint(tile.edge, got ? CYAN : Color4.create(0.12, 0.15, 0.18, 1), got ? 1.4 : 0)
       paint(tile.face, got ? Color4.create(0.03, 0.12, 0.15, 1) : Color4.create(0.035, 0.05, 0.07, 1), 0.6)
+      const tex = Material.Texture.Common({ src: `assets/images/badges/${tile.id}${got ? '' : '-locked'}.png` })
+      Material.setPbrMaterial(tile.badge, {
+        texture: tex, emissiveTexture: tex, emissiveColor: Color3.White(), emissiveIntensity: got ? 1 : 0.5, roughness: 1,
+        transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND, castShadows: false
+      })
     }
   })
 }

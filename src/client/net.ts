@@ -18,7 +18,7 @@ export type Intent =
   | { kind: 'pose'; pose: Pose }
   | { kind: 'rolled' }
   | { kind: 'hit'; target: HitTarget; from: Vec3 }
-  | { kind: 'hurt'; amount: number; cause: 'flare' | 'corona' | 'star' | 'arc' }
+  | { kind: 'hurt'; amount: number; cause: 'flare' | 'corona' | 'star' | 'arc'; at?: Vec3 }
 
 type Listener = (e: RunEvent) => void
 const listeners: Listener[] = []
@@ -46,7 +46,7 @@ export function setupNet() {
           target: typeof t === 'string' ? t : 'tendril', tendril: typeof t === 'string' ? -1 : t.tendril,
           fx: i.from.x, fy: i.from.y, fz: i.from.z
         })
-      } else void room.send('hurt', { amount: i.amount, cause: i.cause })
+      } else void room.send('hurt', { amount: i.amount, cause: i.cause, hasAt: !!i.at, ax: i.at?.x ?? 0, ay: i.at?.y ?? 0, az: i.at?.z ?? 0 })
     }
     return
   }
@@ -60,7 +60,7 @@ export function setupNet() {
     else if (i.kind === 'pose') run.pose(a, i.pose)
     else if (i.kind === 'rolled') run.rolled(a)
     else if (i.kind === 'hit') run.hit(a, i.target, i.from)
-    else if (i.kind === 'hurt') run.hurt(a, i.amount, i.cause) // (settings: nothing to keep them in, offline)
+    else if (i.kind === 'hurt') run.hurt(a, i.amount, i.cause, i.at) // (settings: nothing to keep them in, offline)
   }
   let acc = 0
   engine.addSystem((dt) => {

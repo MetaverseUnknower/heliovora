@@ -210,18 +210,22 @@ function SettingsPanel() {
   )
 }
 
-/** An achievement just earned (records.ts queues them): top right, clear of the star's bar and the banners. Yours:
- *  ACHIEVEMENT UNLOCKED, its name big in gold, how you earned it; someone else's: smaller, with their name. */
+/** An achievement just earned (records.ts queues them): top right, clear of the star's bar and the banners, its badge
+ *  (tools/badges.py) beside it. Yours: ACHIEVEMENT UNLOCKED, its name big in gold, how you earned it; someone else's:
+ *  smaller, with their name. */
 function Toast() {
   const c = h.toasts[0]
   const mine = c.mine
   return (
-    <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 110, right: 24 }, width: mine ? 400 : 330, flexDirection: 'row' }}>
+    <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 110, right: 24 }, width: mine ? 500 : 380, flexDirection: 'row' }}>
       <UiEntity uiTransform={{ width: 6, height: '100%' }} uiBackground={{ color: mine ? GOLD : Color4.create(0.35, 0.95, 1, 1) }} />
-      <UiEntity uiTransform={{ flexDirection: 'column', padding: { left: 14, right: 14, top: 8, bottom: 10 }, flexGrow: 1 }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.92) }}>
+      <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', padding: { left: 10, right: 14, top: 8, bottom: 8 }, flexGrow: 1 }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.92) }}>
+      <UiEntity uiTransform={{ width: mine ? 92 : 60, height: mine ? 92 : 60, flexShrink: 0, margin: { right: 12 } }} uiBackground={{ textureMode: 'stretch', texture: { src: `assets/images/badges/${c.id}.png` } }} />
+      <UiEntity uiTransform={{ flexDirection: 'column', flexGrow: 1 }}>
         <Label value={mine ? t('achUnlocked') : t('achBy', { name: c.who })} fontSize={mine ? 14 : 13} color={Color4.create(0.35, 0.95, 1, 1)} textAlign="middle-left" uiTransform={{ height: 20 }} />
         <Label value={t(`a_${c.id}` as Key)} fontSize={mine ? 28 : 20} color={GOLD} textAlign="middle-left" uiTransform={{ height: mine ? 38 : 28 }} />
         {mine ? <Label value={t(`d_${c.id}` as Key)} fontSize={14} color={Color4.create(0.85, 0.93, 1, 1)} textAlign="middle-left" textWrap="wrap" uiTransform={{ width: 360, height: 40 }} /> : null}
+      </UiEntity>
       </UiEntity>
     </UiEntity>
   )

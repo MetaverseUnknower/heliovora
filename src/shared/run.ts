@@ -309,7 +309,7 @@ export function createRun(deps: RunDeps) {
       emit(r.events)
     },
 
-    hurt(a: string, amount: number, cause: 'flare' | 'corona' | 'star' | 'arc') {
+    hurt(a: string, amount: number, cause: 'flare' | 'corona' | 'star' | 'arc', at?: Vec3) {
       if (!Number.isFinite(amount)) return
       const f = seatOf(a)
       if (!f || !inPlay(f) || view.phase !== 'fighting') return
@@ -330,8 +330,13 @@ export function createRun(deps: RunDeps) {
         const ram = ramDamage(speed)
         if (ram >= KAMIKAZE_RAM) award(a, 'kamikaze')
         // into the open rift: a big share of the star, and everyone watches (a cutscene, the fight held meanwhile)
+        // where it hit: the impact point it reports, if it's near where it was last seen (a report is 100 ms of
+        // flying, 12 m at top speed); otherwise that last-seen place
         const rift = add(ARENA.center, scale(boss.riftDir, ARENA.starR))
-        if (ram > 0 && boss.open && !boss.dormant && f.pose && dist(f.pose, rift) <= ARENA.starR * RIFT_RAM_R) {
+        const seen = f.pose ? { x: f.pose.x, y: f.pose.y, z: f.pose.z } : null
+        const hitAt = at && [at.x, at.y, at.z].every(Number.isFinite) && seen && dist(at, seen) <= 40 ? at : seen
+        deps.log(`crash ${f.id}: ${speed.toFixed(0)} m/s, ram ${ram.toFixed(1)}, rift ${boss.open ? (hitAt ? `${dist(hitAt, rift).toFixed(0)} m off` : '?') : 'shut'}`)
+        if (ram > 0 && boss.open && !boss.dormant && hitAt && dist(hitAt, rift) <= ARENA.starR * RIFT_RAM_R) {
           const dmg = boss.maxHp * RIFT_RAM_FRAC * Math.max(0.5, ram / RAM_DMG)
           f.dealt += dmg
           stats.rammed += dmg
@@ -339,12 +344,11 @@ export function createRun(deps: RunDeps) {
           boss = r.boss
           emit(r.events)
           if (!boss.dead) {
-            const at = { x: f.pose.x, y: f.pose.y, z: f.pose.z }
             const rl = reel(boss, now, RIFT_CUT_MS)
             boss = rl.boss
             emit(rl.events)
             cutUntil = now + RIFT_CUT_MS
-            deps.send('all', { kind: 'riftRam', fighterId: f.id, at, ms: RIFT_CUT_MS })
+            deps.send('all', { kind: 'riftRam', fighterId: f.id, at: { x: hitAt.x, y: hitAt.y, z: hitAt.z }, ms: RIFT_CUT_MS })
           }
           return
         }

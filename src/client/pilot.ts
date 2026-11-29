@@ -226,8 +226,10 @@ export function setupPilot() {
       p.starAt = now
       p.crashedAt = now
       crashHere(f.pos)
-      // a kamikaze: the speed it hit at is what it does to the star (run.ts holds it to what the server saw)
-      send({ kind: 'hurt', amount: len(f.vel), cause: 'star' })
+      // a kamikaze: the speed it hit at is what it does to the star (run.ts holds it to what the server saw), from just
+      // before this frame: the collision has already taken away the speed into the star (playtest: "i just
+      // kamikaze'd the rift and got no achievement and barely any damage"); and where it hit, for the rift
+      send({ kind: 'hurt', amount: len(before.vel), cause: 'star', at: { x: f.pos.x, y: f.pos.y, z: f.pos.z } })
     }
     // what hurts it: the corona, and flares that reach it while it isn't rolling
     if (b && !b.dormant && dist(f.pos, C) < ARENA.coronaR && now - p.coronaAt >= 250) {

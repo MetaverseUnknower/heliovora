@@ -12,7 +12,7 @@ export const Messages = {
   }),
   rolled: Schemas.Map({ v: Schemas.Number }),
   hit: Schemas.Map({ target: Schemas.String, tendril: Schemas.Number, fx: Schemas.Number, fy: Schemas.Number, fz: Schemas.Number }),
-  hurt: Schemas.Map({ amount: Schemas.Number, cause: Schemas.String }),
+  hurt: Schemas.Map({ amount: Schemas.Number, cause: Schemas.String, hasAt: Schemas.Boolean, ax: Schemas.Number, ay: Schemas.Number, az: Schemas.Number }), // at: a star crash's impact point
   // server → client
   ev: Schemas.Map({ json: Schemas.String })
 }

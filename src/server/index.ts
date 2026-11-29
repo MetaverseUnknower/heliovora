@@ -97,7 +97,8 @@ export function startServer() {
       const p = f?.pose
       log(`hurt ${d.cause} ${d.amount.toFixed(1)} at ${p ? Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z).toFixed(0) : '?'}`)
     }
-    run.hurt(who(ctx.from), d.amount, d.cause === 'corona' ? 'corona' : d.cause === 'star' ? 'star' : d.cause === 'arc' ? 'arc' : 'flare')
+    const at = d.hasAt ? { x: d.ax, y: d.ay, z: d.az } : undefined
+    run.hurt(who(ctx.from), d.amount, d.cause === 'corona' ? 'corona' : d.cause === 'star' ? 'star' : d.cause === 'arc' ? 'arc' : 'flare', at)
   })
   // leaving the scene only unseats you if you're still gone LEAVE_GRACE_S later: the launch's teleport into the parking
   // box read as leaving, and the run was abandoned 1.7 s after launch (shared/leaveGrace.ts)

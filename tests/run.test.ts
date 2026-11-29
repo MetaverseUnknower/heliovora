@@ -605,7 +605,7 @@ describe('a pose\'s thrusters (sent on to wingmates)', () => {
 
 describe('a kamikaze into the open rift (playtest: "a kamikaze hit in the rift takes out a substantial amount of damage and shows everyone a cutscene")', () => {
   // awake, the rift open on its -z side; a fighter diving in at `speed` from `side` (-1: into the rift, +1: the far side)
-  const dive = (speed: number, side = -1) => {
+  const dive = (speed: number, side = -1, claimed?: { x: number; y: number; z: number }) => {
     solo()
     for (let k = 0; k < 3; k++) {
       now += 200
@@ -619,7 +619,7 @@ describe('a kamikaze into the open rift (playtest: "a kamikaze hit in the rift t
     run.pose('a', pose(1e6 + 1, { x: C.x, y: C.y, z: C.z + side * (R + 1) }))
     sent = []
     const before = run.bossView().hp
-    run.hurt('a', speed, 'star')
+    run.hurt('a', speed, 'star', claimed)
     return before - run.bossView().hp
   }
   it('tears off a big share of the star at full speed, far more than a ram anywhere else', () => {
@@ -652,5 +652,25 @@ describe('a kamikaze into the open rift (playtest: "a kamikaze hit in the rift t
   })
   it('a slow drift into it is no kamikaze', () => {
     expect(dive(20)).toBe(0)
+  })
+  it('judges the rift by where it hit (the impact point it reports, near where it was last seen), not a report-old pose', () => {
+    // last seen 14 m out and 25 m to the side of the rift's middle, still closing; it hits right in the middle
+    solo()
+    for (let k = 0; k < 3; k++) {
+      now += 200
+      run.hit('a', 'star', C)
+    }
+    run.debugOpen()
+    const R = ARENA.starR
+    now += 100
+    run.pose('a', pose(1e6, { x: C.x + 37, y: C.y, z: C.z - R - 26 }))
+    now += 100
+    run.pose('a', pose(1e6 + 1, { x: C.x + 25, y: C.y, z: C.z - R - 14 }))
+    sent = []
+    run.hurt('a', VMAX, 'star', { x: C.x, y: C.y, z: C.z - R * 1.05 })
+    expect(kinds()).toContain('riftRam')
+  })
+  it('ignores an impact point far from where it was last seen', () => {
+    expect(dive(VMAX, 1, { x: C.x, y: C.y, z: C.z - ARENA.starR * 1.05 })).toBeCloseTo(RAM_DMG, 0) // on the far side, claiming the rift
   })
 })
