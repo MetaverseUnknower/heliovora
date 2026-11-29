@@ -226,7 +226,7 @@ function Hud() {
       ) : null}
       {flying && h.bossAwake ? (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 24, left: '30%' }, width: '40%', flexDirection: 'column', alignItems: 'center' }}>
-          <Label value={t('theHollow')} fontSize={14} color={VIOLET} uiTransform={{ height: 20 }} />
+          <Label value={t('bossName')} fontSize={14} color={VIOLET} uiTransform={{ height: 20 }} />
           <UiEntity uiTransform={{ width: '100%', height: 12 }} uiBackground={{ color: DIM }}>
             <UiEntity uiTransform={{ width: `${Math.max(0, h.bossHp) * 100}%`, height: '100%' }} uiBackground={{ color: VIOLET }} />
           </UiEntity>
