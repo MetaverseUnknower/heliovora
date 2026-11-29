@@ -63,8 +63,10 @@ function frame(u0: number, u1: number, accent: Color4, rows: boolean) {
   slab(u0, u1, Y0, Y1, 0.11, Color4.create(0.025, 0.04, 0.06, 1), 0.6)
   slab(u0, u1, Y1 - HEAD, Y1, 0.13, Color4.create(accent.r * 0.35, accent.g * 0.35, accent.b * 0.35, 1), 0.8)
   if (rows)
-    for (let i = 0; i < BOARD_SIZE; i += 2) {
-      const y = Y1 - HEAD - 0.15 - (i + 1) * ROW
+    // every second row shaded, centred on its row (playtest frame: centred on the line between two rows, they cut
+    // through the names)
+    for (let i = 1; i < BOARD_SIZE; i += 2) {
+      const y = Y1 - HEAD - 0.15 - (i + 0.5) * ROW
       slab(u0 + 0.1, u1 - 0.1, y - ROW / 2, y + ROW / 2, 0.13, Color4.create(0.05, 0.08, 0.11, 1), 0.6)
     }
   return text((u0 + u1) / 2, Y1 - HEAD / 2, 4.2, accent, M)

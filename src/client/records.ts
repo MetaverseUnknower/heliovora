@@ -1,23 +1,42 @@
 // Achievements and leaderboards on this client (shared/achievements.ts, shared/leaderboard.ts; the server decides and
-// keeps them): yours arrive with the welcome, a new one with a banner, the boards on arrival and after each win.
+// keeps them): yours arrive with the welcome, a new one (anyone's) as a card at the top right (hud.tsx Toast), the boards on arrival and after each win.
+import { engine } from '@dcl/sdk/ecs'
 import { Achievement } from '../shared/achievements'
 import { hudState } from './hudState'
-import { t } from './lang'
 import { onEvent } from './net'
+import { myAddress } from './me'
 import { sfx } from './audio'
 
 export function setupRecords() {
+  engine.addSystem(stepToasts)
   onEvent((e) => {
     if (e.kind === 'welcome' && e.achievements) hudState.achievements = [...e.achievements]
     else if (e.kind === 'records') hudState.records = { fastest: e.fastest, wins: e.wins }
     else if (e.kind === 'mine') hudState.mine = { wins: e.wins, best: e.best }
     else if (e.kind === 'achieved') {
-      if (!hudState.achievements.includes(e.id)) hudState.achievements = [...hudState.achievements, e.id]
-      hudState.banner = t('achieved', { name: t(`a_${e.id}` as Parameters<typeof t>[0]) })
-      hudState.bannerIcon = ''
-      hudState.bannerUntil = Date.now() + 4500
-      sfx('fx_boost', 0.5)
+      // a card each, queued (a win can earn two at once); yours lit and chimed, someone else's smaller with their name
+      const mine = !e.a || e.a === myAddress()
+      if (mine && !hudState.achievements.includes(e.id)) hudState.achievements = [...hudState.achievements, e.id]
+      if (!hudState.toasts.length) hudState.toastAt = Date.now()
+      hudState.toasts = [...hudState.toasts, { id: e.id, who: e.who ?? '', mine, chimed: false }]
     }
   })
+}
+export const TOAST_MS = 5000
+// the achievement cards: the first in the queue shows for TOAST_MS, then the next, a chime as each one goes up
+function stepToasts() {
+  const h = hudState
+  const now = Date.now()
+  if (!h.toasts.length) return
+  if (now - h.toastAt >= TOAST_MS) {
+    h.toasts = h.toasts.slice(1)
+    h.toastAt = now
+    if (!h.toasts.length) return
+  }
+  const first = h.toasts[0]
+  if (!first.chimed) {
+    first.chimed = true
+    sfx(first.mine ? 'fx_boost' : 'fx_puff', first.mine ? 0.6 : 0.3)
+  }
 }
 export const earned = (id: Achievement) => hudState.achievements.includes(id)

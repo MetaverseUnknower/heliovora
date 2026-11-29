@@ -8,6 +8,7 @@ import { t } from './lang'
 import { LANGS } from '../shared/i18n'
 import { leaveFighter } from './launch'
 import { settingsChanged } from './settings'
+import { Key } from '../shared/i18n'
 import { briefingFromDeck, deckBriefing, hasBriefing, splash, splashBack, splashBriefing, splashContinue, splashLang, splashPick, splashReplay } from './splash'
 import { practice } from './practice'
 import { keyboardFor } from '../shared/keyboard'
@@ -209,6 +210,23 @@ function SettingsPanel() {
   )
 }
 
+/** An achievement just earned (records.ts queues them): top right, clear of the star's bar and the banners. Yours:
+ *  ACHIEVEMENT UNLOCKED, its name big in gold, how you earned it; someone else's: smaller, with their name. */
+function Toast() {
+  const c = h.toasts[0]
+  const mine = c.mine
+  return (
+    <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 110, right: 24 }, width: mine ? 400 : 330, flexDirection: 'row' }}>
+      <UiEntity uiTransform={{ width: 6, height: '100%' }} uiBackground={{ color: mine ? GOLD : Color4.create(0.35, 0.95, 1, 1) }} />
+      <UiEntity uiTransform={{ flexDirection: 'column', padding: { left: 14, right: 14, top: 8, bottom: 10 }, flexGrow: 1 }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.92) }}>
+        <Label value={mine ? t('achUnlocked') : t('achBy', { name: c.who })} fontSize={mine ? 14 : 13} color={Color4.create(0.35, 0.95, 1, 1)} textAlign="middle-left" uiTransform={{ height: 20 }} />
+        <Label value={t(`a_${c.id}` as Key)} fontSize={mine ? 28 : 20} color={GOLD} textAlign="middle-left" uiTransform={{ height: mine ? 38 : 28 }} />
+        {mine ? <Label value={t(`d_${c.id}` as Key)} fontSize={14} color={Color4.create(0.85, 0.93, 1, 1)} textAlign="middle-left" textWrap="wrap" uiTransform={{ width: 360, height: 40 }} /> : null}
+      </UiEntity>
+    </UiEntity>
+  )
+}
+
 function LanguagePicker() {
   return (
     <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 110 : 24 }, width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
@@ -352,6 +370,7 @@ function Hud() {
           <Label value={h.banner} fontSize={24} color={GOLD} uiTransform={{ height: '100%', margin: { left: h.bannerIcon ? 8 : 0 } }} />
         </UiEntity>
       ) : null}
+      {h.toasts.length ? <Toast /> : null}
       {h.glare > 0.01 && white < h.glare ? (
         <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }} uiBackground={{ color: Color4.create(1, 0.78, 0.4, h.glare) }} />
       ) : null}

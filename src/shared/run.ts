@@ -8,7 +8,7 @@ import { fighterTraits } from './fighterTraits'
 import { brokenOf, heatDps } from './heat'
 import { Settings } from './settings'
 import { Fastest } from './leaderboard'
-import { Achievement, DODGES_FOR, KAMIKAZE_RAM, SLINGSHOT_NEAR, SLINGSHOT_SPEED } from './achievements'
+import { Achievement, DODGES_FOR, KAMIKAZE_RAM, SLINGSHOT_NEAR, SLINGSHOT_REPORTS, slingshotSpeed } from './achievements'
 import { Pose } from './smooth'
 import {
   ARC_DPS, CORONA_DPS, COUNTDOWN_S, QUIET_MS, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
@@ -50,7 +50,7 @@ export type RunEvent =
   | { kind: 'down'; fighterId: number; star?: boolean; at?: Vec3 } // at: where it was (it breaks apart there); star: it flew into the star (the big explosion)
   | { kind: 'relaunch'; fighterId: number }
   | { kind: 'won' }
-  | { kind: 'achieved'; id: Achievement } // to one player: just earned (achievements.ts)
+  | { kind: 'achieved'; id: Achievement; a?: string; who?: string } // to everyone: `a` (named `who`) just earned it (achievements.ts)
   | { kind: 'records'; fastest: Fastest; wins: { name: string; n: number }[] } // the leaderboards
   | { kind: 'mine'; wins: number; best: number } // to one player: their own record
   | { kind: 'riftRam'; fighterId: number; at: Vec3; ms: number } // a kamikaze into the open rift: everyone's cutscene
@@ -253,10 +253,10 @@ export function createRun(deps: RunDeps) {
       else if (prev && p.seq <= prev.seq) return
       else f.vel = { x: 0, y: 0, z: 0 }
       // which thrusters it's firing goes on to wingmates as sent, if it's sane (jets.ts: 9 bits)
-      // the slingshot: past every governor, near the star, for three reports running (only gravity gets you there)
+      // the slingshot: past your own boost, near the star, for two reports running (only gravity gets you there)
       const surface = Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z) - ARENA.starR * 1.05
-      f.fast = len(f.vel) >= SLINGSHOT_SPEED && surface < SLINGSHOT_NEAR ? f.fast + 1 : 0
-      if (f.fast >= 3) award(a, 'slingshot')
+      f.fast = len(f.vel) >= slingshotSpeed(f.id) && surface < SLINGSHOT_NEAR ? f.fast + 1 : 0
+      if (f.fast >= SLINGSHOT_REPORTS) award(a, 'slingshot')
       const jets = Number.isInteger(p.jets) && p.jets! >= 0 && p.jets! < 512 ? p.jets : 0
       f.pose = { ...p, jets }
       f.heardAt = deps.now()

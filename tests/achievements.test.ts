@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ARENA } from '../src/shared/arena'
-import { Achievement, DODGES_FOR, SLINGSHOT_SPEED } from '../src/shared/achievements'
+import { Achievement, DODGES_FOR, slingshotSpeed } from '../src/shared/achievements'
 import { BOOST, BOSS_HP_PER_FIGHTER, COUNTDOWN_S, LAUNCH_S, VMAX } from '../src/shared/tuning'
 import { fighterTraits } from '../src/shared/fighterTraits'
 import { createRun, Run } from '../src/shared/run'
@@ -41,18 +41,31 @@ const win = () => {
 const has = (a: string, id: Achievement) => got.some(([x, y]) => x === a && y === id)
 
 describe('achievements (playtest: "add leaderboards and achievements")', () => {
-  it('the slingshot: only past every engine\'s top speed, near the star, held a moment', () => {
-    expect(SLINGSHOT_SPEED).toBeGreaterThan(BOOST * fighterTraits(2).boostSpeed)
-    expect(SLINGSHOT_SPEED).toBeLessThanOrEqual(VMAX)
-    fly()
-    const r = ARENA.starR * 1.05 + 40
-    let z = C.z - r
-    for (let k = 2; k < 8; k++) {
-      z += SLINGSHOT_SPEED * 0.1 + 1 // a little over the speed each report (0.1 s apart)
+  // a dive past the star at `speed`, two reports 0.1 s apart, within 40 m of its surface
+  const dive = (fighter: number, speed: number) => {
+    fly('a', fighter)
+    let z = C.z - (ARENA.starR * 1.05 + 40)
+    for (let k = 2; k < 6; k++) {
+      z += speed * 0.1
       now += 100
       run.pose('a', { x: C.x, y: C.y, z, yaw: 0, pitch: 0, bank: 0, seq: k, t: now })
     }
-    expect(has('a', 'slingshot')).toBe(true)
+    return has('a', 'slingshot')
+  }
+  it('the slingshot (playtest: "feels pretty hard to get"): beating your own boost by a margin near the star', () => {
+    expect(slingshotSpeed(0)).toBeGreaterThan(BOOST * fighterTraits(0).boostSpeed + 3)
+    expect(slingshotSpeed(2)).toBeGreaterThan(BOOST * fighterTraits(2).boostSpeed + 1) // squeezed by the hard cap
+    expect(slingshotSpeed(2)).toBeLessThan(VMAX - 1)
+    expect(dive(0, slingshotSpeed(0) + 1)).toBe(true)
+  })
+  it('not for simply boosting past it', () => {
+    expect(dive(0, BOOST * fighterTraits(0).boostSpeed + 1)).toBe(false)
+  })
+  it('the fastest fighter has to beat its own, faster boost', () => {
+    expect(dive(2, slingshotSpeed(0) + 1)).toBe(false)
+  })
+  it('the fastest fighter can still earn it below the hard cap', () => {
+    expect(dive(2, slingshotSpeed(2) + 1)).toBe(true)
   })
   it('not for a boost far from the star', () => {
     fly()

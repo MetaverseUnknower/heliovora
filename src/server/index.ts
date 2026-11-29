@@ -38,7 +38,8 @@ export function startServer() {
       if (had.includes(id)) return
       await Storage.player.set(a, 'achievements.v1', [...had, id])
       log(`achieved ${a} ${id}`)
-      room.send('ev', { json: encodeEvent({ kind: 'achieved', id }) }, { to: [a] })
+      // to everyone: the one who earned it gets the full card, the rest a smaller one with their name
+      room.send('ev', { json: encodeEvent({ kind: 'achieved', id, a, who: nameOf(a) }) })
     } catch (e) {
       log(`achievement not kept ${a} ${id}: ${String(e)}`)
     }
