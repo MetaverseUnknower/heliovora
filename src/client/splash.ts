@@ -4,6 +4,7 @@
 import { engine, Entity, InputModifier, Material, MeshRenderer, Transform, VideoPlayer, videoEventsSystem } from '@dcl/sdk/ecs'
 import { Quaternion, Vector3 } from '@dcl/sdk/math'
 import { BRIEFING_SECONDS, BRIEFING_VIDEOS } from '../shared/briefings'
+import { briefingOver, newBriefingWatch, watchBriefing } from '../shared/briefingEnd'
 import { Lang } from '../shared/i18n'
 import { splashOrbit, splashStep, SplashEvent, SplashState } from '../shared/splash'
 import { hudState } from './hudState'
@@ -20,6 +21,7 @@ export const splash = { state: { stage: 'done', lang: 'en' } as SplashState, vid
 export const onTrainingDone = { cb: () => {} }
 let t0 = Date.now()
 let briefingStarted = 0
+let watch = newBriefingWatch() // the briefing video's progress (shared/briefingEnd.ts)
 // the briefing's screen: this far in front of the camera, this tall (16:9), filling about half the view's height
 const SCREEN_D = 6
 const SCREEN_H = 3.4
@@ -34,6 +36,7 @@ function go(e: SplashEvent) {
   const watching = now === 'briefing' && !!url
   hudState.videoState = -1
   briefingStarted = Date.now()
+  watch = newBriefingWatch()
   if (watching) VideoPlayer.createOrReplace(splash.video, { src: url!, playing: true, loop: false, volume: 1, spatial: false })
   else if (VideoPlayer.has(splash.video)) VideoPlayer.deleteFrom(splash.video)
   hudState.video = watching
@@ -119,6 +122,7 @@ export function setupSplash() {
   // under it while it isn't playing, and logged
   videoEventsSystem.registerVideoEventsEntity(splash.video, (e) => {
     hudState.videoState = e.state
+    watch = watchBriefing(watch, e.state, Date.now())
     console.log('[hollow star] briefing video', e.state, VideoPlayer.getOrNull(splash.video)?.src)
   })
   t0 = Date.now()
@@ -135,9 +139,11 @@ export function setupSplash() {
   engine.addSystem(() => {
     // the orbit behind the language screen and the briefing; practice drives its own chase camera
     if (hudState.mode !== 'splash' || splash.state.stage === 'practice') return
-    // the briefing over (its running time and 1 s: the explorer loops it even with loop false, so any later and it starts over): on to the carrier, as the button would
+    // the briefing over: when its video finishes (shared/briefingEnd.ts; the explorer honours loop: false), or, if it
+    // never started at all, well after its running time: on to the carrier, as the button would
     const len = BRIEFING_SECONDS[splash.state.lang]
-    if (splash.state.stage === 'briefing' && hudState.video && len && Date.now() - briefingStarted > (len + 1) * 1000) {
+    const stuck = !!len && !watch.playingAt && Date.now() - briefingStarted > (len + 20) * 1000
+    if (splash.state.stage === 'briefing' && hudState.video && len && (briefingOver(watch, Date.now(), len) || stuck)) {
       go({ kind: 'continue' })
       return
     }
