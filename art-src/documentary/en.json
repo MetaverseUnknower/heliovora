@@ -1,0 +1,21 @@
+{
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "note": "The Heliovora documentary (LIV-240): one entry per slide of Unknower's Heliovora_Slides (manifest order). text is the narration; cam is the camera over the slide, keyframes [t 0..1 of the slide's time, centre x, centre y (0..1 of the image), zoom (1 = the whole slide)]. Slides without a cam get a slow push toward their centre.",
+  "slides": [
+    {"path": "01_A_Galaxy_in_Bloom/01_00_Heliovora.png",
+     "text": "At noon, the flowers began to close. That was the first warning, recorded on a garden world whose people had never known a failed spring. Their star still burned. Their world still kept its orbit. And yet, each year, a little less light reached the ground.",
+     "cam": [[0, 0.5, 0.5, 1.0], [0.55, 0.7, 0.32, 1.45], [1, 0.82, 0.22, 1.9]]},
+    {"path": "01_A_Galaxy_in_Bloom/01_01_The_Living_Shore.png",
+     "text": "Throughout the living galaxy, plants have found ways to flourish where nothing should grow. Forests anchor themselves beneath frozen oceans. Vast mats of vegetation migrate across the twilight belts of slowly turning worlds. Armored lichens endure the long dark of exposed moons. And some ancient lineages left their birthplaces entirely, carrying dormant seeds inside drifting stone. Wherever those seeds found minerals and light, gardens followed.",
+     "cam": [[0, 0.3, 0.55, 1.35], [0.5, 0.55, 0.5, 1.2], [1, 0.75, 0.4, 1.35]]},
+    {"path": "01_A_Galaxy_in_Bloom/01_02_The_Canopy_Below.png",
+     "text": "Over immense spans of time, these gardens learned to survive together. Roots exchange nutrients. Leaves shelter younger growth. But evolution keeps less generous arrangements, too. A taller crown can condemn everything beneath it to shade. Here, in the layered shadows of an ordinary forest, the oldest competition of all is already under way. The competition for light.",
+     "cam": [[0, 0.5, 0.5, 1.0], [0.6, 0.62, 0.42, 1.5], [1, 0.66, 0.3, 1.8]]},
+    {"path": "01_A_Galaxy_in_Bloom/01_03_A_World_Built_On_Light.png",
+     "text": "Every garden is built on the same exchange. Light arrives from its star. Leaves turn that light into growth: new tissue, new roots, new seed. In time, growth becomes decay, and decay returns its minerals to the soil, where the roots draw them back up into the living. Energy passes through a garden once. Matter goes around and around. A plant that takes more water than its neighbor may outlive it. A plant that spreads faster than its competitors may become a forest consisting entirely of itself. Usually, something stops it. The soil runs thin. A season changes. A grazing animal arrives. The plant meets the limits of its world.",
+     "cam": [[0, 0.5, 0.5, 1.0], [0.1, 0.5, 0.5, 1.0], [0.2, 0.22, 0.22, 2.2], [0.34, 0.78, 0.24, 2.0], [0.46, 0.8, 0.66, 2.0], [0.6, 0.22, 0.62, 2.0], [0.75, 0.5, 0.5, 1.0], [1, 0.5, 0.48, 1.08]]},
+    {"path": "01_A_Galaxy_in_Bloom/01_04_A_Living_Archive.png",
+     "text": "The garden civilizations kept records of everything that grew. Seed vaults. Living archives. Whole lineages kept under glass, against the day a world might need them again. And somewhere in those archives are the first descriptions of a lineage that grew where some of those limits had begun to disappear.",
+     "cam": [[0, 0.5, 0.5, 1.0], [0.6, 0.78, 0.58, 1.6], [1, 0.86, 0.55, 2.1]]}
+  ]
+}
