@@ -43,8 +43,9 @@ def ridged(n):
     return 1 - np.abs(2 * n - 1)
 
 
-# ---- textures: equirect 2048×1024 (playtest: "some textures are a lil low res looking": was 1024×512 round an ~80 m star)
-H, W = 1024, 2048
+# ---- textures: equirect 1024×512: a World's asset bundles cap a model's textures at 1024 on desktop (512 in the browser;
+# decentraland/abgen texprofile.rs max_texture_size_for), so 2048×1024 reached players as this anyway, at 3 MB more
+H, W = 512, 1024
 n1 = fbm(H, W, 6, 5, 11, aspect=2)
 n2 = fbm(H, W, 4, 4, 23, aspect=2)
 gold = np.stack([0 * n1 + 1.0, 0.62 + 0.25 * n1, 0.18 + 0.2 * n2], 2)
