@@ -63,8 +63,8 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
   deck. Coming back, you start on the deck; the BRIEFING button on the deck's bar plays it again any time.
 - **The records wall** (the hangar's back wall): the ten fastest victories with their crews, the ten pilots with the
   most victories, and your own records: your victories, your best time and nine achievements, from winning without a
-  scratch (UNTOUCHED) and opening a run with a shot into the rift (BULLSEYE) to letting the star's gravity throw you
-  faster than any engine (SLINGSHOT). Earn one mid-fight and it's announced on the spot. Kept per wallet.
+  scratch (UNTOUCHED) and opening a run with a shot into the rift (BULLSEYE) to whipping round the star faster than
+  any engine and getting clear (SLINGSHOT). Earn one mid-fight and it's announced on the spot. Kept per wallet.
 - **Settings** (the deck's bar): music and cockpit-voice volume, and your language, remembered for your next visit.
 
 ## Controls
