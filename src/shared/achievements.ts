@@ -22,6 +22,8 @@ export type Achievement = (typeof ACHIEVEMENTS)[number]
  *  (playtest: "how fast do i have to go to get slingshot? It feels pretty hard to get"): pinned to the hard cap. */
 export const SLINGSHOT_OVER = 6
 export const SLINGSHOT_REPORTS = 2
+/** ...and out past SLINGSHOT_NEAR again within this, alive: round the star, not into it. */
+export const SLINGSHOT_OUT_MS = 8000
 export const slingshotSpeed = (fighterId: number) => Math.min(VMAX - 2, BOOST * fighterTraits(fighterId).boostSpeed + SLINGSHOT_OVER)
 export const SLINGSHOT_NEAR = 150
 /** Untouchable: tendril strikes dodged (rolling as it strikes) in one run. */

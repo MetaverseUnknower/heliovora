@@ -41,17 +41,30 @@ const win = () => {
 const has = (a: string, id: Achievement) => got.some(([x, y]) => x === a && y === id)
 
 describe('achievements (playtest: "add leaderboards and achievements")', () => {
-  // a dive past the star at `speed`, two reports 0.1 s apart, within 40 m of its surface
+  // a pass beside the star at `speed`, 40 m off its surface, then on out (playtest: "slingshotting yourself around the
+  // star"): reports 0.1 s apart until it's well clear again
   const dive = (fighter: number, speed: number) => {
     fly('a', fighter)
-    let z = C.z - (ARENA.starR * 1.05 + 40)
-    for (let k = 2; k < 6; k++) {
+    const side = C.x + ARENA.starR * 1.05 + 40
+    let z = C.z - 60
+    for (let k = 2; k < 40; k++) {
       z += speed * 0.1
       now += 100
-      run.pose('a', { x: C.x, y: C.y, z, yaw: 0, pitch: 0, bank: 0, seq: k, t: now })
+      run.pose('a', { x: side, y: C.y, z, yaw: 0, pitch: 0, bank: 0, seq: k, t: now })
     }
     return has('a', 'slingshot')
   }
+  it('not for diving into it: you have to come back out (playtest: a kamikaze earned SLINGSHOT too)', () => {
+    fly('a', 0)
+    let z = C.z - (ARENA.starR * 1.05 + 40)
+    for (let k = 2; k < 6; k++) {
+      z += (slingshotSpeed(0) + 2) * 0.1
+      now += 100
+      run.pose('a', { x: C.x, y: C.y, z, yaw: 0, pitch: 0, bank: 0, seq: k, t: now })
+    }
+    run.hurt('a', slingshotSpeed(0) + 2, 'star')
+    expect(has('a', 'slingshot')).toBe(false)
+  })
   it('the slingshot (playtest: "feels pretty hard to get"): beating your own boost by a margin near the star', () => {
     expect(slingshotSpeed(0)).toBeGreaterThan(BOOST * fighterTraits(0).boostSpeed + 3)
     expect(slingshotSpeed(2)).toBeGreaterThan(BOOST * fighterTraits(2).boostSpeed + 1) // squeezed by the hard cap

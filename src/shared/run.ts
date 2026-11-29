@@ -8,7 +8,7 @@ import { fighterTraits } from './fighterTraits'
 import { brokenOf, heatDps } from './heat'
 import { Settings } from './settings'
 import { Fastest } from './leaderboard'
-import { Achievement, DODGES_FOR, KAMIKAZE_RAM, SLINGSHOT_NEAR, SLINGSHOT_REPORTS, slingshotSpeed } from './achievements'
+import { Achievement, DODGES_FOR, KAMIKAZE_RAM, SLINGSHOT_NEAR, SLINGSHOT_OUT_MS, SLINGSHOT_REPORTS, slingshotSpeed } from './achievements'
 import { Pose } from './smooth'
 import {
   ARC_DPS, CORONA_DPS, COUNTDOWN_S, QUIET_MS, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
@@ -67,11 +67,11 @@ export type RunDeps = {
 }
 
 /** heardAt: when the server last heard this pilot's position (or gave it a fresh start: launch out, relaunch). */
-type Fighter = FighterView & { dealt: number; took: number; dodged: number; fast: number; vel: Vec3; crashed: boolean; rollingUntil: number; coronaAt: number; arcAt: number; rolledAt: number; struggleAt: number; heardAt: number }
+type Fighter = FighterView & { slingAt: number; dealt: number; took: number; dodged: number; fast: number; vel: Vec3; crashed: boolean; rollingUntil: number; coronaAt: number; arcAt: number; rolledAt: number; struggleAt: number; heardAt: number }
 
 export function createRun(deps: RunDeps) {
   const fresh = (id: number): Fighter => ({
-    id, pilot: '', copilot: '', hull: HULL, dealt: 0, took: 0, dodged: 0, fast: 0, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
+    id, pilot: '', copilot: '', hull: HULL, slingAt: 0, dealt: 0, took: 0, dodged: 0, fast: 0, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
     vel: { x: 0, y: 0, z: 0 }, crashed: false, rollingUntil: 0, coronaAt: 0, arcAt: 0, rolledAt: -1e12, struggleAt: -1e12, heardAt: 0
   })
   let fighters: Fighter[] = []
@@ -256,7 +256,12 @@ export function createRun(deps: RunDeps) {
       // the slingshot: past your own boost, near the star, for two reports running (only gravity gets you there)
       const surface = Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z) - ARENA.starR * 1.05
       f.fast = len(f.vel) >= slingshotSpeed(f.id) && surface < SLINGSHOT_NEAR ? f.fast + 1 : 0
-      if (f.fast >= SLINGSHOT_REPORTS) award(a, 'slingshot')
+      // ...and back out again: it counts once you're clear of the star, alive (a kamikaze dive earned it too)
+      if (f.fast >= SLINGSHOT_REPORTS) f.slingAt = deps.now()
+      if (f.slingAt && surface >= SLINGSHOT_NEAR) {
+        if (deps.now() - f.slingAt <= SLINGSHOT_OUT_MS) award(a, 'slingshot')
+        f.slingAt = 0
+      }
       const jets = Number.isInteger(p.jets) && p.jets! >= 0 && p.jets! < 512 ? p.jets : 0
       f.pose = { ...p, jets }
       f.heardAt = deps.now()
@@ -326,6 +331,7 @@ export function createRun(deps: RunDeps) {
         f.took += f.hull
         f.hull = 0
         f.crashed = true
+        f.slingAt = 0
         // a kamikaze: `amount` is the speed it hit at, held to what this server saw it fly (no faking a full-speed ram)
         const speed = Math.min(Math.max(0, amount), VMAX, len(f.vel) * 1.25 + 10)
         const ram = ramDamage(speed)
@@ -422,7 +428,7 @@ export function createRun(deps: RunDeps) {
           if (f.state === 'flying' && f.hull <= 0) {
             const at = f.pose ? { x: f.pose.x, y: f.pose.y, z: f.pose.z } : undefined
             const star = f.crashed
-            Object.assign(f, { state: 'down', downAt: now, pose: null, crashed: false })
+            Object.assign(f, { state: 'down', downAt: now, pose: null, crashed: false, slingAt: 0 })
             stats.downs++
             deps.send('all', star ? { kind: 'down', fighterId: f.id, star, at } : { kind: 'down', fighterId: f.id, at })
           } else if (f.state === 'down' && now - f.downAt >= RELAUNCH_S * 1000) {
