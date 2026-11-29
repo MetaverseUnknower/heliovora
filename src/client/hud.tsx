@@ -213,6 +213,14 @@ function Hud() {
   const reticle = now < h.hitFlashUntil || h.aim === 'rift' ? GOLD : h.aim === 'star' ? VIOLET : CYAN
   return (
     <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }}>
+      {/* the star's heat: an orange haze closing in from the screen's edges as it burns you (shared/heat.ts; playtest:
+          the hull fell with only a crackle to say why). Under everything else. */}
+      {flying && h.burn > 0.02 ? (
+        <UiEntity
+          uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }}
+          uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/heat_vignette.png' }, color: Color4.create(1, 1, 1, 0.2 + 0.55 * Math.min(1, h.burn)) }}
+        />
+      ) : null}
       {flying ? (
         // centred along the bottom on desktop, clear of the chat (left) and the radar (right) (playtest)
         <UiEntity uiTransform={h.phone ? { positionType: 'absolute', position: { left: '14%', top: 16 }, flexDirection: 'row', alignItems: 'flex-end' } : { positionType: 'absolute', position: { left: 0, bottom: 24 }, width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
