@@ -14,6 +14,7 @@ import { onEvent } from './net'
 import { stepArcs } from './plasmaArcs'
 import { drawnAt } from './positions'
 import { victory } from '../shared/victory'
+import { SHARD_CENTRES, SHARD_LAYERS } from '../shared/canopyShards'
 
 const C = ARENA.center
 const V = (p: Vec3) => Vector3.create(p.x, p.y, p.z)
@@ -79,9 +80,26 @@ export function setupStarView() {
     Transform.create(e, { position: V(C), scale: Vector3.Zero() })
     return { e, src, tilt, rate, angle: Math.random() * 360, shown: '' }
   }
-  // which way each layer falls away on the win (victory.ts), and how it tumbles as it goes
-  const DRIFT = [Vector3.normalize(Vector3.create(0.6, 0.5, -0.6)), Vector3.normalize(Vector3.create(-0.7, -0.3, 0.5)), Vector3.normalize(Vector3.create(0.2, -0.8, -0.4))]
   let bloomed = false
+  // on the win the canopy falls away in pieces (playtest: "the dyson sphere should fall away in pieces after a
+  // victory"): each layer's 12 shards (tools/blender/canopy.py, shared/canopyShards.ts) take over from it where it
+  // stood, turned as it was, and fly out from where they sat, tumbling, each at its own pace
+  type Shard = { e: Entity; layer: number; c: Vector3; speed: number; spin: Vector3 }
+  const shards: Shard[] = []
+  let shardFrom: Quaternion[] | null = null // each layer's turn when it broke
+  const hash = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x) }
+  function makeShards() {
+    SHARD_LAYERS.forEach((layer, li) =>
+      SHARD_CENTRES[layer].forEach((c, k) => {
+        if (!c) return
+        const e = engine.addEntity()
+        Transform.create(e, { position: V(C), scale: Vector3.Zero() })
+        GltfContainer.create(e, { src: `assets/models/canopy_shard_${layer}_${String(k).padStart(2, '0')}.glb` })
+        const n = li * 12 + k
+        shards.push({ e, layer: li, c: Vector3.create(c[0], c[1], c[2]), speed: 0.7 + 0.7 * hash(n), spin: Vector3.create(hash(n + 1) * 2 - 1, hash(n + 2) * 2 - 1, hash(n + 3) * 2 - 1) })
+      })
+    )
+  }
   const canopy = [
     layer((p) => `canopy_plates_p${p}`, Quaternion.fromEulerDegrees(12, 0, 8), 2.2),
     layer((p) => (p >= 3 ? 'canopy_fronds_p3' : 'canopy_fronds_p1'), Quaternion.fromEulerDegrees(-24, 0, 17), -3.4),
@@ -144,7 +162,8 @@ export function setupStarView() {
     // the win its layers fall away from the star, each its own way, tumbling, and are gone. The old crust and the black
     // sleeping ball are retired.
     const fall = v ? v.fall : 0
-    const canopyS = sun || v?.canopyGone ? 0 : R * breathe * (1 + 0.3 * fall) * (fall > 0.75 ? (1 - fall) / 0.25 : 1)
+    // whole while it holds; on the win its shards take over (below)
+    const canopyS = sun || v ? 0 : R * breathe
     const phase = !b || b.dormant ? 1 : b.phase
     canopy.forEach((c, li) => {
       const src = c.src(phase)
@@ -154,12 +173,32 @@ export function setupStarView() {
       }
       const t = Transform.getMutable(c.e)
       t.scale = Vector3.create(canopyS, canopyS, canopyS)
-      t.position = Vector3.add(V(C), Vector3.scale(DRIFT[li], R * 2.6 * fall * fall))
-      c.angle += dt * c.rate * (1 + 6 * fall)
-      const tumble = Quaternion.fromEulerDegrees(fall * 70 * (li + 1), 0, fall * 40)
-      t.rotation = Quaternion.multiply(tumble, Quaternion.multiply(c.tilt, Quaternion.fromEulerDegrees(0, c.angle, 0)))
+      if (!v) {
+        c.angle += dt * c.rate
+        t.rotation = Quaternion.multiply(c.tilt, Quaternion.fromEulerDegrees(0, c.angle, 0))
+      }
+      void li
     })
     // plasma looping out of the cracks as it breaks apart, and erupting as it bursts (plasmaArcs.ts)
+    // the shards: from where they sat in each layer as it broke, out and away, tumbling, shrinking to nothing at the end
+    if (v && !v.canopyGone) {
+      if (!shards.length) makeShards()
+      if (!shardFrom) shardFrom = canopy.map((c) => Quaternion.multiply(c.tilt, Quaternion.fromEulerDegrees(0, c.angle, 0)))
+      const Rs = R * (1 + 0.015 * Math.sin(now / 600))
+      const fade = fall > 0.7 ? (1 - fall) / 0.3 : 1
+      for (const sh of shards) {
+        const q = shardFrom[sh.layer]
+        const home = Vector3.rotate(Vector3.scale(sh.c, Rs), q)
+        const out = Vector3.scale(Vector3.normalize(home), R * 3.2 * sh.speed * fall * fall)
+        const t = Transform.getMutable(sh.e)
+        t.position = Vector3.add(V(C), Vector3.add(home, out))
+        t.rotation = Quaternion.multiply(Quaternion.fromEulerDegrees(sh.spin.x * 200 * fall, sh.spin.y * 200 * fall, sh.spin.z * 200 * fall), q)
+        t.scale = Vector3.create(Rs * fade, Rs * fade, Rs * fade)
+      }
+    } else if (shards.length) {
+      for (const sh of shards) Transform.getMutable(sh.e).scale = Vector3.Zero()
+      if (!v) shardFrom = null
+    }
     // ...and on the win they rage, then calm, rooted on the star itself as it grows
     stepArcs({ dormant: !b || b.dormant, phase, hpFrac: b ? b.hp / b.maxHp : 1, victory: v ? v.arcs : undefined, hidden: sun || (!dead && !b), canopyScale: v ? v.star : canopyS / R || 1 })
     Transform.getMutable(sleeper).scale = Vector3.Zero()
