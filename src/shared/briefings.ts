@@ -17,7 +17,15 @@ export const BRIEFING_VIDEOS: Partial<Record<Lang, string>> = {
  *  (tools/upload_media.cjs; the host is in scene.json allowedMediaHostnames). Names are versioned: a new cut gets a
  *  new name. A language not yet voiced plays the English. */
 export const DOCUMENTARIES: Partial<Record<Lang, string>> = {
-  en: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_en_v1.mp4'
+  en: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_en_v1.mp4',
+  es: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_es_v1.mp4',
+  pt: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_pt_v1.mp4',
+  fr: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_fr_v1.mp4',
+  de: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_de_v1.mp4',
+  ru: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_ru_v1.mp4',
+  zh: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_zh_v1.mp4',
+  ja: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_ja_v1.mp4',
+  ko: 'https://d3leg80cqp7dv1.cloudfront.net/heliovora/documentary/heliovora_ko_v1.mp4'
 }
 export const documentaryFor = (lang: Lang) => DOCUMENTARIES[lang] ?? DOCUMENTARIES.en ?? ''
 /** Where they stream from (scene.json allowedMediaHostnames must list it). */
