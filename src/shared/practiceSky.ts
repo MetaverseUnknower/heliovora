@@ -9,13 +9,35 @@ import { Vec3 } from './vec'
 /** Seconds for one orbit. */
 export const PRACTICE_ORBIT_S = 150
 const ORBIT_R = 210
-const PLANET_R = 24
+export const PLANET_R = 24
 
 /** The planet at time t (seconds): its centre, radius and pull. */
 export function practicePlanet(t: number): Body {
   const a = (2 * Math.PI * t) / PRACTICE_ORBIT_S
   const C = ARENA.center
   return { c: { x: C.x + ORBIT_R * Math.cos(a), y: C.y + 25 * Math.sin(a * 2), z: C.z + ORBIT_R * Math.sin(a) }, r: PLANET_R, gm: 70000 }
+}
+
+/** It starts to grow when you come this close to its centre (m). */
+export const GROW_FROM = 200
+const ONSET = 40 // over the first 40 m it eases into growing (no sudden lurch)
+/** The planet's radius as seen (and felt) from `d` metres from its centre (LIV-243: "as you approach the garden planet
+ *  ... the planet grows bigger as you descend"): its own 24 m from afar; inside GROW_FROM it grows a metre for every
+ *  metre you close, so the world swells to fill the view and rushes up to meet you. Your altitude (d - radius) only ever
+ *  falls as you approach, and you touch down at touchdownDistance(), the planet several times its size. */
+export function grownRadius(d: number): number {
+  const x = Math.max(0, GROW_FROM - d)
+  return PLANET_R + (x < ONSET ? (x * x) / (2 * ONSET) : x - ONSET / 2)
+}
+/** How far from its centre you meet its grown surface. */
+export function touchdownDistance(): number {
+  let lo = PLANET_R, hi = GROW_FROM
+  for (let k = 0; k < 60; k++) {
+    const m = (lo + hi) / 2
+    if (m - grownRadius(m) > 0) hi = m
+    else lo = m
+  }
+  return hi
 }
 
 /** The sky's clock starts this far in, so the planet begins ahead and to the right, in view. */

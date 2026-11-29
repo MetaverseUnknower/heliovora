@@ -14,10 +14,10 @@ import { stickPitch } from '../shared/controls'
 import { Key } from '../shared/i18n'
 import { jetLevels } from '../shared/jets'
 import { Action, litActions } from '../shared/keyboard'
-import { practicePlanet, practiceStart, PRACTICE_SKY_T0 } from '../shared/practiceSky'
+import { grownRadius, practicePlanet, practiceStart, PRACTICE_SKY_T0 } from '../shared/practiceSky'
 import { RING, throughRing, wrapPractice } from '../shared/splash'
 import { TURN_RATE } from '../shared/tuning'
-import { add, scale } from '../shared/vec'
+import { add, dist, scale, Vec3 } from '../shared/vec'
 import { play, sfx } from './audio'
 import { boomView, crashHere, myBoom } from './explosion'
 import { view } from './dark'
@@ -75,7 +75,13 @@ function showRing(on: boolean) {
 let planet: Entity | null = null
 let skyT0 = 0
 const PLANET_MODEL_R = 90 // planet_terrestrial.glb's radius
-function showPlanet(t: number | null) {
+/** The planet as it is now, grown by how near the ship is (LIV-243; shared/practiceSky.ts grownRadius): what you see
+ *  and what you can hit are the same size. */
+function planetNow(t: number, ship: Vec3) {
+  const b = practicePlanet(t)
+  return { ...b, r: grownRadius(dist(ship, b.c)) }
+}
+function showPlanet(t: number | null, ship?: Vec3) {
   if (!planet) {
     planet = engine.addEntity()
     Transform.create(planet, { scale: Vector3.Zero() })
@@ -87,7 +93,7 @@ function showPlanet(t: number | null) {
     view.planet = null
     return
   }
-  const b = practicePlanet(t)
+  const b = ship ? planetNow(t, ship) : practicePlanet(t)
   view.planet = b.c
   const k = b.r / PLANET_MODEL_R
   tr.position = Vector3.create(b.c.x, b.c.y, b.c.z)
@@ -144,11 +150,11 @@ export function setupPractice() {
     if (i.thrust || i.strafe || i.lift || i.boost) p.orbitHold = false
     // the sun's pull and the planet's: practice your slingshots
     const skyT = now / 1000 - skyT0
-    showPlanet(skyT)
+    showPlanet(skyT, before.pos)
     let f = stepFlight(
       before,
       { yaw, pitch, roll: i.roll, thrust: i.thrust, lift: i.lift, strafe: i.strafe, boost: i.boost, dodge, uTurn: i.uTurn },
-      { gravity: 1, steer: 1, drag: { x: 0, y: 0, z: 0 }, bodies: [practicePlanet(skyT)], dragScale: p.orbitHold ? 0 : 1 },
+      { gravity: 1, steer: 1, drag: { x: 0, y: 0, z: 0 }, bodies: [planetNow(skyT, before.pos)], dragScale: p.orbitHold ? 0 : 1 },
       dt
     )
     const wrapped = wrapPractice(f.pos)

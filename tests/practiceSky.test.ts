@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ARENA } from '../src/shared/arena'
-import { practicePlanet, practiceStart, PRACTICE_ORBIT_S, PRACTICE_SKY_T0 } from '../src/shared/practiceSky'
+import { GROW_FROM, grownRadius, PLANET_R, practicePlanet, practiceStart, PRACTICE_ORBIT_S, PRACTICE_SKY_T0, touchdownDistance } from '../src/shared/practiceSky'
 import { newFlight, stepFlight } from '../src/shared/flight'
 import { dist } from '../src/shared/vec'
 
@@ -41,5 +41,32 @@ describe('the practice start (playtest: "on a path to orbit around the sun, not 
     const fwd = { x: Math.sin((s.yaw * Math.PI) / 180), y: 0, z: Math.cos((s.yaw * Math.PI) / 180) }
     const toSun = { x: ARENA.center.x - s.pos.x, y: 0, z: ARENA.center.z - s.pos.z }
     expect(Math.abs(fwd.x * toSun.x + fwd.z * toSun.z) / Math.hypot(toSun.x, toSun.z)).toBeLessThan(0.05)
+  })
+})
+
+describe('the planet grows as you approach (LIV-243: "the planet grows bigger as you descend into its atmosphere")', () => {
+  const at = (d: number) => grownRadius(d)
+  it('its own size from afar', () => {
+    expect(at(400)).toBe(PLANET_R)
+    expect(at(GROW_FROM)).toBe(PLANET_R)
+  })
+  it('swells as you close in: several times its size by the time you reach it', () => {
+    expect(at(150)).toBeGreaterThan(PLANET_R)
+    expect(at(120)).toBeGreaterThan(at(150))
+    const touch = touchdownDistance()
+    expect(at(touch)).toBeGreaterThan(PLANET_R * 4)
+  })
+  it('closing in always brings the surface nearer: your altitude only falls as you approach', () => {
+    let prev = Infinity
+    for (let d = 300; d >= touchdownDistance(); d -= 0.5) {
+      const alt = d - at(d)
+      expect(alt).toBeLessThan(prev)
+      prev = alt
+    }
+  })
+  it('you do reach it, and grown it stays clear of the sun', () => {
+    const touch = touchdownDistance()
+    expect(touch - at(touch)).toBeCloseTo(0, 1)
+    expect(210 - at(touch)).toBeGreaterThan(ARENA.starR * 1.2)
   })
 })
