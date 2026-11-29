@@ -241,6 +241,13 @@ function Hud() {
           <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 10 }, width: 22, height: 2 }} uiBackground={{ color: reticle }} />
         </UiEntity>
       ) : null}
+      {h.mode === 'pilot' ? (
+        // your speed, over the range readout (playtest): it's what a kamikaze does to the star; gold when it would hit hard
+        <UiEntity uiTransform={{ positionType: 'absolute', position: h.phone ? { right: 16, top: 84 + 180 + 6 + 32 } : { right: 24, bottom: 24 + 270 + 6 + 32 }, width: 270, height: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+          <Label value={t('speed', { v: Math.round(h.speed) })} fontSize={15} textAlign="middle-right" uiTransform={{ height: '100%', margin: { right: 6 } }} color={h.speed >= 100 ? GOLD : Color4.create(0.4, 1, 0.9, 0.9)} />
+          <Icon name="boost" size={28} on={h.speed >= 100} tint={h.speed >= 100 ? GOLD : undefined} />
+        </UiEntity>
+      ) : null}
       {flying && h.range.text ? (
         // out of the middle (playtest): just above the radar on desktop, just under it on a phone
         <UiEntity uiTransform={{ positionType: 'absolute', position: h.phone ? { right: 16, top: 84 + 180 + 6 } : { right: 24, bottom: 24 + 270 + 6 }, width: 270, height: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>

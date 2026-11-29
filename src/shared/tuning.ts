@@ -34,6 +34,11 @@ export const GRAV_INHALE_CAP = 22 // while it inhales (×3): still under THRUST 
 // (lands a shot a quarter of the open time) now wins solo in ~3 min, a sharp one in ~1 min (tests/sim.test.ts)
 export const BOSS_HP_PER_FIGHTER = 180 // playtest (Nov 28, real solo wins in 1:36, 1:44, 2:07 with 380 m guns and 6DOF): was 120
 export const HIT_DMG = 1
+/** Kamikaze (playtest: "kamikaze attacks do have an effect on the star ... based on velocity"): flying into the star
+ *  tears off up to RAM_DMG (a sixth of a solo star), rising from nothing at RAM_MIN m/s to all of it at VMAX. It costs
+ *  the fighter (a spare). */
+export const RAM_DMG = 30
+export const RAM_MIN = 30
 export const CLOSED_DMG = 0.05 // fraction of HIT_DMG for a shot that isn't into the open core
 export const FIRST_MS = 2500
 export const WINDUP_MS = [1400, 1100, 800]

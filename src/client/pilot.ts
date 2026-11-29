@@ -13,7 +13,7 @@ import { t } from './lang'
 import { aimAssist } from '../shared/assist'
 import { rangeReadout } from '../shared/range'
 import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, HIT_RANGE, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
-import { add, cross, dist, dot, norm, scale, sub, Vec3 } from '../shared/vec'
+import { add, cross, dist, dot, norm, scale, sub, Vec3, len } from '../shared/vec'
 import { aimAt, fire } from './guns'
 import { closestApproach } from '../shared/sweep'
 import { nextSeq } from '../shared/seq'
@@ -203,7 +203,8 @@ export function setupPilot() {
       p.starAt = now
       p.crashedAt = now
       crashHere(f.pos)
-      send({ kind: 'hurt', amount: 0, cause: 'star' })
+      // a kamikaze: the speed it hit at is what it does to the star (run.ts holds it to what the server saw)
+      send({ kind: 'hurt', amount: len(f.vel), cause: 'star' })
     }
     // what hurts it: the corona, and flares that reach it while it isn't rolling
     if (b && !b.dormant && dist(f.pos, C) < ARENA.coronaR && now - p.coronaAt >= 250) {
@@ -227,6 +228,7 @@ export function setupPilot() {
     // the HUD
     hudState.boost = f.tank.locked ? Math.min(f.tank.level / BOOST_UNLOCK, 1) * 0.25 : f.tank.level
     hudState.rollReady = 1 - f.rollCooldown / ROLL_COOLDOWN
+    hudState.speed = len(f.vel)
     hudState.held = held
     const cue = pilotCue({
       held, phone: hudState.phone,

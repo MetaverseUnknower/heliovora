@@ -3,7 +3,8 @@ import { ARENA } from '../src/shared/arena'
 import { createRun, Run, RunEvent } from '../src/shared/run'
 import { Pose } from '../src/shared/smooth'
 import {
-  BOSS_HP_PER_FIGHTER, COUNTDOWN_S, END_S, FLARE_DMG, HELD_DPS, HULL, LAUNCH_S, MAX_HITS_PER_S, RELAUNCH_S, RESERVE_BASE
+  BOSS_HP_PER_FIGHTER, COUNTDOWN_S, END_S, FLARE_DMG, HELD_DPS, HULL, LAUNCH_S, MAX_HITS_PER_S, RELAUNCH_S, RESERVE_BASE,
+  RAM_DMG, VMAX,
 } from '../src/shared/tuning'
 
 const C = ARENA.center
@@ -354,6 +355,35 @@ describe('flying into the star (playtest: "if you fly directly into the star you
     expect(down && 'star' in down ? down.star : false).toBeFalsy()
     // but it still says where, so it breaks apart where it was (spec: "the fighter breaks apart")
     expect(down && 'at' in down ? down.at : undefined).toBeDefined()
+  })
+})
+
+describe('kamikaze (playtest: "make it so kamikaze attacks do have an effect on the star ... based on velocity")', () => {
+  // a fighter flying straight in at `speed`, as the server hears it, then hitting the star
+  const ram = (speed: number, claimed = speed) => {
+    solo()
+    now += 500
+    const p0 = f(0).pose!
+    run.pose('a', { ...p0, seq: 1e6, t: now })
+    now += 100
+    run.pose('a', { ...p0, x: p0.x + speed / 10, seq: 1e6 + 1, t: now })
+    const before = run.bossView().hp
+    run.hurt('a', claimed, 'star')
+    return before - run.bossView().hp
+  }
+  it('a full-speed dive into it tears off RAM_DMG', () => {
+    expect(ram(VMAX)).toBeCloseTo(RAM_DMG, 1)
+  })
+  it('a gentle bump does nothing to it', () => {
+    expect(ram(20)).toBe(0)
+  })
+  it('the faster you hit, the more it hurts', () => {
+    const mid = ram(80)
+    expect(mid).toBeGreaterThan(0)
+    expect(mid).toBeLessThan(RAM_DMG)
+  })
+  it('it can\'t be faked: a claimed speed is held to what the server saw you fly', () => {
+    expect(ram(40, VMAX)).toBeLessThan(RAM_DMG / 2)
   })
 })
 

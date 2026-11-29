@@ -29,6 +29,7 @@ export const hudState = {
   cardUntil: 0,
   banner: '' as string, // a small line under the reticle (countdown, "HIT", ...)
   bannerUntil: 0,
+  speed: 0, // m/s, your fighter's (pilot.ts): the readout over the range; a kamikaze hurts the star by it
   voiceUntil: 0, // the cockpit voice is speaking until then (ms): the music ducks under it
   // what the flying code sees for the cockpit callouts (callouts.ts); the rest comes from the server's view
   voice: { tendrilOnMe: false, tooClose: false, outOfBounds: false, inRange: false, firedOutOfRange: false },

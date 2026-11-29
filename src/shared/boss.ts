@@ -4,11 +4,7 @@
 // before opening; below 33% wind-ups are shortest and tendrils reach for two fighters at once.
 import { ARENA } from './arena'
 import { forward } from './flight'
-import {
-  TENDRIL_TRACK, BOSS_HP_PER_FIGHTER, CATCH_R, CLOSED_DMG, EVERY_MS, FIRST_MS, FLARE_SPEED, FLARE_SPREAD, HELD_MAX_MS, HIT_DMG,
-  INHALE_MS, OPEN_MS, PHASE_AT, ROAR_MS, TENDRIL_HP, WEIGHTS, WINDUP_MS, WAKE_MS, SHAFT_HALF_DEG, SHAFT_RATE, BLIND_MS,
-  BLIND_WINDUP_MS, BLIND_COOLDOWN_MS
-} from './tuning'
+import { BLIND_COOLDOWN_MS, BLIND_MS, BLIND_WINDUP_MS, BOSS_HP_PER_FIGHTER, CATCH_R, CLOSED_DMG, EVERY_MS, FIRST_MS, FLARE_SPEED, FLARE_SPREAD, HELD_MAX_MS, HIT_DMG, INHALE_MS, OPEN_MS, PHASE_AT, RAM_DMG, RAM_MIN, ROAR_MS, SHAFT_HALF_DEG, SHAFT_RATE, TENDRIL_HP, TENDRIL_TRACK, VMAX, WAKE_MS, WEIGHTS, WINDUP_MS } from './tuning'
 import { add, dist, dot, len, norm, scale, sub, Vec3 } from './vec'
 
 export type Target = { id: number; pos: Vec3; vel: Vec3; rolling: boolean; alive: boolean }
@@ -189,10 +185,14 @@ export function stepBoss(b: Boss, now: number, targets: Target[], rnd: () => num
   return { boss: b, events: ev }
 }
 
-export function hitBoss(b: Boss, part: 'core' | 'star', now: number): Out {
+/** How much a fighter flying into the star at `speed` m/s tears off it. */
+export const ramDamage = (speed: number) => Math.max(0, Math.min(1, (speed - RAM_MIN) / (VMAX - RAM_MIN))) * RAM_DMG
+
+/** A hit: a shot into the open core, a shot off the closed star, or (`dmg`) a fighter flown into it. */
+export function hitBoss(b: Boss, part: 'core' | 'star', now: number, dmg?: number): Out {
   if (b.dead) return { boss: b, events: [] }
   const core = part === 'core' && b.open
-  const amount = core ? HIT_DMG : HIT_DMG * CLOSED_DMG
+  const amount = dmg ?? (core ? HIT_DMG : HIT_DMG * CLOSED_DMG)
   const hp = Math.max(0, b.hp - amount)
   const ev: BossEvent[] = [{ kind: 'hurt', amount, core }]
   if (b.dormant) {

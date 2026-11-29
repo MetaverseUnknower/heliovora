@@ -3,13 +3,13 @@
 // star, and is relaunched from the carrier's reserve when shot down. The run is won when the star dies, and lost when
 // the reserve is spent with nobody left flying. Then it resets for the next crew.
 import { ARENA } from './arena'
-import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, stepBoss, Target } from './boss'
+import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, ramDamage, stepBoss, Target } from './boss'
 import { Pose } from './smooth'
 import {
   CORONA_DPS, COUNTDOWN_S, QUIET_MS, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
-  RELAUNCH_S, RESERVE_BASE, ROLL_COOLDOWN, ROLL_DODGE_MS
+  RELAUNCH_S, VMAX, RESERVE_BASE, ROLL_COOLDOWN, ROLL_DODGE_MS
 } from './tuning'
-import { dist, scale, sub, Vec3 } from './vec'
+import { dist, len, scale, sub, Vec3 } from './vec'
 
 export type Seat = 'pilot' | 'copilot'
 export type RunPhase = 'waiting' | 'countdown' | 'launching' | 'fighting' | 'won' | 'lost'
@@ -67,7 +67,7 @@ export function createRun(deps: RunDeps) {
   // what happened this run, logged as one line when it ends: the numbers playtest tuning works from
   const newStats = () => ({
     shots: {} as Record<string, number>, grabs: 0, struggles: 0, freed: { struggled: 0, shot: 0, timeout: 0, gone: 0 },
-    downs: 0, hurt: { flare: 0, corona: 0, held: 0, star: 0 }, dodges: 0
+    downs: 0, hurt: { flare: 0, corona: 0, held: 0, star: 0 }, dodges: 0, rammed: 0
   })
   let stats = newStats()
   function summary(outcome: 'won' | 'lost' | 'abandoned') {
@@ -262,9 +262,19 @@ export function createRun(deps: RunDeps) {
       const now = deps.now()
       // flying into the star itself: gone, whatever your hull (playtest)
       if (cause === 'star') {
+        if (f.crashed) return // the pilot keeps saying so until it's down; once is enough
         stats.hurt.star += f.hull
         f.hull = 0
         f.crashed = true
+        // a kamikaze: `amount` is the speed it hit at, held to what this server saw it fly (no faking a full-speed ram)
+        const speed = Math.min(Math.max(0, amount), VMAX, len(f.vel) * 1.25 + 10)
+        const ram = ramDamage(speed)
+        if (ram > 0) {
+          stats.rammed += ram
+          const r = hitBoss(boss, 'star', now, ram)
+          boss = r.boss
+          emit(r.events)
+        }
         return
       }
       let dmg = Math.max(0, amount)
