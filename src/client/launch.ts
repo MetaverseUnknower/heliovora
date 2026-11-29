@@ -19,7 +19,7 @@ import { PLANET_AT } from './arena'
 import { fleetPose } from './fleet'
 import { hudState } from './hudState'
 import { t } from './lang'
-import { fighterViews, mySeat, phaseAge, runView, seenAt } from './me'
+import { bossView, fighterViews, mySeat, phaseAge, runView, seenAt } from './me'
 import { onEvent, send } from './net'
 import { pilotState, startPilot, stopPilot } from './pilot'
 import { setDrawn } from './positions'
@@ -80,7 +80,10 @@ export function setupLaunch() {
       // over the reborn star, and gone before the Seedbearer jumps back in (playtest frames: it covered the arrival)
       hudState.cardUntil = Date.now() + (RETURN_S - 0.9) * 1000
     } else if (e.kind === 'lost') {
-      hudState.card = `${t('starLost')}\n\n${t('lostBody')}`
+      // how close it came (the run's summaries: losses with it on 5% and 16% left looked like any other)
+      const b = bossView()
+      const left = b && b.maxHp > 0 ? Math.max(1, Math.ceil((b.hp / b.maxHp) * 100)) : 0
+      hudState.card = `${t('starLost')}\n\n${left ? `${t('lostLeft', { p: left })}\n` : ''}${t('lostBody')}`
       hudState.cardUntil = Date.now() + 11000
     } else if (e.kind === 'reset') {
       wonAt = 0
