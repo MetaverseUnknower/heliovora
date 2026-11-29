@@ -1,6 +1,6 @@
 // The carrier's hangar deck: where you arrive, read what's going on, and board. Each fighter has a PILOT and a
 // COPILOT pad; click one to board (click your own again to leave). A board over the bay counts down the launch.
-import { Billboard, BillboardMode, engine, Entity, GltfContainer, LightSource, Material, MaterialTransparencyMode, MeshCollider, MeshRenderer, TextShape, Transform } from '@dcl/sdk/ecs'
+import { Billboard, BillboardMode, engine, Entity, GltfContainer, GltfNodeModifiers, LightSource, Material, MaterialTransparencyMode, MeshCollider, MeshRenderer, TextShape, Transform } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { getPlayer } from '@dcl/sdk/players'
 import { BAY, boardSpot, HANGAR, HANGAR_SPOTS, padSpot, SPAWN } from '../shared/formation'
@@ -134,6 +134,14 @@ export function setupHangar() {
     if (sc.dark !== darkNow) {
       darkNow = sc.dark
       Transform.getMutable(lamps).scale = sc.dark ? Vector3.Zero() : Vector3.One()
+      // the hangar itself goes dark too: its walls and ceiling glow faintly on their own, so with the lamps out they
+      // stayed cream (playtest frames); a near-black metal over all of it, catching the neon (GltfNodeModifiers, an
+      // empty path: every renderer in the model)
+      if (sc.dark)
+        GltfNodeModifiers.createOrReplace(h, {
+          modifiers: [{ path: '', material: { material: { $case: 'pbr', pbr: { albedoColor: Color4.create(0.05, 0.05, 0.08, 1), metallic: 0.7, roughness: 0.32, emissiveColor: Color3.create(0.02, 0.02, 0.05), emissiveIntensity: 1 } } } }]
+        })
+      else GltfNodeModifiers.deleteFrom(h)
       Transform.getMutable(accents).scale = sc.dark ? Vector3.One() : Vector3.Zero()
       for (const l of white) LightSource.getMutable(l).active = !sc.dark
       for (const l of neonLights) LightSource.getMutable(l).active = sc.dark
