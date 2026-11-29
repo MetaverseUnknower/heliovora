@@ -189,7 +189,9 @@ for z in (7, 11, 24, 30, 36, 42):  # up the side walls, clear of the doorways
         box('upSide', x0, x1, z - 0.12, z + 0.12, 0.2, 5.5, UP)
 for i in range(5):  # under each fighter (formation.ts HANGAR_SPOTS: z 28)
     x = MID - 25 + i * 12.5
-    box('under', x - 3.6, x + 3.6, 27.2, 28.8, 0.012, 0.03, UNDER)
+    # two thin strips either side of the ship, not a slab (playtest: a solid violet slab under each ship read wrong)
+    for z in (27.1, 28.9):
+        box('under', x - 3.6, x + 3.6, z - 0.06, z + 0.06, 0.012, 0.03, UNDER)
 accents = list(parts)
 print('CHECK accents', len(accents))
 for o in bpy.context.scene.objects:

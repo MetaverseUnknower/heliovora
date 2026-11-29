@@ -92,6 +92,10 @@ function pad(fighter: number, seat: Seat, x: number, z: number) {
   pads.push({ e, glow, band, label, tag, icon, iconOn: null, shown: true, fighter, seat })
 }
 
+// the hangar's structure in hangar.glb (tools/blender/hangar.py's boxes, top-level nodes), darkened for the scramble
+const STRUCTURE = ['deck', 'back', 'left', 'left.001', 'leftLintel', 'right', 'right.001', 'rightLintel', 'ceiling', 'lintel', 'pillarL', 'pillarR',
+  'passage', 'passage.001', 'passage.002', 'passage.003', 'passageTop', 'passageTop.001']
+
 export function setupHangar() {
   const h = engine.addEntity()
   // (authored round a middle of 512: moved to this scene's middle)
@@ -135,11 +139,13 @@ export function setupHangar() {
       darkNow = sc.dark
       Transform.getMutable(lamps).scale = sc.dark ? Vector3.Zero() : Vector3.One()
       // the hangar itself goes dark too: its walls and ceiling glow faintly on their own, so with the lamps out they
-      // stayed cream (playtest frames); a near-black metal over all of it, catching the neon (GltfNodeModifiers, an
-      // empty path: every renderer in the model)
+      // stayed cream (playtest frames). A near-black metal, unlit, catching the neon, over its structure only: over the
+      // whole model (an empty path) it turned the bay's force field into a solid wall and gave everything the same faint
+      // glow, so the hangar lost every edge in an even purple (playtest: "somethin funky going on with dark view");
+      // the launch lanes, the green trim and the field keep their own light
       if (sc.dark)
         GltfNodeModifiers.createOrReplace(h, {
-          modifiers: [{ path: '', material: { material: { $case: 'pbr', pbr: { albedoColor: Color4.create(0.05, 0.05, 0.08, 1), metallic: 0.7, roughness: 0.32, emissiveColor: Color3.create(0.02, 0.02, 0.05), emissiveIntensity: 1 } } } }]
+          modifiers: STRUCTURE.map((path) => ({ path, material: { material: { $case: 'pbr' as const, pbr: { albedoColor: Color4.create(0.05, 0.05, 0.08, 1), metallic: 0.7, roughness: 0.32, emissiveIntensity: 0 } } } }))
         })
       else GltfNodeModifiers.deleteFrom(h)
       Transform.getMutable(accents).scale = sc.dark ? Vector3.One() : Vector3.Zero()
