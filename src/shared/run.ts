@@ -41,7 +41,7 @@ export type BossView = {
 export type RunEvent =
   | Exclude<BossEvent, { kind: 'hurt' }>
   | { kind: 'launch'; fighters: number[] }
-  | { kind: 'down'; fighterId: number; star?: boolean; at?: Vec3 } // star: it flew into the star (the big explosion, at `at`)
+  | { kind: 'down'; fighterId: number; star?: boolean; at?: Vec3 } // at: where it was (it breaks apart there); star: it flew into the star (the big explosion)
   | { kind: 'relaunch'; fighterId: number }
   | { kind: 'won' }
   | { kind: 'lost' }
@@ -309,7 +309,7 @@ export function createRun(deps: RunDeps) {
             const star = f.crashed
             Object.assign(f, { state: 'down', downAt: now, pose: null, crashed: false })
             stats.downs++
-            deps.send('all', star ? { kind: 'down', fighterId: f.id, star, at } : { kind: 'down', fighterId: f.id })
+            deps.send('all', star ? { kind: 'down', fighterId: f.id, star, at } : { kind: 'down', fighterId: f.id, at })
           } else if (f.state === 'down' && now - f.downAt >= RELAUNCH_S * 1000) {
             if (view.reserve > 0) {
               view = { ...view, reserve: view.reserve - 1 }

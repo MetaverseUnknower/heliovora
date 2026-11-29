@@ -352,6 +352,8 @@ describe('flying into the star (playtest: "if you fly directly into the star you
     }
     const down = sent.map((x) => x.ev).find((e) => e.kind === 'down')
     expect(down && 'star' in down ? down.star : false).toBeFalsy()
+    // but it still says where, so it breaks apart where it was (spec: "the fighter breaks apart")
+    expect(down && 'at' in down ? down.at : undefined).toBeDefined()
   })
 })
 

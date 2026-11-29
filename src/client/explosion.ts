@@ -16,7 +16,7 @@ import { onEvent } from './net'
 import { drawnAt } from './positions'
 import { starFx } from './starView'
 
-type Boom = { at: Vec3; t0: number; parts: Entity[]; flash: Entity; fire: Entity[]; ring: Entity; light: Entity; debris: Entity }
+type Boom = { at: Vec3; t0: number; k: number; parts: Entity[]; flash: Entity; fire: Entity[]; ring: Entity; light: Entity; debris: Entity }
 const booms: Boom[] = []
 /** The last time your own fighter went into the star, and where: launch.ts holds the camera on it a moment. */
 export const myBoom = { at: null as Vec3 | null, t0: 0 }
@@ -33,7 +33,8 @@ function sphere(at: Vec3, col: Color3, emit: number, alpha: number): Entity {
   return e
 }
 
-export function explode(at: Vec3) {
+/** `k`: its size (1: flown into the star; smaller: shot down, the fighter breaking apart, no shockwave). */
+export function explode(at: Vec3, k = 1) {
   // the ring lies across the line from the star, so it reads as a blast off its surface
   const out = norm(sub(at, ARENA.center))
   const flash = sphere(at, Color3.create(1, 0.97, 0.85), 14, 1)
@@ -65,34 +66,35 @@ export function explode(at: Vec3) {
     maxParticles: 160,
     lifetime: 2.2,
     gravity: 0,
-    initialSize: { start: 0.6, end: 1.6 },
+    initialSize: { start: 0.6 * Math.max(0.6, k), end: 1.6 * Math.max(0.6, k) },
     sizeOverTime: { start: 1, end: 0.2 },
     initialColor: { start: Color4.create(1, 0.9, 0.6, 1), end: Color4.create(1, 0.55, 0.2, 1) },
     colorOverTime: { start: Color4.create(1, 0.75, 0.3, 1), end: Color4.create(0.6, 0.1, 0.02, 0) },
-    initialVelocitySpeed: { start: 25, end: 70 },
+    initialVelocitySpeed: { start: 25 * Math.max(0.5, k), end: 70 * Math.max(0.5, k) },
     blendMode: PBParticleSystem_BlendMode.PSB_ADD,
     billboard: true,
     shape: { $case: 'sphere', sphere: { radius: 1.5 } },
     loop: false,
     simulationSpace: PBParticleSystem_SimulationSpace.PSS_WORLD,
     texture: { src: 'assets/images/fx/soft-dot.png' },
-    bursts: { values: [{ time: 0, count: 140 }] }
+    bursts: { values: [{ time: 0, count: Math.round(140 * Math.max(0.4, k)) }] }
   })
-  booms.push({ at, t0: Date.now(), parts: [flash, ...fire, ring, light, debris], flash, fire, ring, light, debris })
-  play('boom', 'fx_explode', 1)
+  booms.push({ at, t0: Date.now(), parts: [flash, ...fire, ring, light, debris], flash, fire, ring, light, debris, k })
+  play('boom', 'fx_explode', k >= 1 ? 1 : 0.6)
 }
 
 const ease = (u: number) => 1 - (1 - u) * (1 - u)
 
 export function setupExplosions() {
   onEvent((e: RunEvent) => {
-    if (e.kind !== 'down' || !e.star) return
+    if (e.kind !== 'down') return
     const at = e.at ?? drawnAt(e.fighterId)
     if (!at) return
-    explode(at)
+    explode(at, e.star ? 1 : 0.4)
     // the pilot (and copilot) who went in feel it
     if (mySeat()?.fighterId === e.fighterId) {
-      starFx.shake = 2.2
+      starFx.shake = e.star ? 2.2 : 1.2
+      if (!e.star) return
       myBoom.at = at
       myBoom.t0 = Date.now()
     }
@@ -102,7 +104,10 @@ export function setupExplosions() {
     for (let i = booms.length - 1; i >= 0; i--) {
       const b = booms[i]
       const s = (now - b.t0) / 1000
-      const set = (e: Entity, k: number) => (Transform.getMutable(e).scale = Vector3.create(k, k, k))
+      const set = (e: Entity, v: number) => {
+        const k = v * b.k
+        Transform.getMutable(e).scale = Vector3.create(k, k, k)
+      }
       // the flash: white-hot, gone in under half a second
       set(b.flash, s < 0.12 ? (s / 0.12) * 16 : Math.max(0, 16 * (1 - (s - 0.12) / 0.35)))
       // the fireball: three shells swelling at different rates, then burning down
@@ -113,9 +118,9 @@ export function setupExplosions() {
       })
       // the shockwave: a thin ring racing out
       const r = Math.min(1, s / 1.1)
-      Transform.getMutable(b.ring).scale = s < 1.1 ? Vector3.create(10 + 150 * ease(r), 0.4 * (1 - r) + 0.05, 10 + 150 * ease(r)) : Vector3.Zero()
+      Transform.getMutable(b.ring).scale = s < 1.1 && b.k >= 1 ? Vector3.create(10 + 150 * ease(r), 0.4 * (1 - r) + 0.05, 10 + 150 * ease(r)) : Vector3.Zero()
       // a burst of light, dying away
-      LightSource.getMutable(b.light).intensity = s < 0.1 ? 6e6 * (s / 0.1) : 6e6 * Math.max(0, 1 - (s - 0.1) / 1.6)
+      LightSource.getMutable(b.light).intensity = b.k * (s < 0.1 ? 6e6 * (s / 0.1) : 6e6 * Math.max(0, 1 - (s - 0.1) / 1.6))
       if (now - b.t0 > LIFE_MS) {
         for (const e of b.parts) engine.removeEntity(e)
         booms.splice(i, 1)
