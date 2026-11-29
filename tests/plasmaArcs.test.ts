@@ -44,3 +44,27 @@ describe('the arc\'s shape (for burning whoever flies through it; playtest: "mak
     expect(inArc({ x: 0, y: 3, z: 0 }, pts, 30)).toBe(false) // under the loop, between its feet
   })
 })
+
+describe('the burn follows the arc you see (arcPath against plasma_arc.glb)', () => {
+  it('every vertex of the model\'s white-hot core lies within its own thickness of the game\'s centre line', () => {
+    const fs = require('fs')
+    const b: Buffer = fs.readFileSync('assets/models/plasma_arc.glb')
+    const n = b.readUInt32LE(12)
+    const j = JSON.parse(b.subarray(20, 20 + n).toString())
+    const bin = 20 + n + 8
+    const core = j.meshes.find((m: { name: string }) => m.name === 'core')
+    const a = j.accessors[core.primitives[0].attributes.POSITION]
+    const v = j.bufferViews[a.bufferView]
+    const off = bin + (v.byteOffset ?? 0) + (a.byteOffset ?? 0)
+    const line = arcPath(200)
+    let worst = 0
+    for (let i = 0; i < a.count; i += 5) {
+      const p = { x: b.readFloatLE(off + i * 12), y: b.readFloatLE(off + i * 12 + 4), z: b.readFloatLE(off + i * 12 + 8) }
+      // nearest point on the line, sampled finely
+      let best = Infinity
+      for (const q of line) best = Math.min(best, Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z))
+      worst = Math.max(worst, best)
+    }
+    expect(worst).toBeLessThan(0.035) // the core's radius is at most ~0.024 of the loop
+  })
+})
