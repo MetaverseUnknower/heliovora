@@ -30,8 +30,8 @@ function panel(parent: Entity, x: number, y: number, z: number, w: number, h: nu
 
 function label(parent: Entity, x: number, y: number, z: number, yaw: number, text: string, size: number, color = Color4.create(0.4, 1, 0.92, 1)) {
   const e = engine.addEntity()
-  // a TextShape reads from its back (-z): turn it to face the same way as the panel it labels
-  Transform.create(e, { parent, position: Vector3.create(x, y, z), rotation: Quaternion.fromEulerDegrees(0, yaw + 180, 0) })
+  // turned the same way as the panel it labels (turned 180° more, as first built, it read mirrored: playtest frames)
+  Transform.create(e, { parent, position: Vector3.create(x, y, z), rotation: Quaternion.fromEulerDegrees(0, yaw, 0) })
   TextShape.create(e, { text, fontSize: size, textColor: color, outlineWidth: 0.08, outlineColor: Color3.Black() })
   return e
 }
@@ -81,15 +81,16 @@ export function setupMuseum() {
   }
 
   // the outbreak map across the east wall
-  panel(r, MAP.x, MAP.y, MAP.z, MAP.w, MAP.h, -90, IMG + 'outbreak.jpg', 1)
+  // (yaw 0 faces -z, so 90 faces -x: back into the room from the east wall)
+  panel(r, MAP.x, MAP.y, MAP.z, MAP.w, MAP.h, 90, IMG + 'outbreak.jpg', 1)
 
   // the documentary on the west wall: heard only in here (a poster until it's hosted: briefings.ts DOCUMENTARY_VIDEO)
-  const screen = panel(r, SCREEN.x, SCREEN.y, SCREEN.z, SCREEN.w, SCREEN.h, 90, IMG + 'slide_00.jpg', 0.6)
-  label(r, SCREEN.x + 0.1, SCREEN.y + SCREEN.h / 2 + 0.6, SCREEN.z, 90, 'THE HELIOVORA  ·  A DOCUMENTARY', 2.6)
+  const screen = panel(r, SCREEN.x, SCREEN.y, SCREEN.z, SCREEN.w, SCREEN.h, -90, IMG + 'slide_00.jpg', 0.6)
+  label(r, SCREEN.x + 0.1, SCREEN.y + SCREEN.h / 2 + 0.6, SCREEN.z, -90, 'THE HELIOVORA  ·  A DOCUMENTARY', 2.6)
   if (DOCUMENTARY_VIDEO) {
     VideoPlayer.create(screen, { src: DOCUMENTARY_VIDEO, playing: true, loop: true, volume: 0 })
     Material.setBasicMaterial(screen, { texture: Material.Texture.Video({ videoPlayerEntity: screen }) })
-  } else label(r, SCREEN.x + 0.1, SCREEN.y - SCREEN.h / 2 - 0.5, SCREEN.z, 90, 'COMING SOON', 1.8, Color4.create(1, 0.8, 0.4, 1))
+  } else label(r, SCREEN.x + 0.1, SCREEN.y - SCREEN.h / 2 - 0.5, SCREEN.z, -90, 'COMING SOON', 1.8, Color4.create(1, 0.8, 0.4, 1))
 
   // the specimens
   const C = { x: 590, y: 3.2, z: 26 }
@@ -114,8 +115,8 @@ export function setupMuseum() {
     tag(r, MUSEUM.wx1 + 2.6, 1.15, z, text, 0.7)
   }
   // the sign over the doorway, both sides
-  label(r, MUSEUM.door.x0 - 0.1, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, -90, 'XENOBOTANY ARCHIVE', 2.6)
-  label(r, MUSEUM.x0 + 0.15, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, 90, 'HANGAR DECK', 2)
+  label(r, MUSEUM.door.x0 - 0.1, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, 90, 'XENOBOTANY ARCHIVE', 2.6)
+  label(r, MUSEUM.x0 + 0.15, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, -90, 'HANGAR DECK', 2)
   // lamps
   for (const [x, z] of [[566, 12.5], [566, 39.5], [586, 12.5], [586, 39.5]])
     {

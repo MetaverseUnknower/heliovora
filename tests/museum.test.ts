@@ -25,7 +25,18 @@ describe('the Xenobotany Archive (playtest: "a museum with a map of the Heliovor
     const places = [...slidePlaces()].sort((a, b) => a.slide - b.slide)
     for (let i = 1; i < places.length; i++) {
       const a = places[i - 1], b = places[i]
-      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(20) // the two turns between a wall and an exhibit wall are ~18 m
+      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(30) // the turns round an exhibit wall's end are the longest
+    }
+  })
+  it('every wall reads left to right, in order (playtest frames: some ran backwards)', () => {
+    // facing a slide (yaw 0 faces -z: you look +z, +x on your right; yaw 180: you look -z, -x on your right), the next one
+    // on the same wall is to your right
+    const places = [...slidePlaces()].sort((a, b) => a.slide - b.slide)
+    for (let i = 1; i < places.length; i++) {
+      const a = places[i - 1], b = places[i]
+      if (Math.abs(a.z - b.z) > 0.1) continue
+      const right = a.yaw === 0 ? 1 : -1
+      expect(Math.sign(b.x - a.x)).toBe(right)
     }
   })
   it('counts the museum and its passage as aboard: nobody wandering it is sent back to the deck', () => {

@@ -1,9 +1,10 @@
 // The Xenobotany Archive's layout (pure; the room is tools/blender/museum.py, the client src/client/museum.ts): a museum
 // of the Heliovora through the hangar's east doorway (playtest: "add another room to the carrier ship ... a museum with
 // a map of the Heliovora outbreak ... hear the documentary and look at all sorts of different exhibits"). The 40 slides
-// hang in a serpentine, so walking it reads the chapters in order: the south wall eastward (1-2), back along the first
-// exhibit wall (3), out along its far side (4), back along the second (5), out along its far side (6), back along the
-// north wall (7-8) to the documentary screen. The outbreak map fills the east wall.
+// hang so every wall reads left to right and walking them reads the chapters in order (playtest frames: run in walking
+// order, some walls read backwards): from the doorway along the first exhibit wall (1), back along the south wall
+// (2-3), out along the second exhibit wall's south face (4), back along the first's north face (5), out along the north
+// wall (6-7), back along the second's north face (8) to the documentary screen. The outbreak map fills the east wall.
 import { MUSEUM_SLIDES } from './museumSlides'
 import { Vec3 } from './vec'
 
@@ -29,11 +30,12 @@ export function slidePlaces(): Place[] {
     for (let i = 0; i < n; i++) out.push({ slide: first + i, x: x0 + i * step, y, z, w, h: (w * 9) / 16, yaw })
   }
   const [a, b] = MUSEUM.walls
-  run(0, 10, 556, 4.15, MUSEUM.z0 + 0.06, 3.2, 3.8, 180) // south wall, eastward (faces north)
-  run(10, 5, 580.9, -4.6, a - 0.22, 2.6, 3.8, 0) // first exhibit wall's south face, westward
-  run(15, 5, 562.5, 4.6, a + 0.22, 2.6, 3.8, 180) // its north face, eastward
-  run(20, 5, 580.9, -4.6, b - 0.22, 2.6, 3.8, 0) // second exhibit wall's south face, westward
-  run(25, 5, 562.5, 4.6, b + 0.22, 2.6, 3.8, 180) // its north face, eastward
-  run(30, 10, 593.35, -4.15, MUSEUM.z1 - 0.06, 3.2, 3.8, 0) // north wall, westward (faces south)
+  // yaw 0 faces -z (you look +z, reading west to east); yaw 180 faces +z (you look -z, reading east to west)
+  run(0, 5, 562.5, 4.6, a - 0.22, 2.6, 3.8, 0) // first exhibit wall's south face: chapter 1
+  run(5, 10, 593.35, -4.15, MUSEUM.z0 + 0.06, 3.2, 3.8, 180) // south wall: chapters 2-3
+  run(15, 5, 562.5, 4.6, b - 0.22, 2.6, 3.8, 0) // second exhibit wall's south face: 4
+  run(20, 5, 580.9, -4.6, a + 0.22, 2.6, 3.8, 180) // first exhibit wall's north face: 5
+  run(25, 10, 556, 4.15, MUSEUM.z1 - 0.06, 3.2, 3.8, 0) // north wall: 6-7
+  run(35, 5, 580.9, -4.6, b + 0.22, 2.6, 3.8, 180) // second exhibit wall's north face: 8
   return out.filter((p) => p.slide < MUSEUM_SLIDES.length)
 }
