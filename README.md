@@ -22,20 +22,23 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 - **Launch.** The squadron drops out of the bay and forms up in a V, and the Seedbearer jumps away (it comes back for
   you if you're shot down, and to take everyone home). Then the arena is yours: fly anywhere.
 - **Find it.** Space is dark: stars to steer by (a galaxy band, a nebula, three bright beacon stars), and the Heliovora a
-  black hole in them. Fly by your headlight and the radar: the star, your wingmates, the carrier (gold) and
-  the garden world out past the edge. The Heliovora lies dormant, a lightless black mass, until three shots wake it; then the more it's hurt, the more it
-  glows ultraviolet, its photosynthesis backfiring.
+  black hole in them. Fly by your headlight and the radar: the star, your wingmates, the carrier (gold) and the garden
+  world out past the edge. The Heliovora lies dormant, a lightless black mass, until three shots wake it (IT SLEEPS —
+  SHOOT IT TO WAKE IT counts them); then the more it's hurt, the more it glows ultraviolet, its photosynthesis
+  backfiring.
 - **Fight it.** Awake, it reaches for you with tendrils, flings flares and inhales, dragging every fighter in. Each
   strike overheats it, and it splits a rift open to vent the heat (RIFT OPEN — FIRE!): that's when it can be hurt.
-    The rift opens on the side facing whoever has hurt it most, and stays there: fly round to it. Its attacks go for
-    them too. The crosshair turns gold over the
-  open rift; your guns reach about 380 m. It gets angrier as it weakens. A solo run takes about three minutes.
+  The rift opens on the side facing whoever has hurt it most and stays there, so fly round to it; its attacks go for
+  them too. The crosshair turns gold over the open rift; your guns reach about 380 m. It gets angrier as it weakens.
+  A solo run takes about three minutes.
   - A tendril's tip follows you through its wind-up (TENDRIL! DODGE): a steady turn won't shake it; dodge (4), or break
     hard with a boost. One that catches you slows your steering, drags you in and burns your hull. Mash A / D to
     struggle free (you'll see the ship jerk against it), or have a wingmate (your copilot too) shoot the tendril; you
     can't shoot your own. Help is always faster.
   - Don't hug it: its corona burns, and flying into the star itself destroys you outright (TOO CLOSE! PULL AWAY warns
-    you in time). Ramming it at speed does hurt it, though: the faster you hit, the more damage.
+    you in time). Ramming it at speed does hurt it, though: the faster you hit, the more damage. Ram the open rift
+    itself and it tears off nearly a third of the star; everyone's camera cuts to the blast while it reels, the fight
+    held. It costs you your fighter.
   - The more it breaks open, the further its heat reaches and the harder it burns: an orange haze closes in from the
     edges of your screen as it does. Huge plasma arcs loop out of its cracks, and flying through one burns fast;
     a dodge won't save you, so steer round them.
@@ -58,6 +61,10 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 - **The briefing.** On your first visit you pick a language and a one-minute briefing plays in it: the threat, the
   mission, the pads, the tendrils, the rift, the controls, with labels on everything it shows. Then you're on the
   deck. Coming back, you start on the deck; the BRIEFING button on the deck's bar plays it again any time.
+- **The records wall** (the hangar's back wall): the ten fastest victories with their crews, the ten pilots with the
+  most victories, and your own records: your victories, your best time and nine achievements, from winning without a
+  scratch (UNTOUCHED) and opening a run with a shot into the rift (BULLSEYE) to letting the star's gravity throw you
+  faster than any engine (SLINGSHOT). Earn one mid-fight and it's announced on the spot. Kept per wallet.
 - **Settings** (the deck's bar): music and cockpit-voice volume, and your language, remembered for your next visit.
 
 ## Controls
