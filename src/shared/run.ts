@@ -37,6 +37,7 @@ export type BossView = {
   phase: number
   open: boolean
   faceId: number
+  stirs: number // shots it has taken asleep (three wake it)
   riftDir: Vec3 // where the rift opens on the sphere (fixed for each opening)
   inhale: boolean
   windups: { attack: string; targetId: number; aim: Vec3; ms: number; at: number }[]
@@ -443,6 +444,7 @@ export function createRun(deps: RunDeps) {
       windups: boss.windups.map((w) => ({ attack: w.attack, targetId: w.targetId, aim: w.aim, ms: w.ms, at: w.at })),
       grabs: boss.grabs.map((g) => g.fighterId),
       dormant: boss.dormant,
+      stirs: boss.stirs,
       shafts: boss.shafts.map((x) => ({ ...x }))
     }),
 

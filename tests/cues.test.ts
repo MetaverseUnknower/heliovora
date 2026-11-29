@@ -23,3 +23,14 @@ describe('pilotCue (one line under the reticle: what to do right now)', () => {
     expect(pilotCue({ ...all, held: false, tendrilOnMe: false, tooClose: false }).key).toBe('returnFight')
   })
 })
+
+describe('waking it (the star sleeps, a lightless black mass, until three shots wake it)', () => {
+  it('tells you to shoot it, counting the shots that stir it, or to get in range first', () => {
+    expect(pilotCue({ ...calm, asleep: 0 })).toEqual({ key: 'wakeFire', tone: 'go', params: { n: 0, of: 3 } })
+    expect(pilotCue({ ...calm, asleep: 2 })).toEqual({ key: 'wakeFire', tone: 'go', params: { n: 2, of: 3 } })
+    expect(pilotCue({ ...calm, asleep: 1, inRange: false })).toEqual({ key: 'wakeRange', tone: 'go', params: { n: 1, of: 3 } })
+  })
+  it('still puts the edge of the arena first', () => {
+    expect(pilotCue({ ...calm, asleep: 0, outOfBounds: true }).key).toBe('returnFight')
+  })
+})

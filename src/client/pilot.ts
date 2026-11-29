@@ -262,6 +262,7 @@ export function setupPilot() {
       tooClose: near,
       outOfBounds: boundary(f.pos).warn,
       riftOpen: !!b?.open,
+      asleep: b?.dormant ? b.stirs : undefined,
       inRange: dist(f.pos, C) <= HIT_RANGE
     })
     hudState.voice = {
@@ -271,7 +272,7 @@ export function setupPilot() {
       inRange: dist(f.pos, C) <= HIT_RANGE,
       firedOutOfRange: shot.shoot && dist(f.pos, C) > HIT_RANGE
     }
-    hudState.warn = cue.key ? t(cue.key) : ''
+    hudState.warn = cue.key ? t(cue.key, cue.params) : ''
     hudState.warnTone = cue.tone
     const rr = rangeReadout(dist(f.pos, C))
     hudState.range = { inRange: rr.inRange, text: t(rr.key, { m: rr.m }) }

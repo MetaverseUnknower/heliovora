@@ -43,6 +43,7 @@ export const BossState = engine.defineComponent('hollowstar::BossState', {
   phase: Schemas.Number,
   open: Schemas.Boolean,
   faceId: Schemas.Number,
+  stirs: Schemas.Number, // shots taken asleep
   riftX: Schemas.Number, // where the rift opens on the sphere (boss.ts riftDir)
   riftY: Schemas.Number,
   riftZ: Schemas.Number,
