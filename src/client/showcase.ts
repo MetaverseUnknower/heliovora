@@ -15,7 +15,8 @@ import { MUSEUM, SHIFT, SHOWCASE, SHOWCASE_BANNER, speciesPlaces } from '../shar
 /** A museum x (as authored, round 512) mirrored to the showcase and moved to this scene's middle. */
 const M = (x: number) => ARENA.sceneMax - (x + SHIFT)
 import { SHOWCASE_SPECIES } from '../shared/speciesShowcase'
-import { traitPhrase } from '../shared/traits'
+import { traitIn } from '../shared/traits'
+import { hudState } from './hudState'
 import { carrierRoot } from './carrier'
 import { label, panel, tlabel } from './museum'
 import { t } from './lang'
@@ -46,7 +47,7 @@ export function setupShowcase() {
     panel(r, p.x, p.y, p.z, p.w, p.h, p.yaw, `assets/images/species/${s.file}`, 0.9)
     const below = p.y - p.h / 2 - 0.35
     label(r, p.x, below, p.z + (p.yaw === 0 ? -0.05 : 0.05), p.yaw, s.name.toUpperCase(), 1.3, RARITY[s.rarity] ?? RARITY.common)
-    tlabel(r, p.x, below - 0.42, p.z + (p.yaw === 0 ? -0.05 : 0.05), p.yaw, () => `${rarity(s.rarity)}  ·  ${s.traits.slice(0, 3).map(traitPhrase).join(', ')}`, 0.7, Color4.create(0.7, 0.8, 0.85, 1))
+    tlabel(r, p.x, below - 0.42, p.z + (p.yaw === 0 ? -0.05 : 0.05), p.yaw, () => `${rarity(s.rarity)}  ·  ${s.traits.slice(0, 3).map((x) => traitIn(x, hudState.lang)).join(hudState.lang === 'zh' || hudState.lang === 'ja' ? '、' : ', ')}`, 0.7, Color4.create(0.7, 0.8, 0.85, 1))
     // who found it, over the scan (playtest: "can we add the discoverers of the species in the showcase"); the game's
     // own test accounts aren't credited
     const by = s.discoverer && !/-test\d*$/i.test(s.discoverer) ? s.discoverer : ''

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SHOWCASE_SPECIES } from '../src/shared/speciesShowcase'
-import { traitPhrase } from '../src/shared/traits'
+import { traitIn, traitPhrase } from '../src/shared/traits'
+import { LANGS } from '../src/shared/i18n'
 
 describe('the showcase reads its traits plainly (the game\'s data says "none radiation", "humid moisture")', () => {
   it('rewords the awkward ones', () => {
@@ -22,5 +23,26 @@ describe('the showcase reads its traits plainly (the game\'s data says "none rad
       for (const t of s.traits.map(traitPhrase)) {
         expect(t).not.toMatch(/none|temperature$|moisture$|_/)
       }
+  })
+})
+
+describe('traits in the player\'s language', () => {
+  it('every trait on show reads in all nine languages (none left in English)', () => {
+    for (const l of LANGS) {
+      if (l.code === 'en') continue
+      for (const s of SHOWCASE_SPECIES)
+        for (const raw of s.traits) {
+          if (l.code === 'de' && traitPhrase(raw) === 'warm') continue // the same word in German
+          expect([l.code, traitIn(raw, l.code)]).not.toEqual([l.code, traitPhrase(raw)])
+        }
+    }
+  })
+  it('English stays as it was; an unknown trait falls back to it', () => {
+    expect(traitIn('humid moisture', 'en')).toBe('humid climate')
+    expect(traitIn('purple sky', 'de')).toBe('purple sky')
+    expect(traitIn('none radiation', 'es')).toBe('sin radiación')
+  })
+  it('no translation carries a comma (they\'re listed comma-separated)', () => {
+    for (const l of LANGS) for (const s of SHOWCASE_SPECIES) for (const raw of s.traits) expect(traitIn(raw, l.code)).not.toMatch(/[,、]/)
   })
 })
