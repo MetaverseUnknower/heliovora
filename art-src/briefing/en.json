@@ -3,7 +3,7 @@
   "lines": [
     {
       "shot": "hollow",
-      "text": "Gardener. A Heliovora has grown around this system's star and is swallowing its light. The garden world beneath it is dying."
+      "text": "Gardener. A Heliovora has grown around this system's star and is swallowing its light. The garden world that orbits it is dying in the dark."
     },
     {
       "shot": "carrier",
@@ -23,7 +23,7 @@
     },
     {
       "shot": "controls",
-      "text": "Mouse to aim. W and S, thrust. A and D, roll. One and three, strafe. Space and Shift, climb and dive. E, boost. F or click, fire. Four, dodge. Two, cobra turn."
+      "text": "Mouse to aim. W and S, thrust. A and D, roll. One and three, strafe. Space and Shift, climb and dive. E, boost. F or click, fire. Four, dodge. Two, U-turn."
     },
     {
       "shot": "reborn",

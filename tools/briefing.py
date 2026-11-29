@@ -140,7 +140,7 @@ def main(lang):
         sents = sentences(line['text'], words)
         count = round((L + 2 * PAD_IN) * FPS)
         starts.append(n / FPS)
-        shot_frames = sorted(os.listdir(os.path.join(frames_dir, line['shot']))) if line['shot'] != 'controls' else []
+        shot_frames = sorted(f for f in os.listdir(os.path.join(frames_dir, line['shot'])) if f.endswith('.png')) if line['shot'] != 'controls' else []
         for f in range(count):
             t = f / FPS - PAD_IN  # seconds into the narration
             if shot_frames:

@@ -1,6 +1,6 @@
 // One frame of input. Desktop (playtest remap, Nov 28): six degrees of freedom. The mouse points the ship, W / S thrust
 // forward and back, A / D roll it, 1 / 3 strafe left and right, Space / Shift thrust up and down, E boosts, F or click
-// fires, 4 (or double-tap A / D) dodges, 2 is the cobra turn (up and over, then a half roll). Shift arrives as
+// fires, 4 (or double-tap A / D) dodges, 2 is the U-turn (up and over, then a half roll). Shift arrives as
 // IA_MODIFIER (IA_WALK is Ctrl). The copilot's turret reads the same frame.
 import { engine, inputSystem, InputAction, PointerEventType, PointerLock, PrimaryPointerInfo, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { mouseLook } from '../shared/controls'

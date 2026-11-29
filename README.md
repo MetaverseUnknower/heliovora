@@ -3,7 +3,7 @@
 A Galaxy Gardeners boss fight for the **GAME OVER 2026** Decentraland game jam.
 
 Gardeners grow their gardens by starlight. A Heliovora, a living canopy that swallows starlight, has grown around the
-star that lights a garden world. Beneath it the gardens are dying in the dark, but their
+star that lights a garden world. Cut off from its light, the gardens are dying in the dark, but their
 seeds are still alive, waiting for the light. You start on the carrier Seedbearer's hangar deck, crew one of five
 two-seat fighters, and launch to break the canopy open. (The full lore is in [docs/lore/heliovora.md](docs/lore/heliovora.md).)
 
@@ -62,7 +62,7 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 | Boost | E | E |
 | Fire | F or click | the big button (or tap the right side) |
 | Dodge (a barrel roll) | 4, or double-tap A / D | jump |
-| Cobra turn (up and over, then a half roll; keeps your momentum) | 2 | 2 |
+| U-turn (up and over, then a half roll; keeps your momentum) | 2 | 2 |
 | Struggle when caught | mash A / D | mash jump |
 | Leave your fighter | hold Ctrl (or click RETURN TO THE CARRIER) | the RETURN TO THE CARRIER button |
 
