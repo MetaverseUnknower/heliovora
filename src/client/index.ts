@@ -7,6 +7,7 @@ import { setupDark } from './dark'
 import { setupCheer } from './cheer'
 import { setupSplash } from './splash'
 import { setupSettings } from './settings'
+import { setupRecords } from './records'
 import { setupPractice } from './practice'
 import { t } from './lang'
 import { setupGuns } from './guns'
@@ -49,6 +50,7 @@ export function startClient() {
   setupShowcase()
   setupSplash()
   setupSettings()
+  setupRecords()
   setupPractice()
   setupLaunch()
 

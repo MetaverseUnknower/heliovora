@@ -37,6 +37,7 @@ export type ReleaseHow = 'shot' | 'struggled' | 'timeout' | 'gone'
 export type BossEvent =
   | { kind: 'telegraph'; attack: Attack; targetId: number; aim: Vec3; ms: number }
   | { kind: 'grab'; fighterId: number }
+  | { kind: 'dodged'; fighterId: number } // a tendril struck where it was, but it was rolling (achievements.ts)
   | { kind: 'release'; fighterId: number; how: ReleaseHow }
   | { kind: 'inhale'; ms: number }
   | { kind: 'flare'; origin: Vec3; dir: Vec3; speed: number; at: number; spread: number }
@@ -144,7 +145,9 @@ export function stepBoss(b: Boss, now: number, targets: Target[], rnd: () => num
         continue
       }
       if (w.attack === 'tendril') {
-        const caught = !t.rolling && dist(t.pos, w.aim) <= CATCH_R && !b.grabs.some((g) => g.fighterId === t.id)
+        const onIt = dist(t.pos, w.aim) <= CATCH_R && !b.grabs.some((g) => g.fighterId === t.id)
+        const caught = !t.rolling && onIt
+        if (onIt && t.rolling) ev.push({ kind: 'dodged', fighterId: t.id })
         if (caught) {
           ev.push({ kind: 'grab', fighterId: t.id })
           b = { ...b, grabs: [...b.grabs, { fighterId: t.id, tendrilHp: TENDRIL_HP, since: now }] }

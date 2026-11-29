@@ -7,6 +7,8 @@ import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, ramDamage, step
 import { fighterTraits } from './fighterTraits'
 import { brokenOf, heatDps } from './heat'
 import { Settings } from './settings'
+import { Fastest } from './leaderboard'
+import { Achievement, DODGES_FOR, KAMIKAZE_RAM, SLINGSHOT_NEAR, SLINGSHOT_SPEED } from './achievements'
 import { Pose } from './smooth'
 import {
   ARC_DPS, CORONA_DPS, COUNTDOWN_S, QUIET_MS, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
@@ -47,18 +49,26 @@ export type RunEvent =
   | { kind: 'down'; fighterId: number; star?: boolean; at?: Vec3 } // at: where it was (it breaks apart there); star: it flew into the star (the big explosion)
   | { kind: 'relaunch'; fighterId: number }
   | { kind: 'won' }
-  | { kind: 'welcome'; first: boolean; settings?: Settings } // to one player as they arrive: first visit or not, and their saved settings (server Storage)
+  | { kind: 'achieved'; id: Achievement } // to one player: just earned (achievements.ts)
+  | { kind: 'records'; fastest: Fastest; wins: { name: string; n: number }[] } // the leaderboards
+  | { kind: 'welcome'; first: boolean; settings?: Settings; achievements?: Achievement[] } // to one player as they arrive: first visit or not, and their saved settings (server Storage)
   | { kind: 'lost' }
   | { kind: 'reset' }
 export type HitTarget = 'core' | 'star' | { tendril: number }
-export type RunDeps = { now(): number; rnd(): number; send(to: string[] | 'all', ev: RunEvent): void; log(m: string): void }
+export type RunDeps = {
+  now(): number; rnd(): number; send(to: string[] | 'all', ev: RunEvent): void; log(m: string): void
+  /** a player earned an achievement this run (once a run each; the server keeps them: achievements.ts) */
+  achieve?(a: string, id: Achievement): void
+  /** a run was won: how long it took, and who was aboard (the leaderboards) */
+  won?(r: { seconds: number; crew: string[] }): void
+}
 
 /** heardAt: when the server last heard this pilot's position (or gave it a fresh start: launch out, relaunch). */
-type Fighter = FighterView & { vel: Vec3; crashed: boolean; rollingUntil: number; coronaAt: number; arcAt: number; rolledAt: number; struggleAt: number; heardAt: number }
+type Fighter = FighterView & { took: number; dodged: number; fast: number; vel: Vec3; crashed: boolean; rollingUntil: number; coronaAt: number; arcAt: number; rolledAt: number; struggleAt: number; heardAt: number }
 
 export function createRun(deps: RunDeps) {
   const fresh = (id: number): Fighter => ({
-    id, pilot: '', copilot: '', hull: HULL, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
+    id, pilot: '', copilot: '', hull: HULL, took: 0, dodged: 0, fast: 0, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
     vel: { x: 0, y: 0, z: 0 }, crashed: false, rollingUntil: 0, coronaAt: 0, arcAt: 0, rolledAt: -1e12, struggleAt: -1e12, heardAt: 0
   })
   let fighters: Fighter[] = []
@@ -74,6 +84,14 @@ export function createRun(deps: RunDeps) {
     downs: 0, hurt: { flare: 0, corona: 0, held: 0, star: 0, heat: 0, arc: 0 }, dodges: 0, rammed: 0
   })
   let stats = newStats()
+  // achievements (shared/achievements.ts): each once a run per player; the server keeps them for good
+  const awarded = new Set<string>()
+  const award = (a: string, id: Achievement) => {
+    if (!a || awarded.has(`${a}:${id}`)) return
+    awarded.add(`${a}:${id}`)
+    deps.achieve?.(a, id)
+  }
+  const crewOf = (f: Fighter) => [f.pilot, f.copilot].filter((x) => !!x)
   function summary(outcome: 'won' | 'lost' | 'abandoned') {
     const r1 = (x: number) => Math.round(x * 10) / 10
     deps.log('summary ' + JSON.stringify({
@@ -91,6 +109,7 @@ export function createRun(deps: RunDeps) {
     hits.clear()
     joined.clear()
     stats = newStats()
+    awarded.clear()
     if (announce) deps.send('all', { kind: 'reset' })
   }
   reset(false)
@@ -103,8 +122,14 @@ export function createRun(deps: RunDeps) {
   function emit(events: BossEvent[]) {
     for (const e of events) {
       if (e.kind === 'hurt') continue
+      if (e.kind === 'dodged') {
+        const f = fighters[e.fighterId]
+        if (f && ++f.dodged >= DODGES_FOR) award(f.pilot, 'untouchable')
+        continue
+      }
       if (e.kind === 'grab') stats.grabs++
       if (e.kind === 'release') stats.freed[e.how]++
+      if (e.kind === 'release' && e.how === 'struggled') award(fighters[e.fighterId]?.pilot ?? '', 'escape')
       deps.send('all', e)
       if (e.kind === 'dead' && view.phase === 'fighting') {
         view = { ...view, endedAt: deps.now() }
@@ -112,6 +137,16 @@ export function createRun(deps: RunDeps) {
         deps.send('all', { kind: 'won' })
         deps.log('won')
         summary('won')
+        // the win's achievements, and its place on the leaderboards
+        const crew = crewed()
+        const players = crew.flatMap(crewOf)
+        for (const f of crew)
+          for (const a of crewOf(f)) {
+            award(a, 'victory')
+            if (f.took === 0) award(a, 'untouched')
+            if (players.length === 1) award(a, 'lone')
+          }
+        deps.won?.({ seconds: view.startedAt ? (deps.now() - view.startedAt) / 1000 : 0, crew: players })
       }
     }
     const held = new Set(boss.grabs.map((g) => g.fighterId))
@@ -213,6 +248,10 @@ export function createRun(deps: RunDeps) {
       else if (prev && p.seq <= prev.seq) return
       else f.vel = { x: 0, y: 0, z: 0 }
       // which thrusters it's firing goes on to wingmates as sent, if it's sane (jets.ts: 9 bits)
+      // the slingshot: past every governor, near the star, for three reports running (only gravity gets you there)
+      const surface = Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z) - ARENA.starR * 1.05
+      f.fast = len(f.vel) >= SLINGSHOT_SPEED && surface < SLINGSHOT_NEAR ? f.fast + 1 : 0
+      if (f.fast >= 3) award(a, 'slingshot')
       const jets = Number.isInteger(p.jets) && p.jets! >= 0 && p.jets! < 512 ? p.jets : 0
       f.pose = { ...p, jets }
       f.heardAt = deps.now()
@@ -256,6 +295,9 @@ export function createRun(deps: RunDeps) {
       hits.set(a, mine)
       stats.shots[a] = (stats.shots[a] ?? 0) + 1
       const r = typeof target === 'string' ? hitBoss(boss, target, now) : hitTendril(boss, target.tendril, 'gun')
+      // your first shot of the run, into the open rift; or a wingmate shot free of a tendril
+      if (target === 'core' && stats.shots[a] === 1 && r.events.some((e) => e.kind === 'hurt' && e.core)) award(a, 'bullseye')
+      if (typeof target !== 'string' && target.tendril !== f.id && r.events.some((e) => e.kind === 'release')) award(a, 'wingmate')
       boss = r.boss
       emit(r.events)
     },
@@ -271,11 +313,13 @@ export function createRun(deps: RunDeps) {
       if (cause === 'star') {
         if (f.crashed) return // the pilot keeps saying so until it's down; once is enough
         stats.hurt.star += f.hull
+        f.took += f.hull
         f.hull = 0
         f.crashed = true
         // a kamikaze: `amount` is the speed it hit at, held to what this server saw it fly (no faking a full-speed ram)
         const speed = Math.min(Math.max(0, amount), VMAX, len(f.vel) * 1.25 + 10)
         const ram = ramDamage(speed)
+        if (ram >= KAMIKAZE_RAM) award(a, 'kamikaze')
         if (ram > 0) {
           stats.rammed += ram
           const r = hitBoss(boss, 'star', now, ram)
@@ -299,6 +343,7 @@ export function createRun(deps: RunDeps) {
         f.coronaAt = now
       }
       dmg *= fighterTraits(f.id).armor // the outer fighters' tougher hulls
+      if (dmg > 0) f.took += dmg
       stats.hurt[cause] += Math.min(dmg, f.hull)
       f.hull = Math.max(0, f.hull - dmg)
     },
@@ -329,12 +374,14 @@ export function createRun(deps: RunDeps) {
           if (f.state === 'flying' && f.pose && !boss.dormant) {
             const burn = heatDps(dist(f.pose, ARENA.center), brokenOf(boss.hp / boss.maxHp)) * dt * fighterTraits(f.id).armor
             if (burn > 0) {
+              f.took += burn
               stats.hurt.heat += Math.min(burn, f.hull)
               f.hull = Math.max(0, f.hull - burn)
             }
           }
           if (f.state === 'flying' && f.held) {
             const squeeze = HELD_DPS * dt * fighterTraits(f.id).armor
+            f.took += squeeze
             stats.hurt.held += Math.min(squeeze, f.hull)
             f.hull = Math.max(0, f.hull - squeeze)
           }
@@ -408,6 +455,9 @@ export function createRun(deps: RunDeps) {
         boss = { ...r.boss, open: boss.open }
         emit(r.events.filter((e) => e.kind !== 'dead'))
       }
+    },
+    debugDodged(id: number) {
+      emit([{ kind: 'dodged', fighterId: id }])
     },
     debugOpen() {
       boss = { ...boss, open: true, openUntil: deps.now() + 3000, windups: [] }

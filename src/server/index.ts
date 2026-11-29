@@ -3,6 +3,8 @@ import { engine } from '@dcl/sdk/ecs'
 import { onEnterScene, onLeaveScene } from '@dcl/sdk/players'
 import { Storage } from '@dcl/sdk/server'
 import { sanitizeSettings, Settings } from '../shared/settings'
+import { Achievement, ACHIEVEMENTS } from '../shared/achievements'
+import { addFastest, addWins, Fastest, topWins, Wins } from '../shared/leaderboard'
 import { LEAVE_GRACE_S, newGrace, noteEntered, noteLeft, takeDue } from '../shared/leaveGrace'
 import { room } from '../messages'
 import { DEBUG, DEBUG_BOSS_HP, DEBUG_FAKE_PILOT } from '../config'
@@ -23,8 +25,42 @@ export function startServer() {
       void room.send('ev', { json: encodeEvent(ev) }, to === 'all' ? undefined : { to })
       if (ev.kind === 'wake' && DEBUG_BOSS_HP < 1) setTimeout(() => run.debugHp(DEBUG_BOSS_HP), 0)
     },
-    log
+    log,
+    // achievements and leaderboards (playtest: "add leaderboards and achievements"): kept in the server's Storage
+    achieve: (a, id) => void keepAchievement(a, id),
+    won: (r) => void keepWin(r)
   })
+  const names = new Map<string, string>() // display names, as players arrive
+  const nameOf = (a: string) => names.get(a) || `${a.slice(0, 6)}…${a.slice(-4)}`
+  async function keepAchievement(a: string, id: Achievement) {
+    try {
+      const had = (await Storage.player.get<Achievement[]>(a, 'achievements.v1')) ?? []
+      if (had.includes(id)) return
+      await Storage.player.set(a, 'achievements.v1', [...had, id])
+      log(`achieved ${a} ${id}`)
+      room.send('ev', { json: encodeEvent({ kind: 'achieved', id }) }, { to: [a] })
+    } catch (e) {
+      log(`achievement not kept ${a} ${id}: ${String(e)}`)
+    }
+  }
+  async function readRecords(): Promise<{ fastest: Fastest; wins: Wins }> {
+    return {
+      fastest: (await Storage.get<Fastest>('board.fastest.v1')) ?? [],
+      wins: (await Storage.get<Wins>('board.wins.v1')) ?? {}
+    }
+  }
+  async function keepWin(r: { seconds: number; crew: string[] }) {
+    try {
+      const b = await readRecords()
+      const fastest = addFastest(b.fastest, { s: r.seconds, crew: r.crew.map(nameOf) })
+      const wins = addWins(b.wins, r.crew.map((a) => ({ a, name: nameOf(a) })))
+      await Storage.set('board.fastest.v1', fastest)
+      await Storage.set('board.wins.v1', wins)
+      room.send('ev', { json: encodeEvent({ kind: 'records', fastest, wins: topWins(wins) }) })
+    } catch (e) {
+      log(`leaderboards not kept: ${String(e)}`)
+    }
+  }
   const publish = createPublisher(true)
   const who = (from: string) => normalizeAddress(from)
 
@@ -72,17 +108,21 @@ export function startServer() {
     welcomed.add(a)
     let first = false
     let settings: Settings | undefined
+    let achievements: Achievement[] = []
     try {
       first = !(await Storage.player.get<boolean>(a, 'visited.v1'))
       if (first) await Storage.player.set(a, 'visited.v1', true)
       const saved = await Storage.player.get(a, 'settings.v1')
       if (saved) settings = sanitizeSettings(saved)
+      achievements = ((await Storage.player.get<Achievement[]>(a, 'achievements.v1')) ?? []).filter((x) => (ACHIEVEMENTS as readonly string[]).includes(x))
+      const b = await readRecords()
+      room.send('ev', { json: encodeEvent({ kind: 'records', fastest: b.fastest, wins: topWins(b.wins) }) }, { to: [a] })
     } catch (e) {
       log(`storage unavailable for ${a}: ${String(e)}`)
       first = false
     }
     log(`welcome ${a}: ${first ? 'first visit' : 'returning'}${settings ? ` ${JSON.stringify(settings)}` : ''}`)
-    room.send('ev', { json: encodeEvent({ kind: 'welcome', first, settings }) }, { to: [a] })
+    room.send('ev', { json: encodeEvent({ kind: 'welcome', first, settings, achievements }) }, { to: [a] })
   }
   // their settings, as they change them on the deck (sanitized; kept per wallet)
   room.onMessage('settings', (d, ctx) => {
@@ -92,6 +132,7 @@ export function startServer() {
   })
   onEnterScene((p) => {
     const a = normalizeAddress(p.userId)
+    if (p.name && !p.isGuest) names.set(a, p.name)
     if (grace[a] !== undefined) log(`back in the scene ${a}`)
     grace = noteEntered(grace, a)
     void welcome(a)

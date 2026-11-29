@@ -1,3 +1,5 @@
+import { Achievement } from '../shared/achievements'
+import { Fastest } from '../shared/leaderboard'
 import { JetLevels } from '../shared/jets'
 import { Lang } from '../shared/i18n'
 // What the HUD shows, written by the pilot, copilot, hangar and launch code each frame.
@@ -7,6 +9,9 @@ export const hudState = {
   video: false, // a briefing video is playing (the music steps aside)
   hull: 100,
   burn: 0,
+  achievements: [] as Achievement[], // yours (records.ts)
+  records: { fastest: [] as Fastest, wins: [] as { name: string; n: number }[] },
+  recordsOpen: false,
   boarding: false, // running for your ship in the scramble: the pads don't count it as stepping off
   musicLevel: 6, // the player's settings (shared/settings.ts), 0..10
   voiceLevel: 6,

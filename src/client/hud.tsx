@@ -8,6 +8,9 @@ import { t } from './lang'
 import { LANGS } from '../shared/i18n'
 import { leaveFighter } from './launch'
 import { settingsChanged } from './settings'
+import { earned } from './records'
+import { ACHIEVEMENTS } from '../shared/achievements'
+import { Key } from '../shared/i18n'
 import { briefingFromDeck, deckBriefing, hasBriefing, splash, splashBack, splashBriefing, splashContinue, splashLang, splashPick, splashReplay } from './splash'
 import { practice } from './practice'
 import { keyboardFor } from '../shared/keyboard'
@@ -209,6 +212,41 @@ function SettingsPanel() {
   )
 }
 
+/** The deck's RECORDS panel (playtest: "add leaderboards and achievements"): your achievements, earned ones lit,
+ *  the rest dim with how to earn them; the fastest victories and the most victories. */
+function RecordsPanel() {
+  const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+  const DIM = Color4.create(0.5, 0.58, 0.64, 1)
+  return (
+    <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 160 : 70 }, width: '100%', justifyContent: 'center' }}>
+      <UiEntity uiTransform={{ flexDirection: 'row', padding: 16 }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.94) }}>
+        <UiEntity uiTransform={{ flexDirection: 'column', width: 430, margin: { right: 24 } }}>
+          <Label value={`${t('achTitle')}  ${h.achievements.length}/${ACHIEVEMENTS.length}`} fontSize={16} color={GOLD_HI} textAlign="middle-left" uiTransform={{ height: 26 }} />
+          {ACHIEVEMENTS.map((id) => (
+            <UiEntity key={id} uiTransform={{ flexDirection: 'column', margin: { top: 4 } }}>
+              <Label value={t(`a_${id}` as Key)} fontSize={14} color={earned(id) ? Color4.create(0.4, 1, 0.92, 1) : DIM} textAlign="middle-left" uiTransform={{ height: 20 }} />
+              <Label value={t(`d_${id}` as Key)} fontSize={11} color={earned(id) ? Color4.create(0.8, 0.9, 0.95, 1) : DIM} textAlign="middle-left" uiTransform={{ height: 16, margin: { left: 18 } }} />
+            </UiEntity>
+          ))}
+        </UiEntity>
+        <UiEntity uiTransform={{ flexDirection: 'column', width: 360 }}>
+          <Label value={t('fastestTitle')} fontSize={16} color={GOLD_HI} textAlign="middle-left" uiTransform={{ height: 26 }} />
+          {h.records.fastest.length ? h.records.fastest.map((e, i) => (
+            <Label key={`f${i}`} value={`${i + 1}. ${time(e.s)}  ${e.crew.join(', ')}`} fontSize={13} color={Color4.create(0.85, 0.95, 1, 1)} textAlign="middle-left" uiTransform={{ height: 19 }} />
+          )) : <Label value={t('noneYet')} fontSize={13} color={DIM} textAlign="middle-left" uiTransform={{ height: 19 }} />}
+          <Label value={t('winsTitle')} fontSize={16} color={GOLD_HI} textAlign="middle-left" uiTransform={{ height: 26, margin: { top: 14 } }} />
+          {h.records.wins.length ? h.records.wins.map((w, i) => (
+            <Label key={`w${i}`} value={`${i + 1}. ${w.name}  ${w.n}`} fontSize={13} color={Color4.create(0.85, 0.95, 1, 1)} textAlign="middle-left" uiTransform={{ height: 19 }} />
+          )) : <Label value={t('noneYet')} fontSize={13} color={DIM} textAlign="middle-left" uiTransform={{ height: 19 }} />}
+          <UiEntity uiTransform={{ margin: { top: 14 } }}>
+            <Button text={t('done')} width={160} size={14} on onClick={() => { h.recordsOpen = false }} />
+          </UiEntity>
+        </UiEntity>
+      </UiEntity>
+    </UiEntity>
+  )
+}
+
 function LanguagePicker() {
   return (
     <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 110 : 24 }, width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
@@ -223,9 +261,16 @@ function LanguagePicker() {
       <UiEntity
         uiTransform={{ height: 28, width: 120, margin: { left: 3, right: 3 }, justifyContent: 'center', alignItems: 'center' }}
         uiBackground={{ color: h.settingsOpen ? Color4.create(0.2, 0.9, 0.85, 0.9) : Color4.create(0.05, 0.1, 0.14, 0.8) }}
-        onMouseDown={() => { h.settingsOpen = !h.settingsOpen }}
+        onMouseDown={() => { h.settingsOpen = !h.settingsOpen; h.recordsOpen = false }}
       >
         <Label value={t('settings')} fontSize={13} color={h.settingsOpen ? Color4.create(0.02, 0.05, 0.08, 1) : Color4.create(0.85, 0.95, 1, 1)} />
+      </UiEntity>
+      <UiEntity
+        uiTransform={{ height: 28, width: 120, margin: { left: 3, right: 3 }, justifyContent: 'center', alignItems: 'center' }}
+        uiBackground={{ color: h.recordsOpen ? Color4.create(1, 0.8, 0.35, 0.95) : Color4.create(0.05, 0.1, 0.14, 0.8) }}
+        onMouseDown={() => { h.recordsOpen = !h.recordsOpen; h.settingsOpen = false }}
+      >
+        <Label value={t('records')} fontSize={13} color={h.recordsOpen ? Color4.create(0.02, 0.05, 0.08, 1) : GOLD_HI} />
       </UiEntity>
       {hasBriefing(h.lang) ? (
         <UiEntity
@@ -360,6 +405,7 @@ function Hud() {
       ) : null}
       {h.mode === 'hangar' && !h.seated ? <LanguagePicker /> : null}
       {h.mode === 'hangar' && !h.seated && h.settingsOpen ? <SettingsPanel /> : null}
+      {h.mode === 'hangar' && !h.seated && h.recordsOpen ? <RecordsPanel /> : null}
       {h.mode === 'splash' ? <Splash /> : null}
       {(h.card || h.cardKey) && now < h.cardUntil ? (
         <UiEntity
