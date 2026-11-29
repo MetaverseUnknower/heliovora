@@ -1,0 +1,131 @@
+// The Xenobotany Archive (shared/museum.ts has the layout, tools/blender/museum.py the room, tools/museum_art.py the
+// art): Unknower's 40 Heliovora slides hung as glowing panels, chapter plaques, the outbreak map across the east wall,
+// the documentary on the west wall (heard only inside), and specimens: a model enclosure turning round its star, a
+// tendril in a tank, rift tissue and a captured flare in cases. It rides the carrier with the hangar.
+import {
+  engine, Entity, GltfContainer, LightSource, Material, MaterialTransparencyMode, MeshRenderer, TextShape, Transform, VideoPlayer
+} from '@dcl/sdk/ecs'
+import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
+import { DOCUMENTARY_VIDEO } from '../shared/briefings'
+import { MAP, MUSEUM, inMuseum, SCREEN, slidePlaces } from '../shared/museum'
+import { MUSEUM_SLIDES } from '../shared/museumSlides'
+import { carrierRoot } from './carrier'
+
+const IMG = 'assets/images/museum/'
+
+function panel(parent: Entity, x: number, y: number, z: number, w: number, h: number, yaw: number, src: string, glow = 0.85) {
+  // a dark frame, and the picture on it, lit from within so it reads in the dim hall
+  const frame = engine.addEntity()
+  Transform.create(frame, { parent, position: Vector3.create(x, y, z), rotation: Quaternion.fromEulerDegrees(0, yaw, 0), scale: Vector3.create(w + 0.24, h + 0.24, 0.06) })
+  MeshRenderer.setBox(frame)
+  Material.setPbrMaterial(frame, { albedoColor: Color4.create(0.08, 0.09, 0.1, 1), metallic: 0.6, roughness: 0.4 })
+  const pic = engine.addEntity()
+  const off = Vector3.rotate(Vector3.create(0, 0, -0.04), Quaternion.fromEulerDegrees(0, yaw, 0))
+  Transform.create(pic, { parent, position: Vector3.create(x + off.x, y, z + off.z), rotation: Quaternion.fromEulerDegrees(0, yaw, 0), scale: Vector3.create(w, h, 1) })
+  MeshRenderer.setPlane(pic)
+  const tex = Material.Texture.Common({ src })
+  Material.setPbrMaterial(pic, { texture: tex, emissiveTexture: tex, emissiveColor: Color3.White(), emissiveIntensity: glow, roughness: 1, castShadows: false })
+  return pic
+}
+
+function label(parent: Entity, x: number, y: number, z: number, yaw: number, text: string, size: number, color = Color4.create(0.4, 1, 0.92, 1)) {
+  const e = engine.addEntity()
+  // a TextShape reads from its back (-z): turn it to face the same way as the panel it labels
+  Transform.create(e, { parent, position: Vector3.create(x, y, z), rotation: Quaternion.fromEulerDegrees(0, yaw + 180, 0) })
+  TextShape.create(e, { text, fontSize: size, textColor: color, outlineWidth: 0.08, outlineColor: Color3.Black() })
+  return e
+}
+
+function glass(parent: Entity, x: number, y: number, z: number, sx: number, sy: number, sz: number) {
+  const e = engine.addEntity()
+  Transform.create(e, { parent, position: Vector3.create(x, y, z), scale: Vector3.create(sx, sy, sz) })
+  MeshRenderer.setBox(e)
+  Material.setPbrMaterial(e, {
+    albedoColor: Color4.create(0.6, 0.95, 1, 0.12), emissiveColor: Color3.create(0.2, 0.6, 0.6), emissiveIntensity: 0.15,
+    transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND, roughness: 0.05, metallic: 0.2, castShadows: false
+  })
+}
+
+function model(parent: Entity, src: string, x: number, y: number, z: number, s: number) {
+  const e = engine.addEntity()
+  Transform.create(e, { parent, position: Vector3.create(x, y, z), scale: Vector3.create(s, s, s) })
+  GltfContainer.create(e, { src: `assets/models/${src}.glb` })
+  return e
+}
+
+export function setupMuseum() {
+  const r = carrierRoot()
+  const room = engine.addEntity()
+  Transform.create(room, { parent: r, rotation: Quaternion.fromEulerDegrees(0, 180, 0) })
+  GltfContainer.create(room, { src: 'assets/models/museum.glb' })
+
+  // the slides, and a plaque over each chapter's run
+  const places = slidePlaces()
+  for (const p of places) panel(r, p.x, p.y, p.z, p.w, p.h, p.yaw, IMG + MUSEUM_SLIDES[p.slide].file)
+  for (let ch = 1; ch <= 8; ch++) {
+    const run = places.filter((p) => MUSEUM_SLIDES[p.slide].chapter === ch)
+    const mid = run.reduce((a, p) => ({ x: a.x + p.x / run.length, z: a.z + p.z / run.length }), { x: 0, z: 0 })
+    const top = Math.max(...run.map((p) => p.y + p.h / 2))
+    label(r, mid.x, top + 0.55, mid.z, run[0].yaw, `CHAPTER ${ch}  ·  ${MUSEUM_SLIDES[run[0].slide].chapterTitle.toUpperCase()}`, 2.2)
+  }
+
+  // the outbreak map across the east wall
+  panel(r, MAP.x, MAP.y, MAP.z, MAP.w, MAP.h, -90, IMG + 'outbreak.jpg', 1)
+
+  // the documentary on the west wall: heard only in here (a poster until it's hosted: briefings.ts DOCUMENTARY_VIDEO)
+  const screen = panel(r, SCREEN.x, SCREEN.y, SCREEN.z, SCREEN.w, SCREEN.h, 90, IMG + 'slide_00.jpg', 0.6)
+  label(r, SCREEN.x + 0.1, SCREEN.y + SCREEN.h / 2 + 0.6, SCREEN.z, 90, 'THE HELIOVORA  ·  A DOCUMENTARY', 2.6)
+  if (DOCUMENTARY_VIDEO) {
+    VideoPlayer.create(screen, { src: DOCUMENTARY_VIDEO, playing: true, loop: true, volume: 0 })
+    Material.setBasicMaterial(screen, { texture: Material.Texture.Video({ videoPlayerEntity: screen }) })
+  } else label(r, SCREEN.x + 0.1, SCREEN.y - SCREEN.h / 2 - 0.5, SCREEN.z, 90, 'COMING SOON', 1.8, Color4.create(1, 0.8, 0.4, 1))
+
+  // the specimens
+  const C = { x: 590, y: 3.2, z: 26 }
+  const sun = model(r, 'star', C.x, C.y, C.z, 0.9)
+  const layers = [
+    { e: model(r, 'canopy_plates_p2', C.x, C.y, C.z, 1.15), tilt: Quaternion.fromEulerDegrees(12, 0, 8), rate: 9 },
+    { e: model(r, 'canopy_fronds_p1', C.x, C.y, C.z, 1.15), tilt: Quaternion.fromEulerDegrees(-24, 0, 17), rate: -13 },
+    { e: model(r, 'canopy_trunks', C.x, C.y, C.z, 1.15), tilt: Quaternion.fromEulerDegrees(31, 0, -21), rate: 19 }
+  ]
+  void sun
+  label(r, C.x, 1.25, C.z - 1.75, 180, 'MODEL: A MATURE ENCLOSURE\nplates, fronds and trunks round a living star', 0.9, Color4.create(0.85, 0.95, 1, 1))
+  model(r, 'tendril', 557, 0.85, 9.5, 2.2)
+  glass(r, 557, 2.4, 9.5, 3.8, 3.1, 2.8)
+  label(r, 557, 1.1, 11, 180, 'SPECIMEN: TENDRIL\na reflex that becomes a weapon', 0.8, Color4.create(0.85, 0.95, 1, 1))
+  const cases: [string, number, number, string][] = [
+    ['core_eye', 0.7, MUSEUM.walls[0], 'SPECIMEN: RIFT TISSUE\nvented when the canopy overheats'],
+    ['flare', 0.5, MUSEUM.walls[1], 'SPECIMEN: A CAPTURED FLARE']
+  ]
+  for (const [src, s, z, text] of cases) {
+    model(r, src, MUSEUM.wx1 + 1.5, 1.6, z, s)
+    glass(r, MUSEUM.wx1 + 1.5, 1.55, z, 1.7, 1.3, 1.7)
+    label(r, MUSEUM.wx1 + 2.55, 1.05, z, -90, text, 0.7, Color4.create(0.85, 0.95, 1, 1))
+  }
+  // the sign over the doorway, both sides
+  label(r, MUSEUM.door.x0 - 0.1, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, -90, 'XENOBOTANY ARCHIVE', 2.6)
+  label(r, MUSEUM.x0 + 0.15, 5.8, (MUSEUM.door.z0 + MUSEUM.door.z1) / 2, 90, 'HANGAR DECK', 2)
+  // lamps
+  for (const [x, z] of [[566, 12.5], [566, 39.5], [586, 12.5], [586, 39.5]])
+    {
+      const l = engine.addEntity()
+      Transform.create(l, { parent: r, position: Vector3.create(x, 7.5, z) })
+      LightSource.create(l, { type: LightSource.Type.Point({}), color: Color3.create(1, 0.95, 0.85), intensity: 60000, range: 26 })
+    }
+
+  engine.addSystem((dt) => {
+    for (const L of layers) {
+      const t = Transform.getMutable(L.e)
+      const deg = ((Date.now() / 1000) * L.rate) % 360
+      t.rotation = Quaternion.multiply(L.tilt, Quaternion.fromEulerDegrees(0, deg, 0))
+    }
+    void dt
+    // the documentary's sound only inside the museum
+    if (DOCUMENTARY_VIDEO) {
+      const me = Transform.getOrNull(engine.PlayerEntity)
+      const want = me && inMuseum(me.position) ? 0.9 : 0
+      const v = VideoPlayer.getMutableOrNull(screen)
+      if (v && v.volume !== want) v.volume = want
+    }
+  })
+}

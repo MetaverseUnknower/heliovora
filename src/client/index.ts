@@ -20,6 +20,7 @@ import { setupCallouts } from './callouts'
 import { setupExplosions } from './explosion'
 import { carrierMode, setupCarrier } from './carrier'
 import { setupHangar } from './hangar'
+import { setupMuseum } from './museum'
 import { setupLaunch } from './launch'
 import { setupFleet } from './fleet'
 import { setupStarView } from './starView'
@@ -42,6 +43,7 @@ export function startClient() {
   setupCallouts()
   setupExplosions()
   setupHangar()
+  setupMuseum()
   setupSplash()
   setupPractice()
   setupLaunch()

@@ -8,3 +8,7 @@ export const BRIEFING_VIDEOS: Partial<Record<Lang, string>> = {
   // deploying, host it and put its URL here (it's 8 MB)
   en: 'assets/videos/briefing_en.mp4'
 }
+
+/** The Heliovora documentary (../Heliovora-Documentary), on the museum's screen: it's long (~400 MB), so it streams from
+ *  a URL. Until it's hosted the screen shows its title slide and COMING SOON. */
+export const DOCUMENTARY_VIDEO = ''

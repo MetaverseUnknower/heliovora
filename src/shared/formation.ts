@@ -2,6 +2,7 @@
 // the north, toward the star. Four fighters wait in a row; at launch each flies a smooth curve out through the bay and
 // up into a V formation facing the star.
 import { ARENA } from './arena'
+import { inMuseum } from './museum'
 import { LAUNCH_S } from './tuning'
 import { add, scale, Vec3 } from './vec'
 
@@ -13,6 +14,8 @@ export const BAY = { z: HANGAR.z1, x0: MID - 30, x1: MID + 30, top: 12 }
 export const SPAWN = { x: MID, y: 0.1, z: 10 }
 /** Inside the hangar (a metre's slack on the walls, up to just under the ceiling). Anywhere else the stock sky shows. */
 export function onDeck(p: Vec3): boolean {
+  // the museum through the east doorway counts as aboard (shared/museum.ts)
+  if (inMuseum(p)) return true
   return p.x > HANGAR.x0 - 1 && p.x < HANGAR.x1 + 1 && p.z > HANGAR.z0 - 1 && p.z < HANGAR.z1 + 1 && p.y > -1 && p.y < HANGAR.top - 1
 }
 // five abreast, 12.5 m apart: their X-wings (8.9 m across) clear each other and the bay's edges
