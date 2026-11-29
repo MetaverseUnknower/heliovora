@@ -13,7 +13,9 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
   pilot, its COPILOT pad lights up for someone to work the turret. The first person aboard starts a
   30-second countdown; a full carrier (ten seats) launches at once. It plays fine alone. Jumping or gliding around
   on your pad doesn't lose your seat; standing off it for a second does. Once aboard, hold Ctrl (or click RETURN TO
-  THE CARRIER with the cursor free) to leave your fighter.
+  THE CARRIER with the cursor free) to leave your fighter: a countdown shows, and letting go cancels it.
+- **Scramble.** In the countdown's last ten seconds the carrier's lights go out and its hangar turns dark and neon;
+  at the last moment every crew member runs from their pad to their fighter and climbs in.
 - **Practise first.** The Flight Training booths in the hangar's back corners put you in a practice ship circling a
   sun, with a garden planet whose gravity you can slingshot round. Fly at the planet and it swells to fill your view,
   its atmosphere glowing at its edge. Fly into the sun and you're out.
@@ -27,7 +29,8 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
   open rift; your guns reach about 380 m. It gets angrier as it weakens. A solo run takes about three minutes.
   - A tendril's tip follows you through its wind-up (TENDRIL! DODGE): a steady turn won't shake it; dodge (4), or break
     hard with a boost. One that catches you slows your steering, drags you in and burns your hull. Mash A / D to
-    struggle free, or have a wingmate (your copilot too) shoot the tendril; you can't shoot your own. Help is always faster.
+    struggle free (you'll see the ship jerk against it), or have a wingmate (your copilot too) shoot the tendril; you
+    can't shoot your own. Help is always faster.
   - Don't hug it: its corona burns, and flying into the star itself destroys you outright (TOO CLOSE! PULL AWAY warns
     you in time). Ramming it at speed does hurt it, though: the faster you hit, the more damage.
   - The more it breaks open, the further its heat reaches and the harder it burns: an orange haze closes in from the
@@ -38,7 +41,8 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 - **The cockpit voice** calls what matters as it happens, through the radio, in your language: CAUGHT! BREAK FREE,
   TENDRIL! EVADE, HULL CRITICAL, RIFT OPEN! FIRE!, TARGET IN RANGE, WINGMATE CAUGHT and more; the music ducks under it.
 - **Win or lose.** Shot down, you relaunch from the carrier while it has spare fighters. Tear the Heliovora open and the
-  star burns gold again, and the garden world blooms.
+  star burns gold again: the shell breaks up and falls away in pieces, its plasma calms, the star grows back to its
+  full size, and the garden world blooms. Back on the carrier, you're standing in front of the pad you flew from.
 
 ## Aboard the Seedbearer
 
@@ -51,6 +55,7 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 - **The briefing.** On your first visit you pick a language and a one-minute briefing plays in it: the threat, the
   mission, the pads, the tendrils, the rift, the controls, with labels on everything it shows. Then you're on the
   deck. Coming back, you start on the deck; the BRIEFING button on the deck's bar plays it again any time.
+- **Settings** (the deck's bar): music and cockpit-voice volume, and your language, remembered for your next visit.
 
 ## Controls
 
