@@ -4,7 +4,7 @@
 // before opening; below 33% wind-ups are shortest and tendrils reach for two fighters at once.
 import { ARENA } from './arena'
 import { forward } from './flight'
-import { BLIND_COOLDOWN_MS, BLIND_MS, BLIND_WINDUP_MS, BOSS_HP_PER_FIGHTER, CATCH_R, CLOSED_DMG, EVERY_MS, FIRST_MS, FLARE_SPEED, FLARE_SPREAD, HELD_MAX_MS, HIT_DMG, INHALE_MS, OPEN_MS, PHASE_AT, RAM_DMG, RAM_MIN, ROAR_MS, SHAFT_HALF_DEG, SHAFT_RATE, TENDRIL_HP, TENDRIL_TRACK, VMAX, WAKE_HITS, WAKE_MS, WEIGHTS, WINDUP_MS } from './tuning'
+import { BLIND_COOLDOWN_MS, BLIND_MS, BLIND_WINDUP_MS, BOSS_HP_PER_FIGHTER, CATCH_R, CLOSED_DMG, EVERY_MS, FIRST_MS, FLARE_SPEED, FLARE_SPREAD, HELD_MAX_MS, HIT_DMG, INHALE_MS, OPEN_MS, PHASE_AT, RAM_DMG, RAM_MIN, ROAR_MS, SHAFT_HALF_DEG, SHAFT_RATE, TEAM_HP_EXTRA, TENDRIL_HP, TENDRIL_TRACK, VMAX, WAKE_HITS, WAKE_MS, WEIGHTS, WINDUP_MS } from './tuning'
 import { add, dist, dot, len, norm, scale, sub, Vec3 } from './vec'
 
 export type Target = { id: number; pos: Vec3; vel: Vec3; rolling: boolean; alive: boolean; threat?: number } // threat: damage it has done (aggro)
@@ -55,15 +55,20 @@ export type BossEvent =
 type Out = { boss: Boss; events: BossEvent[] }
 
 export function newBoss(crewed: number): Boss {
-  const maxHp = BOSS_HP_PER_FIGHTER * Math.max(1, crewed)
+  const maxHp = bossHpFor(crewed)
   return {
     hp: maxHp, maxHp, phase: 1, open: false, openUntil: 0, nextAt: -1, windups: [], grabs: [], inhaleUntil: 0,
     faceId: -1, chained: false, turn: 0, dead: false, dormant: true, stirs: 0, riftDir: { x: 0, y: 0, z: -1 }, shafts: [], blindUntil: {}
   }
 }
 
+/** Its health for this many crewed fighters: the first counts in full, each one after adds half (playtest: "can we make
+ *  multiplayer games a little less difficult? Seems to always be someone who is figuring out the flight controls and
+ *  can't figure out how to shoot"): a beginner no longer adds as much as a sharp pilot. Solo is as it was. */
+export const bossHpFor = (crewed: number) => BOSS_HP_PER_FIGHTER * (1 + TEAM_HP_EXTRA * (Math.max(1, crewed) - 1))
+
 export function addCrew(b: Boss, crewed: number): Boss {
-  const maxHp = BOSS_HP_PER_FIGHTER * Math.max(1, crewed)
+  const maxHp = bossHpFor(crewed)
   return { ...b, maxHp, hp: (b.hp / b.maxHp) * maxHp }
 }
 

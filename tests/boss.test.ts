@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ARENA } from '../src/shared/arena'
-import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss as sleeping, stepBoss, Target } from '../src/shared/boss'
+import { addCrew, Boss, BossEvent, bossHpFor, hitBoss, hitTendril, newBoss as sleeping, stepBoss, Target } from '../src/shared/boss'
 
 /** these tests are about the fight itself: start with the star already awake */
 const newBoss = (crewed: number): Boss => ({ ...sleeping(crewed), dormant: false })
@@ -217,10 +217,16 @@ describe('death and crew', () => {
     expect(kinds(run(b, 0, 10000, [T(0)]).events)).toHaveLength(0)
   })
   it('scales health with the crew, keeping the fraction', () => {
-    expect(newBoss(3).maxHp).toBe(BOSS_HP_PER_FIGHTER * 3)
+    expect(newBoss(3).maxHp).toBe(bossHpFor(3))
     const b = addCrew({ ...newBoss(1), hp: BOSS_HP_PER_FIGHTER / 2 }, 2)
-    expect(b.maxHp).toBe(BOSS_HP_PER_FIGHTER * 2)
-    expect(b.hp).toBeCloseTo(BOSS_HP_PER_FIGHTER)
+    expect(b.maxHp).toBe(bossHpFor(2))
+    expect(b.hp).toBeCloseTo(bossHpFor(2) / 2)
+  })
+  it('each fighter after the first adds half as much (playtest: "make multiplayer games a little less difficult ... always someone who is figuring out the flight controls")', () => {
+    expect(bossHpFor(1)).toBe(BOSS_HP_PER_FIGHTER) // solo as before
+    expect(bossHpFor(2)).toBe(BOSS_HP_PER_FIGHTER * 1.5)
+    expect(bossHpFor(5)).toBe(BOSS_HP_PER_FIGHTER * 3)
+    expect(bossHpFor(0)).toBe(BOSS_HP_PER_FIGHTER)
   })
 })
 

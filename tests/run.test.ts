@@ -85,7 +85,7 @@ describe('launch', () => {
     advance(LAUNCH_S)
     expect(run.runView().phase).toBe('fighting')
     expect([f(0).state, f(1).state, f(2).state]).toEqual(['flying', 'hangar', 'flying'])
-    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 2)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5) // a second fighter adds half (boss.ts bossHpFor)
     expect(run.runView().reserve).toBe(RESERVE_BASE + 2)
   })
 })
@@ -102,7 +102,7 @@ describe('joining late', () => {
     expect(f(1).state).toBe('launching')
     advance(LAUNCH_S / 2 + 0.1)
     expect(f(1).state).toBe('flying')
-    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 2)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5) // a second fighter adds half (boss.ts bossHpFor)
     expect(run.bossView().hp).toBeGreaterThan(hp)
   })
   it('refuses boarding while launching, won or lost — without restarting the countdown (Review Focus 4)', () => {
@@ -283,7 +283,7 @@ describe('review fixes', () => {
     advance(LAUNCH_S / 2 + 0.2)
     expect(f(1).state).toBe('flying')
     expect(run.runView().reserve).toBe(reserve + 1)
-    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 2)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5) // a second fighter adds half (boss.ts bossHpFor)
   })
   it('ignores reports that are not finite numbers', () => {
     solo()
