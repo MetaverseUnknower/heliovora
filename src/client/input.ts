@@ -1,6 +1,6 @@
 // One frame of input. Desktop (playtest remap, Nov 28): six degrees of freedom. The mouse points the ship, W / S thrust
-// forward and back, A / D roll it, 1 / 3 strafe left and right, Space / Shift thrust up and down, E boosts, F or click
-// fires, 4 (or double-tap A / D) dodges, 2 is the U-turn (up and over, then a half roll). Shift arrives as
+// forward and back, A / D roll it, 2 / 3 strafe left and right, Space / Shift thrust up and down, E boosts, F or click
+// fires, 4 (or double-tap A / D) dodges, 1 is the U-turn (up and over, then a half roll). Shift arrives as
 // IA_MODIFIER (IA_WALK is Ctrl). The copilot's turret reads the same frame.
 import { engine, inputSystem, InputAction, PointerEventType, PointerLock, PrimaryPointerInfo, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { mouseLook } from '../shared/controls'
@@ -52,7 +52,7 @@ export function readInput(phone = false): FrameInput {
       dodge: down(InputAction.IA_JUMP),
       leftDown: false,
       rightDown: false,
-      uTurn: down(InputAction.IA_ACTION_4),
+      uTurn: down(InputAction.IA_ACTION_3), // 1 (playtest: "strafe is 2 and 3 and uturn is 1"; was 2)
       leave: false
     }
   // the mouse steers only while the cursor is locked; the click that locks it doesn't fire (playtest)
@@ -65,7 +65,7 @@ export function readInput(phone = false): FrameInput {
     keyYaw: 0,
     keyPitch: 0,
     roll: axis(InputAction.IA_RIGHT, InputAction.IA_LEFT),
-    strafe: axis(InputAction.IA_ACTION_5, InputAction.IA_ACTION_3),
+    strafe: axis(InputAction.IA_ACTION_5, InputAction.IA_ACTION_4), // 3 right, 2 left (was 3 / 1)
     thrust: axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD),
     lift: axis(InputAction.IA_JUMP, InputAction.IA_MODIFIER),
     boost: held(InputAction.IA_PRIMARY),
@@ -74,7 +74,7 @@ export function readInput(phone = false): FrameInput {
     dodge: down(InputAction.IA_ACTION_6),
     leftDown: down(InputAction.IA_LEFT),
     rightDown: down(InputAction.IA_RIGHT),
-    uTurn: down(InputAction.IA_ACTION_4),
+    uTurn: down(InputAction.IA_ACTION_3), // 1 (playtest: "strafe is 2 and 3 and uturn is 1"; was 2)
     leave: false
   }
 }

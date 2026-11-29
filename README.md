@@ -77,12 +77,12 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 | Point the ship | mouse (pull back to climb; SETTINGS turns it to push up to climb) | joystick (inverted) |
 | Thrust / reverse | W / S | always on |
 | Roll left / right | A / D | — |
-| Strafe left / right | 1 / 3 | — |
+| Strafe left / right | 2 / 3 | — |
 | Up / down thrust | Space / Shift | — |
 | Boost | E | E |
 | Fire | F or click | the big button (or tap the right side) |
 | Dodge (a barrel roll) | 4, or double-tap A / D | jump |
-| U-turn (up and over, then a half roll; keeps your momentum) | 2 | 2 |
+| U-turn (up and over, then a half roll; keeps your momentum) | 1 | 1 |
 | Struggle when caught | mash A / D | mash jump |
 | Leave your fighter | hold Ctrl (or click RETURN TO THE CARRIER) | the RETURN TO THE CARRIER button |
 

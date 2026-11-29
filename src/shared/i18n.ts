@@ -160,7 +160,7 @@ const en = {
   phoneCard:
     'Walk onto a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
     'Steer: joystick (inverted: pull back to climb)\n' +
-    'Fire: the big button   Boost: E   Dodge: jump   Flip: 2\n' +
+    'Fire: the big button   Boost: E   Dodge: jump   Flip: 1\n' +
     'Dodge when a tendril reaches for you. Fire when its rift opens.'
 }
 export type Key = keyof typeof en
@@ -311,7 +311,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     phoneCard:
       'Sube a una plataforma PILOTO para volar, o COPILOTO para manejar una torreta.\n' +
       'Dirige: joystick (invertido: tira hacia atrás para subir)\n' +
-      'Disparar: botón grande   Impulso: E   Esquivar: saltar   Girar: 2\n' +
+      'Disparar: botón grande   Impulso: E   Esquivar: saltar   Girar: 1\n' +
       'Esquiva cuando un tentáculo vaya a por ti. Dispara cuando su grieta se abra.'
   },
   pt: {
@@ -458,7 +458,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     phoneCard:
       'Suba numa plataforma PILOTO para voar, ou COPILOTO para operar uma torreta.\n' +
       'Pilotar: joystick (invertido: puxe para trás para subir)\n' +
-      'Atirar: botão grande   Turbo: E   Esquivar: pular   Virar: 2\n' +
+      'Atirar: botão grande   Turbo: E   Esquivar: pular   Virar: 1\n' +
       'Esquive quando um tentáculo vier até você. Atire quando a fenda abrir.'
   },
   fr: {
@@ -605,7 +605,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     phoneCard:
       'Monte sur une plateforme PILOTE pour voler, ou COPILOTE pour une tourelle.\n' +
       'Diriger : joystick (inversé : tire en arrière pour monter)\n' +
-      'Tirer : gros bouton   Boost : E   Esquive : saut   Volte-face : 2\n' +
+      'Tirer : gros bouton   Boost : E   Esquive : saut   Volte-face : 1\n' +
       'Esquive quand un tentacule t’attrape. Tire quand sa faille s’ouvre.'
   },
   de: {
@@ -752,7 +752,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     phoneCard:
       'Tritt auf eine PILOT-Plattform zum Fliegen oder eine SCHÜTZE-Plattform für einen Geschützturm.\n' +
       'Steuern: Joystick (invertiert: zurückziehen zum Steigen)\n' +
-      'Feuer: großer Knopf   Boost: E   Ausweichen: Springen   Wenden: 2\n' +
+      'Feuer: großer Knopf   Boost: E   Ausweichen: Springen   Wenden: 1\n' +
       'Weiche aus, wenn ein Tentakel nach dir greift. Feuere, wenn sein Riss sich öffnet.'
   },
   ru: {
@@ -899,7 +899,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     phoneCard:
       'Встань на площадку ПИЛОТ, чтобы лететь, или СТРЕЛОК, чтобы управлять турелью.\n' +
       'Управление: джойстик (инверсия: на себя — вверх)\n' +
-      'Огонь: большая кнопка   Ускорение: E   Уклонение: прыжок   Разворот: 2\n' +
+      'Огонь: большая кнопка   Ускорение: E   Уклонение: прыжок   Разворот: 1\n' +
       'Уклоняйся, когда тянется щупальце. Стреляй, когда открыт разлом.'
   },
   zh: {
@@ -1046,7 +1046,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     phoneCard:
       '走上驾驶员平台驾驶战机，或走上炮手平台操作炮塔。\n' +
       '操控：摇杆（反向：后拉上升）\n' +
-      '开火：大按钮   加速：E   闪避：跳跃   掉头：2\n' +
+      '开火：大按钮   加速：E   闪避：跳跃   掉头：1\n' +
       '触手来袭时闪避。裂隙打开时开火。'
   },
   ja: {
@@ -1193,7 +1193,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     phoneCard:
       'パイロットの台に乗れば操縦、ガンナーの台なら砲塔を担当。\n' +
       '操縦：スティック（反転：手前で上昇）\n' +
-      '射撃：大ボタン   ブースト：E   回避：ジャンプ   反転：2\n' +
+      '射撃：大ボタン   ブースト：E   回避：ジャンプ   反転：1\n' +
       '触手が迫ったら回避。裂け目が開いたら撃て。'
   },
   ko: {
@@ -1340,7 +1340,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     phoneCard:
       '조종사 발판에 서면 비행, 사수 발판에 서면 포탑 담당.\n' +
       '조종: 조이스틱 (반전: 당기면 상승)\n' +
-      '발사: 큰 버튼   부스트: E   회피: 점프   반전: 2\n' +
+      '발사: 큰 버튼   부스트: E   회피: 점프   반전: 1\n' +
       '촉수가 오면 회피. 균열이 열리면 발사.'
   }
 }

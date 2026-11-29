@@ -27,7 +27,7 @@ export function buildArena() {
   EnvironmentFog.createOrReplace(engine.RootEntity, { density: 0, color: dim(0, 0, 0) })
   Sun.createOrReplace(engine.RootEntity, { visible: false, intensity: 0.15 })
   // phones: while flying, the on-screen buttons are the fighter's: the big button fires (F), plus boost (E), dodge
-  // (jump) and flip (2); the rest are hidden, and so is the explorer's reticle (ours is in the HUD). On the deck the
+  // (jump) and flip (1); the rest are hidden, and so is the explorer's reticle (ours is in the HUD). On the deck the
   // normal buttons come back. Desktop ignores this component.
   let flightPad: boolean | null = null
   engine.addSystem(() => {
@@ -37,7 +37,7 @@ export function buildArena() {
     TouchScreenControls.createOrReplace(engine.RootEntity, flying
       ? {
           mainAction: InputAction.IA_SECONDARY,
-          touchInputs: [InputAction.IA_ACTION_3, InputAction.IA_ACTION_5, InputAction.IA_ACTION_6, InputAction.IA_POINTER].map((a) => ({ inputAction: a, hide: true })),
+          touchInputs: [InputAction.IA_ACTION_4, InputAction.IA_ACTION_5, InputAction.IA_ACTION_6, InputAction.IA_POINTER].map((a) => ({ inputAction: a, hide: true })),
           hideJoystick: false,
           hideCrosshair: true
         }

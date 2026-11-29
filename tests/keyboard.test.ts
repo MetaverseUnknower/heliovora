@@ -13,9 +13,9 @@ describe('the practice keyboard (playtest: "your own svg version of the keyboard
       expect(existsSync(keyboardFor(l.code).image)).toBe(true)
     }
   })
-  it('matches the controls: A / D roll, 1 / 3 strafe, 2 the cobra turn, 4 dodge; French has AZERTY caps', () => {
+  it('matches the controls: A / D roll, 2 / 3 strafe, 1 the U-turn, 4 dodge (playtest: "strafe is 2 and 3 and uturn is 1"); French has AZERTY caps', () => {
     const en = keyboardFor('en').label
-    expect([en.rollL, en.rollR, en.left, en.right, en.flip, en.dodge, en.fwd]).toEqual(['A', 'D', '1', '3', '2', '4', 'W'])
+    expect([en.rollL, en.rollR, en.left, en.right, en.flip, en.dodge, en.fwd]).toEqual(['A', 'D', '2', '3', '1', '4', 'W'])
     const fr = keyboardFor('fr').label
     expect([fr.fwd, fr.rollL]).toEqual(['Z', 'Q'])
     // the roll keys share a row, A left of D; the strafe keys share the number row

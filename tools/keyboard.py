@@ -24,8 +24,8 @@ FONTS = {'ja': 'Hiragino Maru Gothic ProN', 'ko': 'Apple SD Gothic Neo', 'zh': '
 FONT = 'Helvetica Neue'
 
 # which physical key each action is (input.ts), and which actions are the fight's (orange)
-ACTION_KEY = {'fwd': 'W', 'back': 'S', 'rollL': 'A', 'rollR': 'D', 'left': '1', 'right': '3', 'up': 'Space', 'down': 'Shift',
-              'boost': 'E', 'fire': 'F', 'dodge': '4', 'flip': '2'}
+ACTION_KEY = {'fwd': 'W', 'back': 'S', 'rollL': 'A', 'rollR': 'D', 'left': '2', 'right': '3', 'up': 'Space', 'down': 'Shift',
+              'boost': 'E', 'fire': 'F', 'dodge': '4', 'flip': '1'}
 FIGHT = {'fire', 'dodge', 'flip', 'boost', 'click'}
 AZERTY = {'Q': 'A', 'W': 'Z', 'A': 'Q', 'Z': 'W', 'M': ',', ';': 'M'}
 CAPS = {  # key caps per language where they differ from English
@@ -136,8 +136,8 @@ def draw(lang, acts):
 
     t = lambda k: acts.get(k, k)
     nav = [(['W'], t('actThrust')), (['S'], t('actReverse')), (['A', 'D'], f"{t('actRollL')} / {t('actRollR')}"),
-           (['1', '3'], f"{t('actStrafeL')} / {t('actStrafeR')}"), (['Space'], t('actUp')), (['Shift'], t('actDown'))]
-    fight = [(['F'], t('actFire')), (['E'], t('actBoost')), (['4'], t('actDodge')), (['2'], t('actFlip'))]
+           (['2', '3'], f"{t('actStrafeL')} / {t('actStrafeR')}"), (['Space'], t('actUp')), (['Shift'], t('actDown'))]
+    fight = [(['F'], t('actFire')), (['E'], t('actBoost')), (['4'], t('actDodge')), (['1'], t('actFlip'))]
     hd = HEADINGS[lang]
     panel(990, 40, 570, 360, hd[0], CYAN, nav)
     panel(990, 420, 570, 260, hd[1], ORANGE, fight)
