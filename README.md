@@ -2,9 +2,10 @@
 
 A Galaxy Gardeners boss fight for the **GAME OVER 2026** Decentraland game jam.
 
-Gardeners grow their gardens by starlight. Something has been hollowing stars out from the inside, and it has taken
-the star that lights a garden world. You start on a carrier's hangar deck, crew one of four two-seat fighters, and
-launch into the dark to burn it out.
+Gardeners grow their gardens by starlight. A Heliovora, a living canopy that swallows starlight, has grown around the
+star that lights a garden world; pilots call it the Hollow. Beneath it the gardens are dying in the dark, but their
+seeds are still alive, waiting for the light. You start on the carrier Seedbearer's hangar deck, crew one of five
+two-seat fighters, and launch to break the canopy open. (The full lore is in [docs/lore/heliovora.md](docs/lore/heliovora.md).)
 
 ## How it plays
 
@@ -13,11 +14,11 @@ launch into the dark to burn it out.
   30-second countdown; a full carrier (ten seats) launches at once. It plays fine alone.
 - **Launch.** The squadron drops out of the bay and forms up in a V, and the Seedbearer jumps away (it comes back for
   you if you're shot down, and to take everyone home). Then the arena is yours: fly anywhere.
-- **Find it.** Space is dark: stars to steer by (a galaxy band, a nebula, three bright beacon stars), and the star
-  eater a black hole in them. Fly by your headlight and the radar: the star, your wingmates, the carrier (gold) and
-  the garden world out past the edge. The star eater sleeps until someone shoots it.
-- **Fight it.** Awake, it reaches for you with plasma tendrils, flings flares and inhales, dragging every fighter in.
-  After each attack its rift opens (RIFT OPEN — FIRE!): that's when it can be hurt. The crosshair turns gold over the
+- **Find it.** Space is dark: stars to steer by (a galaxy band, a nebula, three bright beacon stars), and the Hollow a
+  black hole in them. Fly by your headlight and the radar: the star, your wingmates, the carrier (gold) and
+  the garden world out past the edge. The Hollow lies dormant until someone shoots it.
+- **Fight it.** Awake, it reaches for you with tendrils, flings flares and inhales, dragging every fighter in. Each
+  strike overheats it, and it splits a rift open to vent the heat (RIFT OPEN — FIRE!): that's when it can be hurt. The crosshair turns gold over the
   open rift; your guns reach about 380 m. It gets angrier as it weakens. A solo run takes about three minutes.
   - A tendril's tip follows you through its wind-up (TENDRIL! DODGE): a steady turn won't shake it; dodge (4), or break
     hard with a boost. One that catches you slows your steering, drags you in and burns your hull. Mash A / D to
@@ -27,7 +28,7 @@ launch into the dark to burn it out.
     light sweeping over you blinds you and gives it a free attack.
 - **The cockpit voice** calls what matters as it happens, through the radio, in your language: CAUGHT! BREAK FREE,
   TENDRIL! EVADE, HULL CRITICAL, RIFT OPEN! FIRE!, TARGET IN RANGE, WINGMATE CAUGHT and more; the music ducks under it.
-- **Win or lose.** Shot down, you relaunch from the carrier while it has spare fighters. Burn the hollow out and the
+- **Win or lose.** Shot down, you relaunch from the carrier while it has spare fighters. Tear the Hollow open and the
   star burns gold again, and the garden world blooms.
 
 ## Controls
