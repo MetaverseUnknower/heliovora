@@ -11,6 +11,7 @@ import { add, dist, norm, scale, sub, Vec3 } from '../shared/vec'
 import { bloom, wilt } from './arena'
 import { bossView, seenAt } from './me'
 import { onEvent } from './net'
+import { stepArcs } from './plasmaArcs'
 import { drawnAt } from './positions'
 
 const C = ARENA.center
@@ -148,6 +149,8 @@ export function setupStarView() {
       c.angle += dt * c.rate * (1 + 6 * burst)
       t.rotation = Quaternion.multiply(c.tilt, Quaternion.fromEulerDegrees(0, c.angle, 0))
     })
+    // plasma looping out of the cracks as it breaks apart, and erupting as it bursts (plasmaArcs.ts)
+    stepArcs({ dormant: !b || b.dormant, phase, hpFrac: b ? b.hp / b.maxHp : 1, dying: dead && gone < 1, hidden: sun || (!dead && !b), canopyScale: canopyS / R || 1 })
     Transform.getMutable(sleeper).scale = Vector3.Zero()
     Transform.getMutable(starParts.shell).scale = Vector3.Zero()
     // the gold star: just inside the canopy while it holds, full size once it's free (or in practice)
