@@ -144,6 +144,17 @@ export function setupHangar() {
 
   // the Flight Training booths at the back of the deck (shared/booth.ts): stand in one and you're in practice
   BOOTHS.forEach((b) => booth(b.x, b.z, b.yaw))
+
+  // Metapetal's logo on the back wall, centred above where you arrive (playtest: "can we add a metapetal logo on the back
+  // wall somewhere? same one we use for the cat cafe"): see-through round its shape, lit from within in the dim hangar
+  const logo = engine.addEntity()
+  Transform.create(logo, { parent: carrierRoot(), position: Vector3.create(SPAWN.x, 7.2, 4.05), rotation: Quaternion.fromEulerDegrees(0, 180, 0), scale: Vector3.create(7, 7, 1) })
+  MeshRenderer.setPlane(logo)
+  const logoTex = Material.Texture.Common({ src: 'assets/images/metapetal-logo.png' })
+  Material.setPbrMaterial(logo, {
+    texture: logoTex, emissiveTexture: logoTex, emissiveColor: Color3.White(), emissiveIntensity: 0.7, roughness: 1,
+    transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND, castShadows: false
+  })
   let inBooth = newBooth()
   let lastBooth = 0
   onTrainingDone.cb = () => {
