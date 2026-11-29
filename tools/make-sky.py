@@ -1,7 +1,7 @@
 # The skybox: an equirectangular (2:1) starfield. The image centre faces scene +Z (north, toward the star from the
 # carrier), the top row is the zenith. Landmarks for steering: a tilted band of the galaxy, a magenta nebula in the
 # north-east, a gold star low in the east, a blue one high in the west, a red one low in the south.
-# Run: python3 tools/make-sky.py   (writes assets/images/space-sky.jpg)
+# Run: python3 tools/make-sky.py; SKY_W=4096 python3 tools/make-sky.py   (space-sky.jpg; phones' space-sky-4k.jpg)
 # 8192 × 4096 (playtest: "some textures are a lil low res looking ... especially the skybox"): the explorer stretches
 # it over the whole view, about 22 px a degree against a screen's ~32 (it was 11), and loads it without mipmaps
 # (unity-explorer GetTextureWebRequest), so stars are drawn as small anti-aliased round dots at sub-pixel positions
@@ -10,11 +10,12 @@ import math, os
 import numpy as np
 from PIL import Image
 
-W, H = 8192, 4096
+W = int(os.environ.get('SKY_W', 8192))  # SKY_W=4096 for phones' copy (space-sky-4k.jpg)
+H = W // 2
 K = W / 4096  # sizes below were tuned at 4096
 rng = np.random.default_rng(7)
 img = np.zeros((H, W, 3), np.float32)
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'images', 'space-sky.jpg')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'images', 'space-sky.jpg' if W >= 8192 else f'space-sky-{W // 1024}k.jpg')
 
 # pixel <-> direction. u: 0 at the left edge; the centre (u = 0.5) faces +Z; longitude grows toward +X (east).
 def to_px(d):
@@ -62,7 +63,7 @@ def splat(px, py, lat, col, b, big):
     # a round, anti-aliased dot (a small gaussian) at its sub-pixel place, widened along the row as the latitude
     # stretches the image there
     wx = 1 / max(0.12, math.cos(lat))
-    sig = (1.05 if big else 0.55) * K / 2
+    sig = max((1.05 if big else 0.55) * K / 2, 0.5 if not big else 0.7)  # never under half a pixel (the phones' 4096 copy)
     ry = 5 if big else 3
     rx = int(math.ceil(ry * wx)) + 1
     yy = np.arange(int(py) - ry, int(py) + ry + 1)

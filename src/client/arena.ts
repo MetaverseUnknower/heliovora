@@ -11,15 +11,30 @@ export const world = { planet: 0 as Entity, planetDim: 0 as Entity, sun: 0 as En
 export const PLANET_S = PLANET.r / 90
 export const PLANET_AT = PLANET.c
 
+/** The starfield (tools/make-sky.py): 8192 px on desktop; on phones the 4096 px copy, a quarter of the video memory
+ *  (the explorer loads it uncompressed: ~100 MB at 8192). */
+export function setSky(phone: boolean) {
+  const s = Skybox.getMutableOrNull(engine.RootEntity)
+  if (s) s.skyboxTexture = phone ? 'assets/images/space-sky-4k.jpg' : 'assets/images/space-sky.jpg'
+}
+
 export function buildArena() {
   const m = ARENA.sceneMax
   // the sky itself: black, full of stars to steer by (a galaxy band, a nebula, a few bright ones: tools/make-sky.py),
   // with no fog and the sun's disc hidden. The sky's colours set the ambient light: nearly none, so the dark is dark
   // and you see by the ship's lights and the star's.
   const dim = (r: number, g: number, b: number) => ({ keys: [{ time: 0, color: Color4.create(r, g, b, 1) }] })
+  // (the sky's picture itself is set once the platform is known: setSky)
   Skybox.createOrReplace(engine.RootEntity, {
-    skyboxTexture: 'assets/images/space-sky.jpg',
     skyColors: { zenith: dim(0.03, 0.03, 0.045), horizon: dim(0.03, 0.03, 0.045), nadir: dim(0.02, 0.02, 0.03) }
+  })
+  // ...and if the explorer never says what it runs on, the desktop one after 3 s
+  let skyWait = 0
+  engine.addSystem(function skyFallback(dt) {
+    skyWait += dt
+    const sky = Skybox.getOrNull(engine.RootEntity)
+    if (sky?.skyboxTexture) engine.removeSystem(skyFallback)
+    else if (skyWait > 3) setSky(false)
   })
   EnvironmentFog.createOrReplace(engine.RootEntity, { density: 0, color: dim(0, 0, 0) })
   Sun.createOrReplace(engine.RootEntity, { visible: false, intensity: 0.15 })
