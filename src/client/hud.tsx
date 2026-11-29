@@ -79,7 +79,8 @@ function Button(props: { key?: string; text: string; on?: boolean; width: number
       uiBackground={{ color: props.on ? BTN_ON : BTN }}
       onMouseDown={props.onClick}
     >
-      <Label value={props.text} fontSize={props.size ?? 16} color={props.on ? Color4.create(0.02, 0.05, 0.08, 1) : Color4.create(0.85, 0.95, 1, 1)} />
+      {/* never wrapped: the label wrapped 'Español' and 'Português' before their accented letter (playtest) */}
+      <Label value={props.text} fontSize={props.size ?? 16} textWrap="nowrap" uiTransform={{ width: '100%' }} color={props.on ? Color4.create(0.02, 0.05, 0.08, 1) : Color4.create(0.85, 0.95, 1, 1)} />
     </UiEntity>
   )
 }

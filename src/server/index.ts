@@ -71,8 +71,8 @@ export function startServer() {
     welcomed.add(a)
     let first = false
     try {
-      first = !(await Storage.player.get<boolean>(a, 'visited'))
-      if (first) await Storage.player.set(a, 'visited', true)
+      first = !(await Storage.player.get<boolean>(a, 'visited.v1'))
+      if (first) await Storage.player.set(a, 'visited.v1', true)
     } catch (e) {
       log(`storage unavailable for ${a}: ${String(e)}`)
       first = false
