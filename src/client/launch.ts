@@ -182,6 +182,8 @@ export function setupLaunch() {
       watching = false
     }
     if (flying && seat?.seat === 'copilot' && !copilotState()) {
+      // a pilot who swapped seats (swap.ts) hands over the stick first
+      if (pilotState()) stopPilot()
       startCopilot(seat.fighterId)
       parkedAt = parkedAt || Date.now()
       watching = false

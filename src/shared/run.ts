@@ -12,7 +12,7 @@ import { Achievement, DODGES_FOR, KAMIKAZE_RAM, SLINGSHOT_NEAR, SLINGSHOT_OUT_MS
 import { Pose } from './smooth'
 import {
   ARC_DPS, CORONA_DPS, COUNTDOWN_S, QUIET_MS, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
-  RELAUNCH_S, VMAX, RESERVE_BASE, ROLL_COOLDOWN, ROLL_DODGE_MS, RAM_DMG, RIFT_CUT_MS, RIFT_RAM_FRAC, RIFT_RAM_R } from './tuning'
+  RELAUNCH_S, VMAX, RESERVE_BASE, ROLL_COOLDOWN, ROLL_DODGE_MS, RAM_DMG, RIFT_CUT_MS, RIFT_RAM_FRAC, RIFT_RAM_R, SWAP_MS } from './tuning'
 import { add, dist, len, scale, sub, Vec3 } from './vec'
 
 export type Seat = 'pilot' | 'copilot'
@@ -53,6 +53,8 @@ export type RunEvent =
   | { kind: 'achieved'; id: Achievement; a?: string; who?: string } // to everyone: `a` (named `who`) just earned it (achievements.ts)
   | { kind: 'records'; fastest: Fastest; wins: { name: string; n: number }[] } // the leaderboards
   | { kind: 'mine'; wins: number; best: number } // to one player: their own record
+  | { kind: 'swapAsk'; fighterId: number; by: Seat } // one of a fighter's crew wants to swap seats
+  | { kind: 'swapped'; fighterId: number } // they did: the copilot flies, the pilot works the turret
   | { kind: 'riftRam'; fighterId: number; at: Vec3; ms: number } // a kamikaze into the open rift: everyone's cutscene
   | { kind: 'welcome'; first: boolean; settings?: Settings; achievements?: Achievement[] } // to one player as they arrive: first visit or not, and their saved settings (server Storage)
   | { kind: 'lost' }
@@ -67,11 +69,11 @@ export type RunDeps = {
 }
 
 /** heardAt: when the server last heard this pilot's position (or gave it a fresh start: launch out, relaunch). */
-type Fighter = FighterView & { slingAt: number; dealt: number; took: number; dodged: number; fast: number; vel: Vec3; crashed: boolean; rollingUntil: number; coronaAt: number; arcAt: number; rolledAt: number; struggleAt: number; heardAt: number }
+type Fighter = FighterView & { swapAsk: { by: string; at: number } | null; slingAt: number; dealt: number; took: number; dodged: number; fast: number; vel: Vec3; crashed: boolean; rollingUntil: number; coronaAt: number; arcAt: number; rolledAt: number; struggleAt: number; heardAt: number }
 
 export function createRun(deps: RunDeps) {
   const fresh = (id: number): Fighter => ({
-    id, pilot: '', copilot: '', hull: HULL, slingAt: 0, dealt: 0, took: 0, dodged: 0, fast: 0, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
+    id, pilot: '', copilot: '', hull: HULL, swapAsk: null, slingAt: 0, dealt: 0, took: 0, dodged: 0, fast: 0, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
     vel: { x: 0, y: 0, z: 0 }, crashed: false, rollingUntil: 0, coronaAt: 0, arcAt: 0, rolledAt: -1e12, struggleAt: -1e12, heardAt: 0
   })
   let fighters: Fighter[] = []
@@ -235,6 +237,29 @@ export function createRun(deps: RunDeps) {
       view = { ...view, crewCount: crewed().length }
       if (view.phase === 'countdown' && fighters.every((x) => x.pilot && x.copilot)) launch()
       return true
+    },
+
+    /** A fighter's crew swap seats in flight (playtest: "a button to swap pilot and copilot"): one asks, and once the
+     *  other asks too within SWAP_MS, the copilot flies and the pilot takes the turret. */
+    swap(a: string) {
+      const f = seatOf(a)
+      if (!f || !f.pilot || !f.copilot || !inPlay(f) || view.phase !== 'fighting') return
+      const now = deps.now()
+      const ask = f.swapAsk
+      if (ask && ask.by !== a && now - ask.at <= SWAP_MS) {
+        f.swapAsk = null
+        ;[f.pilot, f.copilot] = [f.copilot, f.pilot]
+        // the new pilot's own pose count starts afresh, as when a copilot takes the stick (unseat)
+        f.pose = null
+        f.vel = { x: 0, y: 0, z: 0 }
+        f.slingAt = 0
+        f.fast = 0
+        deps.send('all', { kind: 'swapped', fighterId: f.id })
+        deps.log(`swapped ${f.id}`)
+        return
+      }
+      f.swapAsk = { by: a, at: now }
+      deps.send('all', { kind: 'swapAsk', fighterId: f.id, by: f.pilot === a ? 'pilot' : 'copilot' })
     },
 
     leave(a: string) {

@@ -10,6 +10,7 @@ import { setupSettings } from './settings'
 import { setupRecords } from './records'
 import { setupRecordsWall } from './recordsWall'
 import { setupRiftCut } from './riftCut'
+import { setupSwap } from './swap'
 import { setupPractice } from './practice'
 import { t } from './lang'
 import { setupGuns } from './guns'
@@ -55,6 +56,7 @@ export function startClient() {
   setupRecords()
   setupRecordsWall()
   setupRiftCut()
+  setupSwap()
   setupPractice()
   setupLaunch()
 

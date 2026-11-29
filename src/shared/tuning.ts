@@ -45,6 +45,8 @@ export const RAM_MIN = 30
 export const RIFT_RAM_FRAC = 0.3
 export const RIFT_RAM_R = 0.5
 export const RIFT_CUT_MS = 4500
+/** Swapping seats in flight (playtest: "a button to swap pilot and copilot"): both crew ask within this. */
+export const SWAP_MS = 10000
 export const CLOSED_DMG = 0.05 // fraction of HIT_DMG for a shot that isn't into the open core
 export const FIRST_MS = 2500
 export const WINDUP_MS = [1400, 1100, 800]

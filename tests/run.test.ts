@@ -5,7 +5,7 @@ import { createRun, Run, RunEvent } from '../src/shared/run'
 import { Pose } from '../src/shared/smooth'
 import {
   BOSS_HP_PER_FIGHTER, COUNTDOWN_S, END_S, FLARE_DMG, HELD_DPS, HULL, LAUNCH_S, MAX_HITS_PER_S, RELAUNCH_S, RESERVE_BASE,
-  RAM_DMG, VMAX, RIFT_RAM_FRAC, RIFT_CUT_MS,
+  RAM_DMG, VMAX, RIFT_RAM_FRAC, RIFT_CUT_MS, SWAP_MS,
 } from '../src/shared/tuning'
 
 const C = ARENA.center
@@ -672,5 +672,47 @@ describe('a kamikaze into the open rift (playtest: "a kamikaze hit in the rift t
   })
   it('ignores an impact point far from where it was last seen', () => {
     expect(dive(VMAX, 1, { x: C.x, y: C.y, z: C.z - ARENA.starR * 1.05 })).toBeCloseTo(RAM_DMG, 0) // on the far side, claiming the rift
+  })
+})
+
+describe('swapping seats in flight (playtest: "can we add a button to swap pilot and copilot?")', () => {
+  const crew = () => {
+    run.board('p', 0, 'pilot')
+    run.board('c', 0, 'copilot')
+    advance(COUNTDOWN_S + LAUNCH_S + 0.2)
+    run.pose('p', pose(5))
+  }
+  it('swaps once both have asked, and tells everyone', () => {
+    crew()
+    run.swap('p')
+    expect(f(0).pilot).toBe('p') // one ask is only a request
+    expect(sent.map((s) => s.ev)).toContainEqual({ kind: 'swapAsk', fighterId: 0, by: 'pilot' })
+    now += 3000
+    run.swap('c')
+    expect(f(0).pilot).toBe('c')
+    expect(f(0).copilot).toBe('p')
+    expect(sent.map((s) => s.ev)).toContainEqual({ kind: 'swapped', fighterId: 0 })
+  })
+  it('a request runs out after SWAP_MS', () => {
+    crew()
+    run.swap('p')
+    now += SWAP_MS + 100
+    run.swap('c')
+    expect(f(0).pilot).toBe('p') // that was a new request, not an answer
+  })
+  it('the new pilot starts its own pose count: the server takes its first report', () => {
+    crew()
+    run.swap('p')
+    run.swap('c')
+    now += 100
+    run.pose('c', pose(1, { x: C.x + 77 }))
+    expect(f(0).pose!.x).toBe(C.x + 77)
+  })
+  it('nothing to swap without a crewmate, or out of the fight', () => {
+    run.board('p', 0, 'pilot')
+    advance(COUNTDOWN_S + LAUNCH_S + 0.2)
+    run.swap('p')
+    expect(f(0).pilot).toBe('p')
+    expect(sent.map((s) => s.ev.kind)).not.toContain('swapAsk')
   })
 })

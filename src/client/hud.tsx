@@ -8,6 +8,7 @@ import { t } from './lang'
 import { LANGS } from '../shared/i18n'
 import { leaveFighter } from './launch'
 import { settingsChanged } from './settings'
+import { canSwap, requestSwap } from './swap'
 import { Key } from '../shared/i18n'
 import { briefingFromDeck, deckBriefing, hasBriefing, splash, splashBack, splashBriefing, splashContinue, splashLang, splashPick, splashReplay } from './splash'
 import { practice } from './practice'
@@ -334,6 +335,7 @@ function Hud() {
       {(flying || h.mode === 'watch') && h.phone ? (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 12, top: 84 } }}>
           <Button text={t('leaveButton')} width={190} size={11} onClick={() => leaveFighter(3)} />
+          {canSwap() ? <Button text={t('swapButton')} width={190} size={11} onClick={requestSwap} /> : null}
         </UiEntity>
       ) : null}
       {flying ? (
@@ -364,6 +366,7 @@ function Hud() {
           <Label value={t('clickToSteer')} fontSize={20} color={Color4.create(0.6, 1, 0.95, 0.95)} />
           {/* the cursor's free, so this can be clicked: the way out (or hold Ctrl) */}
           <Button text={t('leaveButton')} width={300} size={16} onClick={() => leaveFighter(3)} />
+          {canSwap() ? <Button text={t('swapButton')} width={300} size={16} onClick={requestSwap} /> : null}
           <Label value={t('leaveHint')} fontSize={13} color={Color4.create(0.7, 0.85, 0.9, 0.9)} />
         </UiEntity>
       ) : null}

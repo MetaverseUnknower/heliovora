@@ -84,6 +84,7 @@ export function startServer() {
   })
   // why someone left is logged (playtest: "i got left behind by a mission again")
   const WHY = ['?', 'stepped off their pad', 'held Ctrl', 'pressed RETURN TO THE CARRIER']
+  room.onMessage('swap', (_, ctx) => ctx && run.swap(who(ctx.from)))
   room.onMessage('leave', (d, ctx) => {
     if (!ctx) return
     log(`leave ${who(ctx.from)}: ${WHY[d.v] ?? d.v}`)
