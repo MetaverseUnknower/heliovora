@@ -6,6 +6,7 @@ import { chaseCam, Cam } from '../shared/camera'
 import { newTaps, onTaps, Taps } from '../shared/doubleTap'
 import { newFire, stepFire, FireState } from '../shared/fire'
 import { brokenOf, heatDps, tooCloseToStar } from '../shared/heat'
+import { inAnArc } from './plasmaArcs'
 import { boundary, Flight, newFlight, rolling, stepFlight, touchesStar } from '../shared/flight'
 import { DEBUG_BOT } from '../config'
 import { stickPitch } from '../shared/controls'
@@ -13,7 +14,7 @@ import { pilotCue } from '../shared/cues'
 import { t } from './lang'
 import { aimAssist } from '../shared/assist'
 import { rangeReadout } from '../shared/range'
-import { BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, HIT_RANGE, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
+import { ARC_DPS, BOOST_UNLOCK, CORONA_DPS, FLARE_DMG, HIT_RANGE, ROLL_COOLDOWN, TURN_RATE } from '../shared/tuning'
 import { add, cross, dist, dot, norm, scale, sub, Vec3, len } from '../shared/vec'
 import { aimAt, fire } from './guns'
 import { closestApproach } from '../shared/sweep'
@@ -46,6 +47,7 @@ type Pilot = {
   seq: number
   sentAt: number
   coronaAt: number
+  arcAt: number
   starAt: number
   crashedAt: number // when it touched the star: blown up here and now, waiting for the server to agree
   model: FighterModel
@@ -65,7 +67,7 @@ export function startPilot(id: number, at = startSpot(id)) {
   useCamera(true)
   p = {
     id, flight: newFlight(at.pos, at.yaw), cam: null, fire: newFire(), taps: newTaps(), boosting: false, jets: 0, seq: nextSeq(true),
-    sentAt: 0, coronaAt: 0, starAt: 0, crashedAt: 0, model: models[id]
+    sentAt: 0, coronaAt: 0, arcAt: 0, starAt: 0, crashedAt: 0, model: models[id]
   }
   hudState.mode = 'pilot'
 }
@@ -218,6 +220,15 @@ export function setupPilot() {
     if (b && !b.dormant && dist(f.pos, C) < ARENA.coronaR && now - p.coronaAt >= 250) {
       p.coronaAt = now
       send({ kind: 'hurt', amount: CORONA_DPS * 0.25, cause: 'corona' })
+    }
+    // a plasma arc burns while you're in it (the dodge roll doesn't help: steer round it); the haze and crackle surge
+    const inArcNow = !!b && !b.dormant && b.phase >= 2 && inAnArc(f.pos)
+    if (inArcNow) {
+      hudState.burn = 1
+      if (now - p.arcAt >= 250) {
+        p.arcAt = now
+        send({ kind: 'hurt', amount: ARC_DPS * 0.25, cause: 'arc' })
+      }
     }
     const sNow = now
     for (const fl of flares)

@@ -5,7 +5,8 @@ import { engine, Entity, GltfContainer, Transform } from '@dcl/sdk/ecs'
 import { Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA } from '../shared/arena'
 import { brokenOf } from '../shared/heat'
-import { ARC_MAX, arcHeight, arcSpan, arcTarget } from '../shared/plasmaArcs'
+import { ARC_MAX, arcHeight, arcPath, arcSpan, arcTarget, inArc } from '../shared/plasmaArcs'
+import { Vec3 } from '../shared/vec'
 
 type Arc = { e: Entity; born: number; life: number; dir: Vector3; twist: number; r: number; seed: number }
 const arcs: Arc[] = []
@@ -56,4 +57,23 @@ export function stepArcs(s: { dormant: boolean; phase: number; hpFrac: number; d
     )
     t.scale = Vector3.create(span, span * h * w, span * (0.5 + 0.5 * h))
   })
+}
+
+const PATH = arcPath(24)
+/** Whether `p` is inside one of the loops as drawn this frame (playtest: "make the arcs burn you if you fly through
+ *  them"): each loop's centre line, placed, turned and scaled as it is now; a loop only just rising or nearly drained
+ *  (under a third of its height) doesn't count. */
+export function inAnArc(p: Vec3): boolean {
+  for (const a of arcs) {
+    const t = Transform.getOrNull(a.e)
+    if (!t || t.scale.y <= 0 || t.scale.y < t.scale.x * 0.3) continue
+    const span = t.scale.x
+    if (Vector3.distance(t.position, Vector3.create(p.x, p.y, p.z)) > span * 1.2 + 6) continue
+    const pts = PATH.map((q) => {
+      const w = Vector3.rotate(Vector3.create(q.x * t.scale.x, q.y * t.scale.y, q.z * t.scale.z), t.rotation)
+      return { x: t.position.x + w.x, y: t.position.y + w.y, z: t.position.z + w.z }
+    })
+    if (inArc(p, pts, span)) return true
+  }
+  return false
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARC_MAX, arcHeight, arcSpan, arcTarget } from '../src/shared/plasmaArcs'
+import { ARC_MAX, arcHeight, arcPath, arcSpan, arcTarget, inArc } from '../src/shared/plasmaArcs'
 
 describe('plasma arcs (playtest: "huge plasma arcs that arc out from the cracks in the dyson sphere as it breaks apart")', () => {
   it('none while the canopy is whole: asleep, or in phase 1', () => {
@@ -25,5 +25,22 @@ describe('plasma arcs (playtest: "huge plasma arcs that arc out from the cracks 
     expect(arcHeight(2.5, 5)).toBeGreaterThan(0.85)
     expect(arcHeight(4.8, 5)).toBeLessThan(0.3)
     expect(arcHeight(5, 5)).toBe(0)
+  })
+})
+
+describe('the arc\'s shape (for burning whoever flies through it; playtest: "make the arcs burn you if you fly through them")', () => {
+  it('runs foot to foot like the model (tools/blender/plasma.py): feet at x ±0.5 on the ground, peaking ~0.8 up', () => {
+    const pts = arcPath(40)
+    expect(pts[0].x).toBeCloseTo(-0.5, 1)
+    expect(pts[pts.length - 1].x).toBeCloseTo(0.5, 1)
+    expect(Math.max(...pts.map((p) => p.y))).toBeGreaterThan(0.7)
+    expect(Math.max(...pts.map((p) => p.y))).toBeLessThan(0.95)
+  })
+  it('you burn inside it, not beside it: a margin of at least 3 m for the fighter', () => {
+    const pts = arcPath(40).map((p) => ({ x: p.x * 30, y: p.y * 30, z: p.z * 30 })) // a 30 m loop, at the origin
+    const top = pts[20]
+    expect(inArc({ x: top.x, y: top.y + 2.5, z: top.z }, pts, 30)).toBe(true)
+    expect(inArc({ x: top.x, y: top.y + 12, z: top.z }, pts, 30)).toBe(false)
+    expect(inArc({ x: 0, y: 3, z: 0 }, pts, 30)).toBe(false) // under the loop, between its feet
   })
 })

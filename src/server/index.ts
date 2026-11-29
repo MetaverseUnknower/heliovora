@@ -45,7 +45,7 @@ export function startServer() {
       const p = f?.pose
       log(`hurt ${d.cause} ${d.amount.toFixed(1)} at ${p ? Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z).toFixed(0) : '?'}`)
     }
-    run.hurt(who(ctx.from), d.amount, d.cause === 'corona' ? 'corona' : d.cause === 'star' ? 'star' : 'flare')
+    run.hurt(who(ctx.from), d.amount, d.cause === 'corona' ? 'corona' : d.cause === 'star' ? 'star' : d.cause === 'arc' ? 'arc' : 'flare')
   })
   onLeaveScene((userId) => run.leave(normalizeAddress(userId)))
 

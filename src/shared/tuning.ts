@@ -70,6 +70,8 @@ export const HULL = 100
 export const HELD_DPS = 4 // playtest: was 6
 export const CORONA_DPS = 15 // playtest (lost, 311 hull to the corona): was 30
 export const FLARE_DMG = 10
+/** Hull a second inside a plasma arc (playtest: "make the arcs burn you if you fly through them"). */
+export const ARC_DPS = 25
 export const RESERVE_BASE = 3
 export const END_S = 15 // long enough to watch the star burn gold again
 // playtest ("way too far away from the star to actually hit it"): was 160 m, which meant closing to ~120 m of the

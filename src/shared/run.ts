@@ -7,7 +7,7 @@ import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, ramDamage, step
 import { brokenOf, heatDps } from './heat'
 import { Pose } from './smooth'
 import {
-  CORONA_DPS, COUNTDOWN_S, QUIET_MS, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
+  ARC_DPS, CORONA_DPS, COUNTDOWN_S, QUIET_MS, END_S, FIGHTERS, FLARE_DMG, HELD_DPS, HIT_RANGE, HULL, LAUNCH_S, MAX_HITS_PER_S,
   RELAUNCH_S, VMAX, RESERVE_BASE, ROLL_COOLDOWN, ROLL_DODGE_MS
 } from './tuning'
 import { dist, len, scale, sub, Vec3 } from './vec'
@@ -51,12 +51,12 @@ export type HitTarget = 'core' | 'star' | { tendril: number }
 export type RunDeps = { now(): number; rnd(): number; send(to: string[] | 'all', ev: RunEvent): void; log(m: string): void }
 
 /** heardAt: when the server last heard this pilot's position (or gave it a fresh start: launch out, relaunch). */
-type Fighter = FighterView & { vel: Vec3; crashed: boolean; rollingUntil: number; coronaAt: number; rolledAt: number; struggleAt: number; heardAt: number }
+type Fighter = FighterView & { vel: Vec3; crashed: boolean; rollingUntil: number; coronaAt: number; arcAt: number; rolledAt: number; struggleAt: number; heardAt: number }
 
 export function createRun(deps: RunDeps) {
   const fresh = (id: number): Fighter => ({
     id, pilot: '', copilot: '', hull: HULL, state: 'hangar', downAt: 0, held: false, pose: null, launchAt: 0,
-    vel: { x: 0, y: 0, z: 0 }, crashed: false, rollingUntil: 0, coronaAt: 0, rolledAt: -1e12, struggleAt: -1e12, heardAt: 0
+    vel: { x: 0, y: 0, z: 0 }, crashed: false, rollingUntil: 0, coronaAt: 0, arcAt: 0, rolledAt: -1e12, struggleAt: -1e12, heardAt: 0
   })
   let fighters: Fighter[] = []
   let boss: Boss = newBoss(1)
@@ -68,7 +68,7 @@ export function createRun(deps: RunDeps) {
   // what happened this run, logged as one line when it ends: the numbers playtest tuning works from
   const newStats = () => ({
     shots: {} as Record<string, number>, grabs: 0, struggles: 0, freed: { struggled: 0, shot: 0, timeout: 0, gone: 0 },
-    downs: 0, hurt: { flare: 0, corona: 0, held: 0, star: 0, heat: 0 }, dodges: 0, rammed: 0
+    downs: 0, hurt: { flare: 0, corona: 0, held: 0, star: 0, heat: 0, arc: 0 }, dodges: 0, rammed: 0
   })
   let stats = newStats()
   function summary(outcome: 'won' | 'lost' | 'abandoned') {
@@ -77,7 +77,7 @@ export function createRun(deps: RunDeps) {
       outcome, crew: view.crewCount,
       seconds: view.startedAt ? Math.round((deps.now() - view.startedAt) / 1000) : 0,
       hpLeft: Math.round((boss.hp / boss.maxHp) * 100) / 100, phase: boss.phase, sparesLeft: view.reserve,
-      ...stats, hurt: { flare: r1(stats.hurt.flare), corona: r1(stats.hurt.corona), held: r1(stats.hurt.held), star: r1(stats.hurt.star), heat: r1(stats.hurt.heat) }
+      ...stats, hurt: { flare: r1(stats.hurt.flare), corona: r1(stats.hurt.corona), held: r1(stats.hurt.held), star: r1(stats.hurt.star), heat: r1(stats.hurt.heat), arc: r1(stats.hurt.arc) }
     }))
   }
 
@@ -254,7 +254,7 @@ export function createRun(deps: RunDeps) {
       emit(r.events)
     },
 
-    hurt(a: string, amount: number, cause: 'flare' | 'corona' | 'star') {
+    hurt(a: string, amount: number, cause: 'flare' | 'corona' | 'star' | 'arc') {
       if (!Number.isFinite(amount)) return
       const f = seatOf(a)
       if (!f || !inPlay(f) || view.phase !== 'fighting') return
@@ -279,7 +279,14 @@ export function createRun(deps: RunDeps) {
         return
       }
       let dmg = Math.max(0, amount)
-      if (cause === 'flare') dmg = Math.min(dmg, FLARE_DMG)
+      if (cause === 'arc') {
+        // a plasma arc (drawn by each client, so checked here as far as it can be): only once the canopy has cracked
+        // (phase 2 on), only near enough the star for an arc to reach you, and at most ARC_DPS however often reported
+        if (boss.dormant || boss.phase < 2 || !f.pose || dist(f.pose, ARENA.center) > ARENA.starR * 1.05 + 60) return
+        // a report covers the quarter second before it (pilot.ts sends one every 250 ms inside an arc)
+        dmg = Math.min(dmg, (ARC_DPS * Math.min(250, now - f.arcAt)) / 1000)
+        f.arcAt = now
+      } else if (cause === 'flare') dmg = Math.min(dmg, FLARE_DMG)
       else {
         // the corona burns at most CORONA_DPS, however often it's reported
         dmg = Math.min(dmg, (CORONA_DPS * Math.min(500, now - f.coronaAt)) / 1000)

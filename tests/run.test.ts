@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ARENA } from '../src/shared/arena'
+import { ARC_DPS } from '../src/shared/tuning'
 import { createRun, Run, RunEvent } from '../src/shared/run'
 import { Pose } from '../src/shared/smooth'
 import {
@@ -355,6 +356,38 @@ describe('flying into the star (playtest: "if you fly directly into the star you
     expect(down && 'star' in down ? down.star : false).toBeFalsy()
     // but it still says where, so it breaks apart where it was (spec: "the fighter breaks apart")
     expect(down && 'at' in down ? down.at : undefined).toBeDefined()
+  })
+})
+
+describe('plasma arcs burn (playtest: "make the arcs burn you if you fly through them")', () => {
+  const nearStar = () => {
+    const p0 = f(0).pose!
+    run.pose('a', { ...p0, x: ARENA.center.x, y: ARENA.center.y, z: ARENA.center.z - (ARENA.starR * 1.05 + 15), seq: 2e6, t: now })
+  }
+  it('burns at most ARC_DPS a second, however often it is reported', () => {
+    solo()
+    run.debugHp(0.5) // cracked: phase 2
+    now += 500
+    nearStar()
+    const h = f(0).hull
+    for (let k = 0; k < 20; k++) { now += 50; run.hurt('a', 999, 'arc') } // a second of reports, each claiming a lot
+    expect(h - f(0).hull).toBeGreaterThan(ARC_DPS * 0.5)
+    // a second of contact, plus the quarter second the first report covers (and the star's own heat, a little)
+    expect(h - f(0).hull).toBeLessThanOrEqual(ARC_DPS * 1.25 + 2)
+  })
+  it('not while the canopy holds (no arcs yet), nor far from the star', () => {
+    solo()
+    run.hit('a', 'star', ARENA.center) // awake, phase 1
+    now += 500
+    nearStar()
+    const h = f(0).hull
+    for (let k = 0; k < 4; k++) { now += 250; run.hurt('a', 5, 'arc') }
+    expect(f(0).hull).toBe(h)
+    run.debugHp(0.5)
+    const p0 = f(0).pose!
+    run.pose('a', { ...p0, x: ARENA.center.x, y: ARENA.center.y, z: ARENA.center.z - 200, seq: 3e6, t: now })
+    for (let k = 0; k < 4; k++) { now += 250; run.hurt('a', 5, 'arc') }
+    expect(f(0).hull).toBe(h)
   })
 })
 
