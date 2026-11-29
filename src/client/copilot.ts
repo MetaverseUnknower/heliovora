@@ -1,5 +1,6 @@
 // The copilot: rides a wingmate's fighter (the pilot's pose, smoothed), sits at the turret behind the canopy, aims it
 // anywhere across the upper half of the sky with the mouse, and fires. The turret never fires by itself.
+import { WAKE_HITS } from '../shared/tuning'
 import { brokenOf, burnLevel, tooCloseToStar } from '../shared/heat'
 import { inAnArc } from './plasmaArcs'
 import { engine } from '@dcl/sdk/ecs'
@@ -94,7 +95,9 @@ export function setupCopilot() {
     hudState.burn = hudState.inArc ? 1 : burnLevel(dStar, awake ? brokenOf(b!.hp / b!.maxHp) : 0)
     const held = !!bossView()?.grabs.includes(c.id)
     hudState.held = false
-    hudState.warn = held ? say('pilotCaught') : near ? say('tooClose') : bossView()?.open ? say('riftFire') : ''
+    // while it sleeps, the gunner hears what the pilot does: shoot it awake, three shots (cues.ts)
+    const asleep = b?.dormant ? say(rangeReadout(dStar).inRange ? 'wakeFire' : 'wakeRange', { n: b.stirs, of: WAKE_HITS }) : ''
+    hudState.warn = held ? say('pilotCaught') : near ? say('tooClose') : bossView()?.open ? say('riftFire') : asleep
     hudState.warnTone = held || near ? 'danger' : 'go'
     const rr = rangeReadout(Math.hypot(p.x - ARENA.center.x, p.y - ARENA.center.y, p.z - ARENA.center.z))
     hudState.range = { inRange: rr.inRange, text: say(rr.key, { m: rr.m }) }
