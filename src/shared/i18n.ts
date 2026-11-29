@@ -643,7 +643,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     musSoon: '即将上映',
     musChapter: '第 {n} 章',
     musModel: '模型：成熟的包壳\n环绕活体恒星的板片、叶片与枝干',
-    musTendril: '标本：触须\n化为武器的反射',
+    musTendril: '标本：触手\n化为武器的反射',
     musRift: '标本：裂隙组织\n冠层过热时排出',
     musFlare: '标本：被捕获的耀斑',
     shSub: '已发现物种  ·  由玩家在宇宙各处编目',

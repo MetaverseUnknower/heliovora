@@ -23,6 +23,28 @@ GOLD, INK = (255, 205, 90), (235, 250, 255)
 WORD_ACTIONS = {'mouse': ['mouse'], 'w': ['fwd'], 's': ['back'], 'a': ['rollL'], 'd': ['rollR'], '1': ['left'], 'one': ['left'],
                 '3': ['right'], 'three': ['right'], 'space': ['up'], 'shift': ['down'], 'e': ['boost'], 'f': ['fire'],
                 'click': ['click'], '4': ['dodge'], 'four': ['dodge'], '2': ['flip'], 'two': ['flip']}
+# the same in the other languages' controls lines (each names its own keyboard guide's keys: art-src/briefing/<lang>.json)
+WORD_ACTIONS_IN = {
+    'es': {'ratón': ['mouse'], 'uno': ['left'], 'tres': ['right'], 'espacio': ['up'], 'mayús': ['down'], 'clic': ['click'], 'cuatro': ['dodge'], 'dos': ['flip']},
+    'pt': {'e': [], 'turbo': ['boost'], 'um': ['left'], 'três': ['right'], 'espaço': ['up'], 'clique': ['click'], 'quatro': ['dodge'], 'dois': ['flip']},
+    'fr': {'souris': ['mouse'], 'z': ['fwd'], 'q': ['rollL'], 'a': [], 'w': [], 'un': ['left'], 'trois': ['right'], 'espace': ['up'], 'maj': ['down'], 'clic': ['click'], 'quatre': ['dodge'], 'deux': ['flip']},
+    'de': {'maus': ['mouse'], 'eins': ['left'], 'drei': ['right'], 'leertaste': ['up'], 'umschalt': ['down'], 'klick': ['click'], 'vier': ['dodge'], 'zwei': ['flip']},
+    'ru': {'мышью': ['mouse'], 'мышь': ['mouse'], 'один': ['left'], 'три': ['right'], 'пробел': ['up'], 'клик': ['click'], 'четыре': ['dodge'], 'два': ['flip']},
+    'zh': {'鼠标': ['mouse'], '一': ['left'], '三': ['right'], '空格键': ['up'], '点击': ['click'], '四': ['dodge'], '二': ['flip']},
+    'ja': {'マウス': ['mouse'], 'スペース': ['up'], 'シフト': ['down'], 'クリック': ['click']},
+    'ko': {'마우스': ['mouse'], '스페이스': ['up'], '시프트': ['down'], '클릭': ['click']},
+}
+
+
+def actions_of(lang, word):
+    """The keys a spoken word names, in this language (its own words first, then the shared letters and digits)."""
+    w = re.sub(r'[^\w]', '', word.lower())
+    own = WORD_ACTIONS_IN.get(lang, {})
+    if w in own:
+        return own[w]
+    # CJK speech-to-text runs words together: look for the language's key words inside it
+    hits = [a for k, acts in own.items() if len(k) > 1 and k in w for a in acts]
+    return hits or WORD_ACTIONS.get(w, [])
 
 
 def words_of(lang, i, path):
@@ -124,7 +146,7 @@ def main(lang):
             if shot_frames:
                 img = Image.open(os.path.join(frames_dir, line['shot'], shot_frames[min(f, len(shot_frames) - 1)])).convert('RGBA')
             else:
-                lit = [a for w in words if w['start'] - 0.05 <= t <= w['start'] + 1.1 for a in WORD_ACTIONS.get(re.sub(r'[^\w]', '', w['text'].lower()), [])]
+                lit = [a for w in words if w['start'] - 0.05 <= t <= w['start'] + 1.1 for a in actions_of(lang, w['text'])]
                 img = keyboard_frame(lang, lit, sky)
             if i == 0 and f < 3 * FPS:  # the title over the opening
                 d = ImageDraw.Draw(img)
@@ -150,7 +172,11 @@ def main(lang):
     m = len(starts) + 1
     filt.append(f'[{m}:a]volume=0.22,afade=t=out:st={total - 3:.2f}:d=3,atrim=0:{total:.2f}[mus]')
     filt.append(''.join(f'[v{i}]' for i in range(len(starts))) + f'[mus]amix=inputs={len(starts) + 1}:normalize=0,loudnorm=I=-16:TP=-1.5[a]')
-    out = os.path.join(ROOT, 'assets', 'videos', f'briefing_{lang}.mp4')
+    # the translations stream from Galaxy Gardeners' media storage (tools/upload_media.cjs), so they're made outside the
+    # scene (a file appearing in it reloads the preview); BRIEFING_OUT overrides
+    out_dir = os.environ.get('BRIEFING_OUT') or (os.path.join(ROOT, 'assets', 'videos') if lang == 'en' else os.path.expanduser('~/-Decentraland/.heliovora-render/briefings'))
+    os.makedirs(out_dir, exist_ok=True)
+    out = os.path.join(out_dir, f'briefing_{lang}.mp4')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-i', os.path.join(tmp, '%05d.jpg'), *inputs, '-i', music,
                     '-filter_complex', ';'.join(filt), '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24',

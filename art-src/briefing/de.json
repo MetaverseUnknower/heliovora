@@ -1,0 +1,41 @@
+{
+  "voice": "nmmIJ8k3ukOa1CSFlor3",
+  "lines": [
+    {
+      "shot": "garden",
+      "text": "Gärtner. Diese Welt lebt vom Licht ihres Sterns, seit ihr erster Same Wurzeln schlug."
+    },
+    {
+      "shot": "hollow",
+      "text": "Nun ist etwas um diesen Stern gewachsen: eine Heliovora, ein lebendes Blätterdach, das Sternenlicht verschlingt. Darunter sterben die Gärten in der Dunkelheit."
+    },
+    {
+      "shot": "carrier",
+      "text": "Doch ihre Samen leben noch und warten auf das Licht. Der Träger Seedbearer hat fünf Jäger gebracht, um das Blätterdach aufzubrechen. Darum bist du hier."
+    },
+    {
+      "shot": "pads",
+      "text": "Tritt im Hangar auf eine Pilotenplattform, um zu fliegen. Hat ein Schiff seinen Piloten, nimmt ein zweiter Gärtner die Schützenplattform und bedient das Geschütz."
+    },
+    {
+      "shot": "launch",
+      "text": "Die Staffel startet gemeinsam. Draußen ist es dunkel. Steuer nach den Sternen und deinem Radar."
+    },
+    {
+      "shot": "tendril",
+      "text": "Greift sie mit einem Tentakel nach dir, weich aus. Packt sie dich, reiß dich los, oder lass dich von einem Flügelmann freischießen."
+    },
+    {
+      "shot": "rift",
+      "text": "Wenn ihre Tentakel zuschlagen, überhitzt die Heliovora und öffnet einen Riss, um die Hitze abzulassen. Dann ist sie verwundbar. Geh in Reichweite und feuere."
+    },
+    {
+      "shot": "controls",
+      "text": "Mit der Maus richtest du dein Schiff aus. W und S geben Schub. A und D rollen, eins und drei gleiten. Leertaste und Umschalt steigen und sinken. E für Boost. F oder Klick feuert. Vier weicht aus. Zwei für die Kobra-Wende."
+    },
+    {
+      "shot": "reborn",
+      "text": "Reiß die Heliovora auf, lass das Licht zurück, und die Blumen öffnen sich wieder. Gute Jagd, Gärtner."
+    }
+  ]
+}

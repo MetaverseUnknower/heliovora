@@ -1,0 +1,41 @@
+{
+  "voice": "nmmIJ8k3ukOa1CSFlor3",
+  "lines": [
+    {
+      "shot": "garden",
+      "text": "Jardinier. Ce monde vit de son étoile depuis que sa première graine a pris racine."
+    },
+    {
+      "shot": "hollow",
+      "text": "Désormais, quelque chose a poussé autour de cette étoile : une Heliovora, une canopée vivante qui avale la lumière. Sous elle, les jardins meurent dans le noir."
+    },
+    {
+      "shot": "carrier",
+      "text": "Mais leurs graines sont encore vivantes, et attendent la lumière. Le porte-vaisseaux Seedbearer a amené cinq chasseurs pour ouvrir la canopée. C'est pour ça que tu es là."
+    },
+    {
+      "shot": "pads",
+      "text": "Au hangar, monte sur une plateforme pilote pour voler. Dès qu'un vaisseau a son pilote, un second Jardinier peut prendre la place copilote et tenir la tourelle."
+    },
+    {
+      "shot": "launch",
+      "text": "L'escadrille décolle ensemble. Dehors, il fait noir. Oriente-toi avec les étoiles et ton radar."
+    },
+    {
+      "shot": "tendril",
+      "text": "Quand elle tend un tentacule vers toi, esquive. Si elle t'attrape, débats-toi, ou laisse un équipier tirer pour te libérer."
+    },
+    {
+      "shot": "rift",
+      "text": "Quand ses tentacules frappent, l'Heliovora surchauffe, et ouvre une faille pour évacuer la chaleur. C'est là qu'on peut la blesser. Mets-toi à portée, et fais feu."
+    },
+    {
+      "shot": "controls",
+      "text": "Dirige avec la souris. Z et S pour la poussée. Q et D pour le roulis, un et trois pour te décaler. Espace et Maj pour monter et plonger. E pour booster. F, ou clic, pour tirer. Quatre pour esquiver. Deux pour un virage cobra."
+    },
+    {
+      "shot": "reborn",
+      "text": "Déchire l'Heliovora, laisse revenir la lumière, et les fleurs s'ouvriront à nouveau. Bonne chasse, Jardinier."
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "voice": "nmmIJ8k3ukOa1CSFlor3",
+  "lines": [
+    {
+      "shot": "garden",
+      "text": "Jardinero. Este mundo vive de la luz de su estrella desde que brotó su primera semilla."
+    },
+    {
+      "shot": "hollow",
+      "text": "Ahora algo ha crecido alrededor de esa estrella: una Heliovora, un dosel vivo que devora la luz estelar. Bajo ella, los jardines mueren en la oscuridad."
+    },
+    {
+      "shot": "carrier",
+      "text": "Pero sus semillas siguen vivas, esperando la luz. El portanaves Seedbearer ha traído cinco cazas para abrir el dosel. Por eso estás aquí."
+    },
+    {
+      "shot": "pads",
+      "text": "En la cubierta del hangar, sube a una plataforma de piloto para volar. Con el piloto a bordo, otro Jardinero puede ocupar la de copiloto y manejar la torreta."
+    },
+    {
+      "shot": "launch",
+      "text": "El escuadrón despega a la vez. Ahí fuera está oscuro. Guíate por las estrellas y tu radar."
+    },
+    {
+      "shot": "tendril",
+      "text": "Cuando te lance un tentáculo, esquiva. Si te atrapa, forcejea para soltarte, o deja que un compañero te libere a tiros."
+    },
+    {
+      "shot": "rift",
+      "text": "Cuando sus tentáculos atacan, la Heliovora se sobrecalienta y abre una grieta para expulsar el calor. Es entonces cuando se la puede herir. Acércate, y dispara."
+    },
+    {
+      "shot": "controls",
+      "text": "Apunta la nave con el ratón. W y S para acelerar. A y D para girar, uno y tres para desplazarte. Espacio y Mayús para subir y bajar. E para el impulso. F, o clic, para disparar. Cuatro para esquivar. Dos para un giro cobra."
+    },
+    {
+      "shot": "reborn",
+      "text": "Desgarra a la Heliovora, deja que vuelva la luz, y las flores se abrirán de nuevo. Buena caza, Jardinero."
+    }
+  ]
+}
