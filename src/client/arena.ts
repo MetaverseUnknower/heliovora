@@ -29,15 +29,24 @@ export function buildArena() {
   // phones: while flying, the on-screen buttons are the fighter's: the big button fires (F), plus boost (E), dodge
   // (jump) and flip (1); the rest are hidden, and so is the explorer's reticle (ours is in the HUD). On the deck the
   // normal buttons come back. Desktop ignores this component.
-  let flightPad: boolean | null = null
+  // the flying buttons are labelled, a symbol over the word in your language (playtest on mobile: "the buttons need
+  // better labeling"; tools/touch_icons.py)
+  const LABELLED: [InputAction, string][] = [
+    [InputAction.IA_SECONDARY, 'fire'], [InputAction.IA_PRIMARY, 'boost'], [InputAction.IA_JUMP, 'dodge'], [InputAction.IA_ACTION_3, 'uturn']
+  ]
+  let flightPad: string | null = null
   engine.addSystem(() => {
     const flying = hudState.mode === 'pilot' || hudState.mode === 'copilot'
-    if (flying === flightPad) return
-    flightPad = flying
+    const key = flying ? `flying ${hudState.lang}` : 'deck'
+    if (key === flightPad) return
+    flightPad = key
     TouchScreenControls.createOrReplace(engine.RootEntity, flying
       ? {
           mainAction: InputAction.IA_SECONDARY,
-          touchInputs: [InputAction.IA_ACTION_4, InputAction.IA_ACTION_5, InputAction.IA_ACTION_6, InputAction.IA_POINTER].map((a) => ({ inputAction: a, hide: true })),
+          touchInputs: [
+            ...[InputAction.IA_ACTION_4, InputAction.IA_ACTION_5, InputAction.IA_ACTION_6, InputAction.IA_POINTER].map((a) => ({ inputAction: a, hide: true })),
+            ...LABELLED.map(([a, name]) => ({ inputAction: a, hide: false, icon: Material.Texture.Common({ src: `assets/images/touch/${hudState.lang}/${name}.png` }) }))
+          ],
           hideJoystick: false,
           hideCrosshair: true
         }
