@@ -11,7 +11,7 @@ export function mouseLook(dx: number, dy: number, locked: boolean): { dx: number
 }
 
 /** Hold Ctrl this long to leave your fighter and go back to the carrier (playtest: once aboard there was no way out). */
-export const HOLD_LEAVE_S = 1.5
+export const HOLD_LEAVE_S = 2.5 // long, with a countdown shown from 0.5 s (playtest: a fight left at its very end)
 export type Hold = { since: number | null; fired: boolean; armed: boolean }
 /** Not armed until the key's been seen up: a key that reads as down from the start (Ctrl, the explorer's walk key, read
  *  as held while the avatar was parked: the server logged 'leave: held Ctrl' 2 s after launch) never counts. */
@@ -24,3 +24,5 @@ export function holdStep(s: Hold, held: boolean, t: number): { state: Hold; fire
   if (!s.fired && t - since >= HOLD_LEAVE_S) return { state: { since, fired: true, armed: true }, fire: true }
   return { state: { since, fired: s.fired, armed: true }, fire: false }
 }
+/** How far through the hold you are, 0..1 (0 if not holding, or not yet armed): the HUD's countdown. */
+export const holdProgress = (s: Hold, t: number) => (s.armed && s.since !== null && !s.fired ? Math.min(1, (t - s.since) / HOLD_LEAVE_S) : 0)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HOLD_LEAVE_S, holdStep, mouseLook, newHold, stickPitch } from '../src/shared/controls'
+import { HOLD_LEAVE_S, holdProgress, holdStep, mouseLook, newHold, stickPitch } from '../src/shared/controls'
 
 describe('stickPitch (flight controls are inverted: pull back to climb)', () => {
   it('climbs on S and dives on W', () => {
@@ -60,11 +60,25 @@ describe('holdToLeave only counts a hold that starts while you fly (playtest: "g
     s = holdStep(s, true, 0).state
     s = holdStep(s, false, 0.5).state
     let fired = false
-    for (let t = 1; t < 3; t += 0.1) {
+    for (let t = 1; t < 1 + HOLD_LEAVE_S + 1; t += 0.1) {
       const r = holdStep(s, true, t)
       s = r.state
       fired ||= r.fire
     }
     expect(fired).toBe(true)
+  })
+})
+
+describe('holdProgress (playtest: a run left by "held Ctrl" at the very end of a fight)', () => {
+  it('rises from 0 to 1 over the hold, 0 when let go or not yet armed', () => {
+    let s = newHold()
+    expect(holdProgress(s, 0)).toBe(0)
+    s = holdStep(s, false, 0).state
+    s = holdStep(s, true, 1).state
+    expect(holdProgress(s, 1 + HOLD_LEAVE_S / 2)).toBeCloseTo(0.5)
+    expect(holdProgress(holdStep(s, false, 2).state, 2)).toBe(0)
+  })
+  it('takes long enough that a slip of the hand never does it', () => {
+    expect(HOLD_LEAVE_S).toBeGreaterThanOrEqual(2.5)
   })
 })

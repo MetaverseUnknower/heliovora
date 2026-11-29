@@ -256,6 +256,15 @@ function Hud() {
         </UiEntity>
       ) : null}
       {flying ? <Radar /> : null}
+      {/* leaving by holding Ctrl: a countdown you can see and stop (playtest: a fight was left at its very end) */}
+      {flying && h.leaveHold > 0.2 ? (
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { top: '38%' }, width: '100%', flexDirection: 'column', alignItems: 'center' }}>
+          <Label value={t('leaveHolding')} fontSize={22} color={Color4.create(1, 0.8, 0.4, 1)} />
+          <UiEntity uiTransform={{ width: 360, height: 8, margin: { top: 6 } }} uiBackground={{ color: Color4.create(0.1, 0.1, 0.1, 0.7) }}>
+            <UiEntity uiTransform={{ width: `${Math.round((1 - h.leaveHold) * 100)}%`, height: '100%' }} uiBackground={{ color: Color4.create(1, 0.75, 0.3, 1) }} />
+          </UiEntity>
+        </UiEntity>
+      ) : null}
       {/* phones have no Ctrl to hold, and their cursor's never locked: a small way out, top left, always there aboard */}
       {(flying || h.mode === 'watch') && h.phone ? (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 12, top: 84 } }}>

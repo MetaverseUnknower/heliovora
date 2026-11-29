@@ -3,7 +3,7 @@
 // dropping out of the bay, then the V with the dark star ahead. Then control hands over in formation. Shot down, you
 // relaunch from the bay mouth. Won or lost, a card says so; then everyone is back on the deck.
 import { engine, inputSystem, InputAction, Transform } from '@dcl/sdk/ecs'
-import { holdStep, newHold } from '../shared/controls'
+import { holdProgress, holdStep, newHold } from '../shared/controls'
 import { getPlayer } from '@dcl/sdk/players'
 import { ARENA } from '../shared/arena'
 import { BAY, formationSlot, HANGAR, HANGAR_SPOTS, launchPath, LEAD, onDeck, returnSpot, SPAWN } from '../shared/formation'
@@ -58,10 +58,12 @@ export function setupLaunch() {
     const aboard = !!mySeat() && (hudState.mode === 'pilot' || hudState.mode === 'copilot')
     if (!aboard) {
       hold = newHold() // armed only by a release seen while aboard
+      hudState.leaveHold = 0
       return
     }
     const r = holdStep(hold, inputSystem.isPressed(InputAction.IA_WALK), Date.now() / 1000)
     hold = r.state
+    hudState.leaveHold = holdProgress(hold, Date.now() / 1000)
     if (r.fire) leaveFighter(2)
   })
 
