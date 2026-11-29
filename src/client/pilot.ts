@@ -5,6 +5,7 @@ import { ARENA } from '../shared/arena'
 import { chaseCam, Cam } from '../shared/camera'
 import { newTaps, onTaps, Taps } from '../shared/doubleTap'
 import { newFire, stepFire, FireState } from '../shared/fire'
+import { fighterTraits } from '../shared/fighterTraits'
 import { brokenOf, burnLevel, tooCloseToStar } from '../shared/heat'
 import { inAnArc } from './plasmaArcs'
 import { boundary, Flight, newFlight, rolling, stepFlight, touchesStar } from '../shared/flight'
@@ -163,7 +164,7 @@ export function setupPilot() {
     p.flight = stepFlight(
       before,
       { yaw, pitch, roll: held ? 0 : i.roll, thrust: i.thrust, lift: i.lift, strafe: held ? 0 : i.strafe, boost: i.boost, dodge, uTurn },
-      { gravity, steer: held ? 0.2 : 1, drag, speedCap: held ? 6 : undefined, carrierGone: carrierMode() === 'gone' || carrierMode() === 'leaving' },
+      { gravity, steer: held ? 0.2 : 1, drag, speedCap: held ? 6 : undefined, carrierGone: carrierMode() === 'gone' || carrierMode() === 'leaving', traits: fighterTraits(p.id) },
       dt
     )
     const f = p.flight
@@ -240,7 +241,7 @@ export function setupPilot() {
       }
 
     // guns
-    const shot = stepFire(p.fire, i.fire, i.fireHeld, dt)
+    const shot = stepFire(p.fire, i.fire, i.fireHeld, dt, fighterTraits(p.id).fireInterval)
     p.fire = shot.state
     if (shot.shoot) {
       fire(add(f.pos, scale(f.fwd, 5)), p.cam!.pos, p.cam!.look, f.pos, Color3.create(0.3, 1, 0.9))

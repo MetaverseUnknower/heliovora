@@ -80,7 +80,7 @@ export const HIT_RANGE = 360
 /** a flying pilot not heard from for this long is taken to have gone (see run.ts) */
 export const QUIET_MS = 30000
 export const GUN_RANGE = 380
-export const MAX_HITS_PER_S = 8
+export const MAX_HITS_PER_S = 10 // the faster guns (fighterTraits) fire 8.3 a second
 export const ROLL_DODGE_MS = 700 // a reported roll counts as rolling for this long
 // ---- the dark (user amendment): it sleeps until shot; its light blinds, and blindness is its opening
 export const WAKE_MS = 1500

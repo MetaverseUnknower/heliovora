@@ -4,6 +4,7 @@
 // the reserve is spent with nobody left flying. Then it resets for the next crew.
 import { ARENA } from './arena'
 import { addCrew, Boss, BossEvent, hitBoss, hitTendril, newBoss, ramDamage, stepBoss, Target } from './boss'
+import { fighterTraits } from './fighterTraits'
 import { brokenOf, heatDps } from './heat'
 import { Pose } from './smooth'
 import {
@@ -296,6 +297,7 @@ export function createRun(deps: RunDeps) {
         dmg = Math.min(dmg, (CORONA_DPS * Math.min(500, now - f.coronaAt)) / 1000)
         f.coronaAt = now
       }
+      dmg *= fighterTraits(f.id).armor // the outer fighters' tougher hulls
       stats.hurt[cause] += Math.min(dmg, f.hull)
       f.hull = Math.max(0, f.hull - dmg)
     },
@@ -324,15 +326,16 @@ export function createRun(deps: RunDeps) {
           }
           // the star's heat, pouring out as its canopy breaks open (shared/heat.ts)
           if (f.state === 'flying' && f.pose && !boss.dormant) {
-            const burn = heatDps(dist(f.pose, ARENA.center), brokenOf(boss.hp / boss.maxHp)) * dt
+            const burn = heatDps(dist(f.pose, ARENA.center), brokenOf(boss.hp / boss.maxHp)) * dt * fighterTraits(f.id).armor
             if (burn > 0) {
               stats.hurt.heat += Math.min(burn, f.hull)
               f.hull = Math.max(0, f.hull - burn)
             }
           }
           if (f.state === 'flying' && f.held) {
-            stats.hurt.held += Math.min(HELD_DPS * dt, f.hull)
-            f.hull = Math.max(0, f.hull - HELD_DPS * dt)
+            const squeeze = HELD_DPS * dt * fighterTraits(f.id).armor
+            stats.hurt.held += Math.min(squeeze, f.hull)
+            f.hull = Math.max(0, f.hull - squeeze)
           }
           if (f.state === 'flying' && f.hull <= 0) {
             const at = f.pose ? { x: f.pose.x, y: f.pose.y, z: f.pose.z } : undefined

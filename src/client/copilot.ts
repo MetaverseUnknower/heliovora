@@ -5,6 +5,7 @@ import { inAnArc } from './plasmaArcs'
 import { engine } from '@dcl/sdk/ecs'
 import { Color3, Quaternion } from '@dcl/sdk/math'
 import { newFire, stepFire, FireState } from '../shared/fire'
+import { fighterTraits } from '../shared/fighterTraits'
 import { forward } from '../shared/flight'
 import { clampTurret } from '../shared/turret'
 import { ARENA } from '../shared/arena'
@@ -75,7 +76,7 @@ export function setupCopilot() {
     const m = fleetModel(c.id)
     if (m) Transform.getMutable(m.turret).rotation = Quaternion.fromEulerDegrees(-c.pitch, c.yawRel, 0)
 
-    const shot = stepFire(c.fire, i.fire, i.fireHeld, dt)
+    const shot = stepFire(c.fire, i.fire, i.fireHeld, dt, fighterTraits(c.id).fireInterval) // the ship's guns
     c.fire = shot.state
     if (shot.shoot) fire(add(turret, scale(aim, 1.6)), cam, look, p, Color3.create(1, 0.8, 0.3))
 

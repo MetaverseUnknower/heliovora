@@ -4,8 +4,8 @@ import { FIRE_INTERVAL } from './tuning'
 export interface FireState { cooldown: number }
 export const newFire = (): FireState => ({ cooldown: 0 })
 
-export function stepFire(s: FireState, pressed: boolean, held: boolean, dt: number): { state: FireState; shoot: boolean } {
+export function stepFire(s: FireState, pressed: boolean, held: boolean, dt: number, interval = FIRE_INTERVAL): { state: FireState; shoot: boolean } {
   const cooldown = Math.max(0, s.cooldown - dt)
-  if (pressed || (held && cooldown < 1e-9)) return { state: { cooldown: FIRE_INTERVAL }, shoot: true }
+  if (pressed || (held && cooldown < 1e-9)) return { state: { cooldown: interval }, shoot: true } // interval: fighterTraits
   return { state: { cooldown: held ? cooldown : 0 }, shoot: false }
 }

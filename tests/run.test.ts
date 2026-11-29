@@ -30,8 +30,8 @@ beforeEach(() => {
 })
 
 /** board a, launch, and fly into the fight */
-function solo(a = 'a') {
-  run.board(a, 0, 'pilot')
+function solo(a = 'a', fighter = 0) {
+  run.board(a, fighter, 'pilot')
   advance(COUNTDOWN_S + LAUNCH_S + 0.2)
   run.pose(a, pose(1))
 }
@@ -124,44 +124,45 @@ describe('poses', () => {
 })
 
 describe('hull', () => {
+  // on the centre fighter: the outer ones' tougher hulls (fighterTraits) are tested on their own
   it('burns while held, falls to down, and relaunches from the reserve', () => {
-    solo()
+    solo('a', 2)
     const reserve = run.runView().reserve
     run.hurt('a', 999, 'flare')
-    expect(f(0).hull).toBe(HULL - FLARE_DMG)
+    expect(f(2).hull).toBe(HULL - FLARE_DMG)
     for (let i = 1; i < Math.ceil(HULL / FLARE_DMG); i++) run.hurt('a', FLARE_DMG, 'flare')
-    expect(f(0).hull).toBe(0)
+    expect(f(2).hull).toBe(0)
     advance(0.1)
-    expect(f(0).state).toBe('down')
+    expect(f(2).state).toBe('down')
     expect(kinds()).toContain('down')
     advance(RELAUNCH_S)
-    expect(f(0).state).toBe('flying')
-    expect(f(0).hull).toBe(HULL)
+    expect(f(2).state).toBe('flying')
+    expect(f(2).hull).toBe(HULL)
     expect(run.runView().reserve).toBe(reserve - 1)
     expect(kinds()).toContain('relaunch')
   })
   it('only hurts from the fighter’s own crew', () => {
-    solo()
+    solo('a', 2)
     run.hurt('z', 10, 'flare')
-    expect(f(0).hull).toBe(HULL)
+    expect(f(2).hull).toBe(HULL)
   })
   it('loses hull while a tendril holds it', () => {
-    solo()
+    solo('a', 2)
     // put it where the boss's tendril lands: rnd 0.99 gives an inhale, so grab it directly
-    run.debugGrab(0)
+    run.debugGrab(2)
     advance(1)
-    expect(f(0).held).toBe(true)
-    expect(f(0).hull).toBeCloseTo(HULL - HELD_DPS, 0)
+    expect(f(2).held).toBe(true)
+    expect(f(2).hull).toBeCloseTo(HULL - HELD_DPS, 0)
   })
   it('is out when the reserve is empty, and the run is lost', () => {
-    solo()
+    solo('a', 2)
     const n = run.runView().reserve
     for (let i = 0; i <= n; i++) {
       for (let k = 0; k < Math.ceil(HULL / FLARE_DMG); k++) run.hurt('a', FLARE_DMG, 'flare')
       advance(RELAUNCH_S + 0.2)
       run.pose('a', pose(1000 * (i + 2)))
     }
-    expect(f(0).state).toBe('out')
+    expect(f(2).state).toBe('out')
     expect(run.runView().phase).toBe('lost')
     expect(kinds()).toContain('lost')
   })
@@ -366,6 +367,23 @@ describe('flying into the star (playtest: "if you fly directly into the star you
     expect(down && 'star' in down ? down.star : false).toBeFalsy()
     // but it still says where, so it breaks apart where it was (spec: "the fighter breaks apart")
     expect(down && 'at' in down ? down.at : undefined).toBeDefined()
+  })
+})
+
+describe('the outer fighters take less damage (fighterTraits armor)', () => {
+  it('a flare costs fighter 0 less than fighter 2', () => {
+    const lost = (id: number) => {
+      now = 0
+      run = createRun({ now: () => now, rnd: () => 0.99, send: () => {}, log: () => {} })
+      run.board('a', id, 'pilot')
+      advance(COUNTDOWN_S + LAUNCH_S + 0.2)
+      run.pose('a', pose(1))
+      const h = f(id).hull
+      run.hurt('a', FLARE_DMG, 'flare')
+      return h - f(id).hull
+    }
+    expect(lost(2)).toBeCloseTo(FLARE_DMG)
+    expect(lost(0)).toBeCloseTo(FLARE_DMG * 0.8)
   })
 })
 

@@ -53,7 +53,9 @@ export type Flight = {
 /** `dragScale`: 0 lets a coasting ship keep its speed (practice holds its starting orbit until you take the controls).
  *  A body besides the star (practice's planet): it pulls (gm, capped like the star) and it's solid (radius r). */
 export type Body = { c: Vec3; r: number; gm: number }
-export type FlightEnv = { gravity: number; steer: number; drag: Vec3; speedCap?: number; carrierGone?: boolean; bodies?: Body[]; dragScale?: number }
+export type FlightEnv = { gravity: number; steer: number; drag: Vec3; speedCap?: number; carrierGone?: boolean; bodies?: Body[]; dragScale?: number
+  /** this fighter's quiet trait (fighterTraits.ts): its governors and its boost tank */
+  traits?: { cruise: number; boostSpeed: number; tank: number } }
 
 const RAD = Math.PI / 180
 const wrap = (deg: number) => ((deg % 360) + 360) % 360
@@ -189,9 +191,10 @@ export function stepFlight(f: Flight, i: FlightInput, env: FlightEnv, dt: number
   up = norm(sub(up, scale(fwd, dot(up, fwd))))
 
   // thrust: the engines add speed along the nose only up to the governor; reverse only down to -REVERSE
-  const t = stepTank(f.tank, i.boost, dt)
+  const tr = env.traits
+  const t = stepTank(f.tank, i.boost, dt, tr?.tank ?? 1)
   const along = dot(vel, fwd)
-  const gov = t.boosting ? BOOST : CRUISE
+  const gov = t.boosting ? BOOST * (tr?.boostSpeed ?? 1) : CRUISE * (tr?.cruise ?? 1)
   let a = { x: 0, y: 0, z: 0 }
   const push = clamp(i.thrust, -1, 1) * THRUST + (t.boosting ? BOOST_THRUST : 0)
   if (push > 0 && along < gov) a = add(a, scale(fwd, Math.min(push, (gov - along) / dt)))

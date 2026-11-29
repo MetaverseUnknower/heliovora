@@ -4,10 +4,10 @@ import { BOOST_TANK, BOOST_DELAY, BOOST_REFILL_S, BOOST_UNLOCK } from './tuning'
 export interface BoostTank { level: number; sinceUse: number; locked: boolean }
 export const newTank = (): BoostTank => ({ level: 1, sinceUse: BOOST_DELAY, locked: false })
 
-export function stepTank(t: BoostTank, wantBoost: boolean, dt: number): { tank: BoostTank; boosting: boolean } {
+export function stepTank(t: BoostTank, wantBoost: boolean, dt: number, size = 1): { tank: BoostTank; boosting: boolean } {
   const boosting = wantBoost && !t.locked && t.level > 0
   if (boosting) {
-    const level = Math.max(0, t.level - dt / BOOST_TANK)
+    const level = Math.max(0, t.level - dt / (BOOST_TANK * size)) // a bigger tank (fighterTraits) lasts longer
     return { tank: { level, sinceUse: 0, locked: level === 0 }, boosting: level > 0 }
   }
   const sinceUse = wantBoost ? 0 : t.sinceUse + dt   // the delay counts from letting go, even on an empty tank
