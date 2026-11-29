@@ -109,7 +109,17 @@ export function setupMuseum() {
     ['flare', 0.5, MUSEUM.walls[1], 'SPECIMEN: A CAPTURED FLARE']
   ]
   for (const [src, s, z, text] of cases) {
-    model(r, src, MUSEUM.wx1 + 1.5, 1.6, z, s, true)
+    if (src === 'core_eye') {
+      // the rift tissue: a one-sided disc, so two of it back to back, each in its jagged rim (a billboard turned its
+      // blank side to you: playtest "the rift tissue specimen can't be seen from any side now")
+      for (const yaw of [90, -90]) {
+        for (const part of ['core_eye', 'core_rim']) {
+          const e = engine.addEntity()
+          Transform.create(e, { parent: r, position: Vector3.create(MUSEUM.wx1 + 1.5, 1.6, z), rotation: Quaternion.fromEulerDegrees(0, yaw, 0), scale: Vector3.create(s, s, s) })
+          GltfContainer.create(e, { src: `assets/models/${part}.glb` })
+        }
+      }
+    } else model(r, src, MUSEUM.wx1 + 1.5, 1.6, z, s, true)
     glass(r, MUSEUM.wx1 + 1.5, 1.55, z, 1.7, 1.3, 1.7)
     tag(r, MUSEUM.wx1 + 2.45, 1.15, z, -90, text, 0.7)
   }
