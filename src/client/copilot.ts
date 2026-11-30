@@ -1,5 +1,5 @@
 // The copilot: rides a wingmate's fighter (the pilot's pose, smoothed), sits at the turret behind the canopy, aims it
-// anywhere across the upper half of the sky with the mouse, and fires. The turret never fires by itself.
+// all the way round and from well under the deck to nearly straight up with the mouse, and fires. The turret never fires by itself.
 import { cutActive } from './riftCut'
 import { WAKE_HITS } from '../shared/tuning'
 import { brokenOf, burnLevel, tooCloseToStar } from '../shared/heat'
@@ -9,9 +9,9 @@ import { Color3, Quaternion } from '@dcl/sdk/math'
 import { newFire, stepFire, FireState } from '../shared/fire'
 import { fighterTraits } from '../shared/fighterTraits'
 import { forward } from '../shared/flight'
-import { turretAim } from '../shared/turret'
+import { gunnerCamera, turretAim } from '../shared/turret'
 import { ARENA } from '../shared/arena'
-import { add, scale, Vec3 } from '../shared/vec'
+import { add, scale, sub, Vec3 } from '../shared/vec'
 import { view } from './dark'
 import { fleetModel, fleetPose } from './fleet'
 import { aimAt, fire } from './guns'
@@ -75,18 +75,19 @@ export function setupCopilot() {
     const t = turretAim({ yaw: c.yaw, pitch: c.pitch }, p.yaw, p.pitch,
       (i.mouseDx + (hudState.phone ? i.keyYaw : i.roll) * 120 * dt / DEG_PER_PX) * DEG_PER_PX,
       -(i.mouseDy - (hudState.phone ? i.keyPitch : i.thrust) * 90 * dt / DEG_PER_PX) * DEG_PER_PX)
-    c.yaw = t.yaw
+    c.yaw = t.yaw // where you point
     c.pitch = t.pitch
     c.yawRel = t.yawRel
     c.pitchRel = t.pitchRel
-    const aim = forward(c.yaw, c.pitch)
+    const aim = forward(t.aimYaw, t.aimPitch) // where the barrel points (it waits at its reach), and shots go
     const turret = onFighter(p, TURRET_AT)
-    // behind and above the turret, far enough back that the fighter doesn't fill the gunner's view
-    const raw = add(add(turret, scale(aim, -12)), { x: 0, y: 4, z: 0 })
+    // off the line of sight on the deck's side, so the hull never sits in the crosshair (shared/turret.ts gunnerCamera)
+    const gc = gunnerCamera(turret, aim, sub(onFighter(p, { x: 0, y: 1, z: 0 }), onFighter(p, { x: 0, y: 0, z: 0 })))
+    const raw = gc.cam
     // keep the camera inside the scene, even at the arena's edge and ceiling
     const cam = { x: Math.max(1, Math.min(ARENA.sceneMax - 1, raw.x)), y: Math.max(1, Math.min(ARENA.ceilY + 5, raw.y)), z: Math.max(1, Math.min(ARENA.sceneMax - 1, raw.z)) }
     const look = add(turret, scale(aim, 40))
-    placeCamera(cam, look)
+    placeCamera(cam, look, gc.up)
     view.at = { x: p.x, y: p.y, z: p.z, yaw: p.yaw + c.yawRel }
     view.cam = cam
     view.look = look
