@@ -716,3 +716,39 @@ describe('swapping seats in flight (playtest: "can we add a button to swap pilot
     expect(sent.map((s) => s.ev.kind)).not.toContain('swapAsk')
   })
 })
+
+// The spec: "boss health scales with the crew, so a solo pilot wins in about the same time as a full squadron". It
+// counted fighters, so a copilot (the game's two-seat crew) halved the fight (sim: 253 s solo, 137 s with a gunner).
+// Now every person aboard counts, a second one adding half as a second fighter does.
+describe('the star grows with the people aboard, copilots too', () => {
+  it('a pilot and a copilot launch against one and a half stars, as two pilots do', () => {
+    run.board('a', 0, 'pilot')
+    run.board('b', 0, 'copilot')
+    advance(COUNTDOWN_S + LAUNCH_S)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5)
+    expect(run.runView().reserve).toBe(RESERVE_BASE + 1) // spares still one per fighter
+  })
+  it('a full fighter and a lone pilot: three people', () => {
+    run.board('a', 0, 'pilot')
+    run.board('b', 0, 'copilot')
+    run.board('c', 1, 'pilot')
+    advance(COUNTDOWN_S + LAUNCH_S)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 2)
+  })
+  it('a latecomer copilot on a flying fighter grows it, once, keeping its share of health', () => {
+    solo()
+    const frac = run.bossView().hp / run.bossView().maxHp
+    expect(run.board('b', 0, 'copilot')).toBe(true)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5)
+    expect(run.bossView().hp / run.bossView().maxHp).toBeCloseTo(frac)
+    run.board('b', 0, 'copilot') // asking again changes nothing
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5)
+  })
+  it('a copilot who leaves and comes back counts once', () => {
+    solo()
+    run.board('b', 0, 'copilot')
+    run.leave('b')
+    run.board('b', 0, 'copilot')
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5)
+  })
+})

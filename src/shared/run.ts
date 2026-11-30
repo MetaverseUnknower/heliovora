@@ -123,6 +123,9 @@ export function createRun(deps: RunDeps) {
 
   const crewed = () => fighters.filter((f) => f.pilot)
   const seatOf = (a: string) => fighters.find((f) => f.pilot === a || f.copilot === a)
+  /** The people aboard fighters out of the hangar: what the star's health scales with (copilots count, as the spec's
+   *  "scales with the crew" meant; counted by fighters, a gunner halved the fight). */
+  const peopleOut = () => crewed().filter((f) => f.state !== 'hangar').flatMap(crewOf).length
   const setPhase = (phase: RunPhase) => (view = { ...view, phase, phaseAt: deps.now() })
   const inPlay = (f: Fighter) => f.state === 'flying'
 
@@ -163,8 +166,8 @@ export function createRun(deps: RunDeps) {
   function launch() {
     const ids = crewed().map((f) => f.id)
     for (const f of crewed()) Object.assign(f, { state: 'launching', launchAt: deps.now(), hull: HULL })
-    for (const f of crewed()) joined.add(f.pilot)
-    boss = newBoss(ids.length)
+    for (const f of crewed()) for (const a of crewOf(f)) joined.add(a)
+    boss = newBoss(crewed().flatMap(crewOf).length)
     view = { ...view, reserve: RESERVE_BASE + ids.length, crewCount: ids.length }
     setPhase('launching')
     deps.send('all', { kind: 'launch', fighters: ids })
@@ -228,6 +231,11 @@ export function createRun(deps: RunDeps) {
       if (view.phase === 'waiting') {
         setPhase('countdown')
         view = { ...view, countdownEnds: deps.now() + COUNTDOWN_S * 1000 }
+      }
+      // a latecomer gunner on a fighter that's out: the star grows to match, once per person per run
+      if (view.phase === 'fighting' && seat === 'copilot' && f.state !== 'hangar' && !joined.has(a)) {
+        joined.add(a)
+        boss = addCrew(boss, peopleOut())
       }
       if (view.phase === 'fighting' && seat === 'pilot') {
         // a latecomer takes a fighter still in the hangar: it launches alone (the star grows once it's out)
@@ -431,7 +439,7 @@ export function createRun(deps: RunDeps) {
             // a latecomer is out: the star grows to match and the carrier finds one more spare, once per person per run
             if (!joined.has(f.pilot)) {
               joined.add(f.pilot)
-              boss = addCrew(boss, crewed().filter((x) => x.state !== 'hangar').length)
+              boss = addCrew(boss, peopleOut())
               view = { ...view, reserve: view.reserve + 1 }
             }
           }
