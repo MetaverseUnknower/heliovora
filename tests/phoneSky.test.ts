@@ -54,3 +54,18 @@ describe('the floor around the carrier deck', () => {
     expect(area(floors)).toBeCloseTo(1024 * 1024 - (600 - 466) * (52 - 2), 3)
   })
 })
+
+describe('the phone sky models', () => {
+  it('are baked from these faces (tools/phone_sky_glb.cjs): the box reaches the World edges and PHONE_SKY_TOP', async () => {
+    const fs = await import('fs')
+    const b = fs.readFileSync('assets/models/phone_sky.glb')
+    const n = b.readUInt32LE(12)
+    const j = JSON.parse(b.subarray(20, 20 + n).toString())
+    expect(j.extensionsUsed).toContain('KHR_materials_unlit') // fogless on the phone
+    const a = j.accessors[0]
+    expect(a.min[0]).toBeCloseTo(0, 1)
+    expect(a.max[0]).toBeCloseTo(1024, 1)
+    expect(a.max[1]).toBeCloseTo(PHONE_SKY_TOP, 1)
+    expect(a.min[2]).toBeCloseTo(-1024, 1) // glTF's z is the scene's, flipped
+  })
+})

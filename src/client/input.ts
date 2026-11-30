@@ -6,7 +6,7 @@ import { engine, inputSystem, InputAction, PointerEventType, PointerLock, Primar
 import { mouseLook } from '../shared/controls'
 import { hudState } from './hudState'
 import { onRightHalf } from '../shared/touch'
-import { newTouchAim, stepTouchAim } from '../shared/touchAim'
+import { newTouchAim, stepTouchAim, touchDeg } from '../shared/touchAim'
 
 export type FrameInput = {
   mouseDx: number // screen pixels this frame
@@ -46,12 +46,17 @@ export function readInput(phone = false): FrameInput {
     // the left joystick drives (up thrust, down reverse, sideways strafe); a finger on the right half points the
     // nose by dragging and fires while it's down (playtest: "make the left joystick drive the ship and the right
     // finger point it and fire when held or tapped"). Dragging up points the nose up (the screen's y runs up).
-    const r = stepTouchAim(aim, held(InputAction.IA_POINTER), info?.screenCoordinates ?? undefined, UiCanvasInformation.getOrNull(engine.RootEntity)?.width)
+    const screenW = UiCanvasInformation.getOrNull(engine.RootEntity)?.width
+    const r = stepTouchAim(aim, held(InputAction.IA_POINTER), info?.screenCoordinates ?? undefined, screenW)
     aim = r.state
     const finger = aim.aiming
+    // the free-look drag may arrive only as the explorer's drag delta, with no finger held (playtest: "i cannot aim
+    // the ship by pointing ... it's just a free drag area"); its y runs up the screen, like the mouse's
+    const sd = info?.screenDelta
+    const deg = touchDeg(r.deg, sd ? { x: sd.x, y: -sd.y } : undefined, screenW)
     return {
-      mouseDx: r.deg.x / PX_DEG,
-      mouseDy: -r.deg.y / PX_DEG,
+      mouseDx: deg.x / PX_DEG,
+      mouseDy: -deg.y / PX_DEG,
       keyYaw: 0,
       keyPitch: 0,
       roll: 0,

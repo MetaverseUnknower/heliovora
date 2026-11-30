@@ -67,3 +67,8 @@ export function phoneSkyPlanes(side: number, top: number, tileM: number, hole?: 
     ...wall(side, top, tileM, 'z', side - SKY_INSET, -90)
   ]
 }
+
+/** The World's layout for the phone's sky (tools/phone_sky_glb.cjs bakes it into models): a 64-parcel side, a tile
+ *  every 160 m, and the deck and museum left open (tools/blender/hangar.py's deck box x 472..556, z 2..52, and
+ *  museum.py's room to x 598). */
+export const PHONE_SKY_LAYOUT = { SIDE: 1024, TILE_M: 160, DECK_RECT: { x0: 472, x1: 598, z0: 2, z1: 52 } as Rect }

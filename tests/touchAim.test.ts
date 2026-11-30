@@ -30,3 +30,22 @@ describe('touch aim', () => {
     expect(r.deg).toEqual({ x: 0, y: 0 })
   })
 })
+
+describe('touch aim from the explorer\'s drag delta', () => {
+  // the phone's free-look drag may reach a scene only as PrimaryPointerInfo's screenDelta, with no pointer held
+  // (playtest: "i cannot aim the ship by pointing ... it's just a free drag area")
+  it('a drag delta with no finger tracked still turns', async () => {
+    const { touchDeg } = await import('../src/shared/touchAim')
+    const d = touchDeg({ x: 0, y: 0 }, { x: 100, y: -50 }, 1000)
+    expect(d.x).toBeCloseTo(0.1 * TOUCH_DEG_PER_WIDTH)
+    expect(d.y).toBeCloseTo(-0.05 * TOUCH_DEG_PER_WIDTH)
+  })
+  it('a tracked finger wins, so one drag is never counted twice', async () => {
+    const { touchDeg } = await import('../src/shared/touchAim')
+    expect(touchDeg({ x: 3, y: 1 }, { x: 100, y: 100 }, 1000)).toEqual({ x: 3, y: 1 })
+  })
+  it('no screen size: nothing', async () => {
+    const { touchDeg } = await import('../src/shared/touchAim')
+    expect(touchDeg({ x: 0, y: 0 }, { x: 100, y: 0 }, undefined)).toEqual({ x: 0, y: 0 })
+  })
+})
