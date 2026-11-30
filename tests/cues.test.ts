@@ -34,3 +34,12 @@ describe('waking it (the star sleeps, a lightless black mass, until three shots 
     expect(pilotCue({ ...calm, asleep: 0, outOfBounds: true }).key).toBe('returnFight')
   })
 })
+
+import { STRINGS } from '../src/shared/i18n'
+describe("the phone's tendril prompts name the button the phone shows (its DODGE label, arena.ts)", () => {
+  for (const [lang, s] of Object.entries(STRINGS))
+    it(lang, () => {
+      expect(s.caughtJump).toContain(s.actDodge)
+      expect(s.tendrilJump).toContain(s.actDodge)
+    })
+})

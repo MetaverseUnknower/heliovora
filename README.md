@@ -80,11 +80,11 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 | Roll left / right | A / D | — |
 | Strafe left / right | 2 / 3 | — |
 | Up / down thrust | Space / Shift | — |
-| Boost | E | E |
+| Boost | E | BOOST |
 | Fire | F or click | the big FIRE button, or tap the right side |
-| Dodge (a barrel roll) | 4, or double-tap A / D | jump |
-| U-turn (up and over, then a half roll; keeps your momentum) | 1 | 1 |
-| Struggle when caught | mash A / D | mash jump |
+| Dodge (a barrel roll) | 4, or double-tap A / D | DODGE |
+| U-turn (up and over, then a half roll; keeps your momentum) | 1 | U-TURN |
+| Struggle when caught | mash A / D | mash DODGE |
 | Leave your fighter | hold Ctrl (or click RETURN TO THE CARRIER) | the RETURN TO THE CARRIER button |
 
 The mouse steers only while the cursor is locked: click to take the stick.
