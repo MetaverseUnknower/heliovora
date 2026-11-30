@@ -120,12 +120,40 @@ function openCore(b: Boss, now: number, ev: BossEvent[], live: Target[] = []): B
   return { ...b, open: true, openUntil: now + OPEN_MS, chained: false, riftDir }
 }
 
+/** Where a shot from `from` at `speed` meets something at `p` moving at `v` (the earliest meeting), or `p` itself when
+ *  it can't catch it. */
+export function intercept(from: Vec3, p: Vec3, v: Vec3, speed: number): Vec3 {
+  const d = sub(p, from)
+  const a = dot(v, v) - speed * speed
+  const b = 2 * dot(d, v)
+  const c = dot(d, d)
+  let t = -1
+  if (Math.abs(a) < 1e-6) t = b < 0 ? -c / b : -1
+  else {
+    const disc = b * b - 4 * a * c
+    if (disc >= 0) {
+      const r = Math.sqrt(disc)
+      const ts = [(-b - r) / (2 * a), (-b + r) / (2 * a)].filter((x) => x > 0)
+      if (ts.length) t = Math.min(...ts)
+    }
+  }
+  return t > 0 ? add(p, scale(v, t)) : p
+}
+
+// a volley leads its target, aimed where it'll be if it holds its course (playtest logs: ~50 runs, flare damage 0 in
+// nearly all; aimed where you were, a 40 m/s flare arrived 60-200 m behind you). Turning off your line or a roll
+// dodges it, as the design has it.
 function flares(target: Target, now: number, rnd: () => number, ev: BossEvent[], n = 3 + Math.floor(rnd() * 3)) {
   const origin = add(ARENA.center, scale(norm(sub(target.pos, ARENA.center)), ARENA.starR))
   for (let i = 0; i < n; i++) {
     const s = (FLARE_SPREAD * Math.PI) / 180
-    const jitter = { x: (rnd() - 0.5) * 2 * s, y: (rnd() - 0.5) * 2 * s, z: (rnd() - 0.5) * 2 * s }
-    const dir = norm(add(norm(sub(target.pos, origin)), jitter))
+    // the first flies dead on your line; the rest fan out round it (the spread alone, ±12°, put a flare 40 m off at
+    // 200 m, against a 3 m hit: almost none ever landed)
+    const k = i === 0 ? 0 : 1
+    const jitter = { x: (rnd() - 0.5) * 2 * s * k, y: (rnd() - 0.5) * 2 * s * k, z: (rnd() - 0.5) * 2 * s * k }
+    // this flare leaves i × 150 ms after the first: lead from where the target will be then
+    const leaves = add(target.pos, scale(target.vel, (i * 150) / 1000))
+    const dir = norm(add(norm(sub(intercept(origin, leaves, target.vel, FLARE_SPEED), origin)), jitter))
     ev.push({ kind: 'flare', origin, dir, speed: FLARE_SPEED, at: now + i * 150, spread: FLARE_SPREAD })
   }
 }

@@ -38,6 +38,8 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
     hard with a boost. One that catches you slows your steering, drags you in and burns your hull. Mash A / D to
     struggle free (you'll see the ship jerk against it), or have a wingmate (your copilot too) shoot the tendril; you
     can't shoot your own. Help is always faster.
+  - Flares are thrown where you'll be: the first of a volley flies dead on your line, the rest fan out round it. Turn
+    off your line or dodge (4) as they come.
   - Don't hug it: its corona burns, and flying into the star itself destroys you outright (TOO CLOSE! PULL AWAY warns
     you in time). Ramming it at speed does hurt it, though: the faster you hit, the more damage. Ram the open rift
     itself and it tears off nearly a third of the star; everyone's camera cuts to the blast while it reels, the fight
