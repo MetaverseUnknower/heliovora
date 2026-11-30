@@ -31,14 +31,12 @@ import { setupLaunch } from './launch'
 import { setupFleet } from './fleet'
 import { setupStarView } from './starView'
 import { setupPhoneSky } from './phoneSky'
-import { setupDiorama } from './diorama'
 
 export function startClient() {
   getExplorerInformation({}).then((e) => (hudState.phone = e.platform === 'mobile')).catch(() => {})
   setupNet()
   buildArena()
   setupPhoneSky()
-  setupDiorama()
   setupStarView()
   setupGuns()
   setupPilot()
