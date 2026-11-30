@@ -159,13 +159,12 @@ export function setupPractice() {
     hudState.turning = Math.min(1, Math.abs(yaw) + Math.abs(pitch))
     const before = p.flight
     if (i.thrust || i.strafe || i.lift || i.boost) p.orbitHold = false
-    // the sun's pull and the planet's: practice your slingshots
-    const skyT = now / 1000 - skyT0
-    showPlanet(skyT, before.pos)
+    // the star's pull only, as in the fight (playtest Nov 30: "make sure gravity pulls on you during the practice flight
+    // and get rid of the earth it seems to be messing with the feel"): no planet, and none of its pull
     let f = stepFlight(
       before,
       { yaw, pitch, roll: i.roll, thrust: i.thrust, lift: i.lift, strafe: i.strafe, boost: i.boost, dodge, uTurn: i.uTurn },
-      { gravity: 1, steer: 1, drag: { x: 0, y: 0, z: 0 }, bodies: [planetNow(skyT, before.pos)], dragScale: p.orbitHold ? 0 : 1 },
+      { gravity: 1, steer: 1, drag: { x: 0, y: 0, z: 0 }, dragScale: p.orbitHold ? 0 : 1 },
       dt
     )
     const wrapped = wrapPractice(f.pos)
