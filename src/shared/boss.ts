@@ -1,10 +1,10 @@
 // The possessed star (pure). It picks a fighter, winds up an attack you can see coming (a tendril reaching for where
 // you'll be, a volley of flares, or a great inhale that drags everyone in), and when the attack has resolved, hit or
 // miss, its core opens for a few seconds: that is when it can be hurt. Below 66% it roars, then chains two attacks
-// before opening; below 33% wind-ups are shortest and tendrils reach for two fighters at once.
+// before opening; below 33% wind-ups are shortest, tendrils reach for two fighters at once, and flares keep coming.
 import { ARENA } from './arena'
 import { forward } from './flight'
-import { BLIND_COOLDOWN_MS, BLIND_MS, BLIND_WINDUP_MS, BOSS_HP_PER_FIGHTER, CATCH_R, CLOSED_DMG, EVERY_MS, FIRST_MS, FLARE_SPEED, FLARE_SPREAD, HELD_MAX_MS, HIT_DMG, INHALE_MS, OPEN_MS, PHASE_AT, RAM_DMG, RAM_MIN, ROAR_MS, SHAFT_HALF_DEG, SHAFT_RATE, TEAM_HP_EXTRA, TENDRIL_HP, TENDRIL_TRACK, VMAX, WAKE_HITS, WAKE_MS, WEIGHTS, WINDUP_MS } from './tuning'
+import { BLIND_COOLDOWN_MS, BLIND_MS, BLIND_WINDUP_MS, BOSS_HP_PER_FIGHTER, CATCH_R, CLOSED_DMG, EVERY_MS, FIRST_MS, FLARE_SPEED, FLARE_SPREAD, HELD_MAX_MS, HIT_DMG, INHALE_MS, OPEN_MS, PHASE_AT, RAM_DMG, RAM_MIN, ROAR_MS, SHAFT_HALF_DEG, SURGE_FLARES, SURGE_MS, SHAFT_RATE, TEAM_HP_EXTRA, TENDRIL_HP, TENDRIL_TRACK, VMAX, WAKE_HITS, WAKE_MS, WEIGHTS, WINDUP_MS } from './tuning'
 import { add, dist, dot, len, norm, scale, sub, Vec3 } from './vec'
 
 export type Target = { id: number; pos: Vec3; vel: Vec3; rolling: boolean; alive: boolean; threat?: number } // threat: damage it has done (aggro)
@@ -34,6 +34,8 @@ export type Boss = {
   riftDir: Vec3 // where on the sphere the rift opens (unit, from the centre): fixed for each opening
   shafts: Shaft[]
   blindUntil: Record<number, number>
+  /** phase 3: when its next flare volley comes (SURGE_MS apart) */
+  surgeAt: number
 }
 export type ReleaseHow = 'shot' | 'struggled' | 'timeout' | 'gone' | 'reeled' // reeled: let go as it reels from a rift kamikaze
 export type BossEvent =
@@ -58,7 +60,8 @@ export function newBoss(crewed: number): Boss {
   const maxHp = bossHpFor(crewed)
   return {
     hp: maxHp, maxHp, phase: 1, open: false, openUntil: 0, nextAt: -1, windups: [], grabs: [], inhaleUntil: 0,
-    faceId: -1, chained: false, turn: 0, dead: false, dormant: true, stirs: 0, riftDir: { x: 0, y: 0, z: -1 }, shafts: [], blindUntil: {}
+    faceId: -1, chained: false, turn: 0, dead: false, dormant: true, stirs: 0, riftDir: { x: 0, y: 0, z: -1 }, shafts: [], blindUntil: {},
+    surgeAt: 0
   }
 }
 
@@ -117,8 +120,7 @@ function openCore(b: Boss, now: number, ev: BossEvent[], live: Target[] = []): B
   return { ...b, open: true, openUntil: now + OPEN_MS, chained: false, riftDir }
 }
 
-function flares(target: Target, now: number, rnd: () => number, ev: BossEvent[]) {
-  const n = 3 + Math.floor(rnd() * 3)
+function flares(target: Target, now: number, rnd: () => number, ev: BossEvent[], n = 3 + Math.floor(rnd() * 3)) {
   const origin = add(ARENA.center, scale(norm(sub(target.pos, ARENA.center)), ARENA.starR))
   for (let i = 0; i < n; i++) {
     const s = (FLARE_SPREAD * Math.PI) / 180
@@ -191,6 +193,14 @@ export function stepBoss(b: Boss, now: number, targets: Target[], rnd: () => num
     }
   } else if (live.length && b.nextAt >= 0 && now >= b.nextAt) b = begin(b, now, live, rnd, ev)
 
+  // phase 3: flares keep coming, open or not, at someone it isn't already holding (taking turns)
+  if (b.phase === 3 && live.length && now >= b.surgeAt) {
+    const free = live.filter((t) => !b.grabs.some((g) => g.fighterId === t.id))
+    const pool = free.length ? free : live
+    flares(pool[Math.floor(now / SURGE_MS) % pool.length], now, rnd, ev, SURGE_FLARES)
+    b = { ...b, surgeAt: now + SURGE_MS }
+  }
+
   // starlight from its cracks blinds whoever it sweeps over, and a blinded fighter is its opening
   const cos = Math.cos((SHAFT_HALF_DEG * Math.PI) / 180)
   for (const t of live) {
@@ -213,7 +223,7 @@ export const ramDamage = (speed: number) => Math.max(0, Math.min(1, (speed - RAM
 export function reel(b: Boss, now: number, ms: number): Out {
   const ev: BossEvent[] = b.grabs.map((g) => ({ kind: 'release' as const, fighterId: g.fighterId, how: 'reeled' as const }))
   if (b.open) ev.push({ kind: 'close' })
-  return { boss: { ...b, grabs: [], windups: [], open: false, openUntil: 0, inhaleUntil: 0, nextAt: now + ms + WAKE_MS }, events: ev }
+  return { boss: { ...b, grabs: [], windups: [], open: false, openUntil: 0, inhaleUntil: 0, nextAt: now + ms + WAKE_MS, surgeAt: Math.max(b.surgeAt, now + ms + WAKE_MS) }, events: ev }
 }
 
 /** A hit: a shot into the open core, a shot off the closed star, or (`dmg`) a fighter flown into it. */
@@ -247,7 +257,7 @@ export function hitBoss(b: Boss, part: 'core' | 'star', now: number, dmg?: numbe
     const shafts = [...next.shafts]
     while (shafts.length < phase - 1)
       shafts.push({ yaw0: 70 + shafts.length * 180, pitch: shafts.length ? 22 : 0, rate: shafts.length ? -SHAFT_RATE : SHAFT_RATE, t0: now })
-    next = { ...next, phase, shafts, nextAt: Math.max(next.nextAt, now + ROAR_MS) }
+    next = { ...next, phase, shafts, nextAt: Math.max(next.nextAt, now + ROAR_MS), surgeAt: now + ROAR_MS }
   }
   return { boss: next, events: ev }
 }

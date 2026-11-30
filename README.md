@@ -31,7 +31,8 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 - **Fight it.** Awake, it reaches for you with tendrils, flings flares and inhales, dragging every fighter in. Each
   strike overheats it, and it splits a rift open to vent the heat (RIFT OPEN — FIRE!): that's when it can be hurt.
   The rift opens on the side facing whoever has hurt it most and stays there, so fly round to it; its attacks go for
-  them too. The crosshair turns gold over the open rift; your guns reach about 380 m. It gets angrier as it weakens.
+  them too. The crosshair turns gold over the open rift; your guns reach about 380 m. It gets angrier as it weakens,
+  and in its last third it never stops throwing flares.
   A solo run takes about three minutes.
   - A tendril's tip follows you through its wind-up (TENDRIL! DODGE): a steady turn won't shake it; dodge (4), or break
     hard with a boost. One that catches you slows your steering, drags you in and burns your hull. Mash A / D to

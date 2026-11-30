@@ -5,7 +5,7 @@ import { addCrew, Boss, BossEvent, bossHpFor, hitBoss, hitTendril, newBoss as sl
 /** these tests are about the fight itself: start with the star already awake */
 const newBoss = (crewed: number): Boss => ({ ...sleeping(crewed), dormant: false })
 import {
-  BOSS_HP_PER_FIGHTER, CATCH_R, EVERY_MS, HELD_MAX_MS, HIT_DMG, INHALE_MS, OPEN_MS, WINDUP_MS
+  BOSS_HP_PER_FIGHTER, CATCH_R, EVERY_MS, HELD_MAX_MS, HIT_DMG, INHALE_MS, OPEN_MS, ROAR_MS, SURGE_FLARES, SURGE_MS, WINDUP_MS
 } from '../src/shared/tuning'
 
 const C = ARENA.center
@@ -144,6 +144,36 @@ describe('temper', () => {
     const teles = r.events.filter((e) => e.kind === 'telegraph')
     expect(teles).toHaveLength(2)
     expect(new Set(teles.map((e) => (e.kind === 'telegraph' ? e.targetId : -1))).size).toBe(2)
+  })
+})
+
+describe('phase 3: the star turned into a weapon (spec: "constant flares")', () => {
+  const volleys = (es: (BossEvent & { now: number })[]) => [...new Set(es.filter((e) => e.kind === 'flare').map((e) => e.now))]
+  // open for the whole window, so no scheduled attack (and no scheduled flare) can be what throws them
+  const opened = (phase: 1 | 2 | 3): Boss => ({ ...newBoss(1), phase, hp: 50, open: true, openUntil: 1e9, nextAt: 1e9, surgeAt: 0 })
+  it('throws a volley every SURGE_MS, even while its rift is open', () => {
+    const r = run(opened(3), 0, SURGE_MS * 3 - 100, [T(0)])
+    expect(volleys(r.events)).toHaveLength(3)
+    expect(r.events.filter((e) => e.kind === 'flare')).toHaveLength(3 * SURGE_FLARES)
+  })
+  it('never in phases 1 and 2', () => {
+    for (const phase of [1, 2] as const) expect(volleys(run(opened(phase), 0, SURGE_MS * 3, [T(0)]).events)).toHaveLength(0)
+  })
+  it('aims at a fighter it isn\'t holding, while there is one', () => {
+    const b = { ...opened(3), grabs: [{ fighterId: 0, tendrilHp: 9, since: 0 }] }
+    // the held fighter on the star's +x side, the free one on its -x side
+    const free = T(1, { pos: { x: C.x - 60, y: C.y, z: C.z } })
+    const r = run(b, 0, HELD_MAX_MS - 100, [T(0), free]) // while the grab lasts
+    for (const e of r.events) if (e.kind === 'flare') expect(e.dir.x).toBeLessThan(0)
+    expect(volleys(r.events).length).toBeGreaterThan(0)
+  })
+  it('starts once the phase-3 roar is over', () => {
+    let b: Boss = { ...newBoss(1), open: true, openUntil: 1e9, nextAt: 1e9 }
+    while (b.phase < 3) b = hitBoss(b, 'core', 0).boss
+    const r = run(b, 0, ROAR_MS + SURGE_MS + 100, [T(0)])
+    const first = volleys(r.events)[0]
+    expect(first).toBeGreaterThanOrEqual(ROAR_MS)
+    expect(first).toBeLessThanOrEqual(ROAR_MS + SURGE_MS)
   })
 })
 

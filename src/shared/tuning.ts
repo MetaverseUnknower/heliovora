@@ -64,6 +64,10 @@ export const PHASE_AT = [0.66, 0.33]
 export const TENDRIL_HP = 9 // playtest (lost, 17 grabs, 336 hull held): was 12. A struggle takes 1, a gun hit 2
 export const FLARE_SPEED = 40
 export const FLARE_SPREAD = 12 // degrees
+/** Phase 3, the star turned into a full weapon (spec: "constant flares"): on top of its attacks, a volley of this many
+ *  flares every SURGE_MS at someone it isn't holding, open or not, so the last third is never a quiet shooting gallery. */
+export const SURGE_MS = 5000
+export const SURGE_FLARES = 2
 // attack weights per phase: tendril, flare, inhale
 export const WEIGHTS = [
   [0.5, 0.3, 0.2],
