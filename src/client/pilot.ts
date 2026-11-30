@@ -287,7 +287,5 @@ export function setupPilot() {
     const rr = rangeReadout(dist(f.pos, C))
     hudState.range = { inRange: rr.inRange, text: t(rr.key, { m: rr.m }) }
     if (p.cam) hudState.aim = aimAt(add(f.pos, scale(f.fwd, 5)), p.cam.pos, p.cam.look, f.pos)
-    const rv = runView()
-    if (rv) hudState.reserve = rv.reserve
   })
 }

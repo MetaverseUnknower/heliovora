@@ -76,6 +76,8 @@ export function startClient() {
     }
     const me = seat ? fighterViews()[seat.fighterId] : undefined
     if (me) hudState.hull = me.hull
+    // the carrier's spares, for both crew (only the pilot's code set it: a copilot's SPARES read empty all run)
+    if (me && rv) hudState.reserve = rv.reserve
     if (me?.state === 'down') {
       hudState.banner = carrierMode() === 'gone' ? t('shotDown') : `${t('shotDown')}\n${t('carrierBack')}`
       hudState.bannerIcon = carrierMode() === 'gone' ? 'warning' : 'radio'
