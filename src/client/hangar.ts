@@ -223,6 +223,32 @@ export function setupHangar() {
     })
   }
 
+  // the Flight Training booths: stand in one and you're in practice (restored: 69827c5, a records-wall change, deleted
+  // this with the logo it rearranged, and the booths did nothing since; playtest Nov 30)
+  let inBooth = newBooth()
+  let lastBooth = -1 // the booth that started this practice; -1: the deck's PRACTICE button or the first visit
+  onTrainingDone.cb = () => {
+    // back on the deck just in front of the booth's opening, facing out across the deck (only after a booth: the PRACTICE
+    // button and the first visit, which came later, leave you where you were)
+    if (lastBooth < 0) return
+    const b = BOOTHS[lastBooth]
+    lastBooth = -1
+    const f = boothFacing(b)
+    inBooth = newBooth(false)
+    movePlayerTo({ newRelativePosition: Vector3.create(b.x + f.x * 3.5, 0.1, b.z + f.z * 3.5), cameraTarget: Vector3.create(b.x + f.x * 20, 2, b.z + f.z * 20) }).catch(() => {})
+  }
+  engine.addSystem(() => {
+    const me = Transform.getOrNull(engine.PlayerEntity)
+    if (!me || hudState.mode !== 'hangar' || mySeat()) return
+    const at = boothAt(me.position)
+    const r = boothStep(inBooth, at, Date.now() / 1000)
+    inBooth = r.state
+    if (r.enter) {
+      lastBooth = at
+      splashReplay()
+    }
+  })
+
   // everyone starts on the deck, wherever the explorer put them
   movePlayerTo({ newRelativePosition: Vector3.create(SPAWN.x, SPAWN.y, SPAWN.z), cameraTarget: Vector3.create(SPAWN.x, 2, BAY.z) }).catch(() => {})
 
