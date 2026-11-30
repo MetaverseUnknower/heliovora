@@ -19,7 +19,7 @@ export const hudState = {
   musicLevel: 6, // the player's settings (shared/settings.ts), 0..10
   voiceLevel: 6,
   settingsOpen: false,
-  invertY: true, // the mouse flies like a flight stick: pull back to climb (SETTINGS)
+  invertY: false, // aim like a flight stick, pull back to climb (SETTINGS, INVERTED AIM; shared/settings.ts)
   langOpen: false, // the deck bar's LANGUAGE panel
   controlsOpen: false, // the deck bar's CONTROLS panel
   leaveHold: 0, // 0..1 through the hold-Ctrl-to-leave (the countdown banner)

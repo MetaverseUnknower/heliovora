@@ -77,7 +77,8 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 
 | | Desktop | Phone |
 |---|---|---|
-| Point the ship | mouse (pull back to climb; SETTINGS turns it to push up to climb) | joystick (pull back to climb) |
+| Point the ship | mouse (push up to climb) | joystick (push up to climb) |
+| Inverted aim (pull back to climb, or to aim the turret up; saved for you) | INVERTED AIM: in practice, in flight once the cursor is free, or in SETTINGS | INVERTED AIM: in practice or in flight |
 | Thrust / reverse | W / S | always on (cruise) |
 | Roll left / right | A / D | — |
 | Strafe left / right | 2 / 3 | — |

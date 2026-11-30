@@ -3,7 +3,7 @@ import { createKeeper } from '../shared/keeper'
 import { engine } from '@dcl/sdk/ecs'
 import { onEnterScene, onLeaveScene } from '@dcl/sdk/players'
 import { Storage } from '@dcl/sdk/server'
-import { sanitizeSettings, Settings } from '../shared/settings'
+import { fromSavedV1, sanitizeSettings, Settings } from '../shared/settings'
 import { Achievement, ACHIEVEMENTS } from '../shared/achievements'
 import { addFastest, addWins, Fastest, topWins, Wins, addMine, Mine } from '../shared/leaderboard'
 import { LEAVE_GRACE_S, newGrace, noteEntered, noteLeft, takeDue } from '../shared/leaveGrace'
@@ -137,8 +137,13 @@ export function startServer() {
     try {
       first = !(await Storage.player.get<boolean>(a, 'visited.v1'))
       if (first) await Storage.player.set(a, 'visited.v1', true)
-      const saved = await Storage.player.get(a, 'settings.v1')
+      // settings.v2 since aim went to not inverted by default (Nov 30); an older save keeps its language and volumes
+      const saved = await Storage.player.get(a, 'settings.v2')
       if (saved) settings = sanitizeSettings(saved)
+      else {
+        const old = await Storage.player.get(a, 'settings.v1')
+        if (old) settings = fromSavedV1(old)
+      }
       achievements = ((await Storage.player.get<Achievement[]>(a, 'achievements.v1')) ?? []).filter((x) => (ACHIEVEMENTS as readonly string[]).includes(x))
       const b = await readRecords()
       room.send('ev', { json: encodeEvent({ kind: 'records', fastest: b.fastest, wins: topWins(b.wins) }) }, { to: [a] })
@@ -159,7 +164,7 @@ export function startServer() {
   room.onMessage('settings', (d, ctx) => {
     if (!ctx) return
     const s = sanitizeSettings(d)
-    void Storage.player.set(who(ctx.from), 'settings.v1', s).catch((e) => log(`settings not saved: ${String(e)}`))
+    void Storage.player.set(who(ctx.from), 'settings.v2', s).catch((e) => log(`settings not saved: ${String(e)}`))
   })
   onEnterScene((p) => {
     const a = normalizeAddress(p.userId)

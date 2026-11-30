@@ -116,6 +116,8 @@ const en = {
   music: 'MUSIC',
   callouts: 'CALLOUTS',
   mouseLabel: "MOUSE",
+  invertAim: 'INVERTED AIM',
+
   pullClimb: "PULL BACK TO CLIMB",
   pushClimb: "PUSH UP TO CLIMB",
   done: 'DONE',
@@ -160,7 +162,7 @@ const en = {
   free: 'free',
   phoneCard:
     'Walk onto a PILOT pad to fly, or a COPILOT pad to work a turret.\n' +
-    'Steer: joystick (pull back to climb)\n' +
+    'Steer: joystick\n' +
     'Fire: the big FIRE button, or tap the right side\n' +
     'Dodge when a tendril reaches for you. Fire when its rift opens.'
 }
@@ -268,6 +270,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     music: 'MÚSICA',
     callouts: 'AVISOS',
     mouseLabel: "RATÓN",
+    invertAim: 'APUNTADO INVERTIDO',
+
     pullClimb: "TIRA HACIA ATRÁS PARA SUBIR",
     pushClimb: "EMPUJA HACIA ARRIBA PARA SUBIR",
     done: 'LISTO',
@@ -313,7 +317,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: 'libre',
     phoneCard:
       'Sube a una plataforma PILOTO para volar, o COPILOTO para manejar una torreta.\n' +
-      'Dirige: joystick (tira hacia atrás para subir)\n' +
+      'Dirige: joystick\n' +
       'Dispara: el botón grande DISPARO, o toca el lado derecho\n' +
       'Esquiva cuando un tentáculo vaya a por ti. Dispara cuando su grieta se abra.'
   },
@@ -417,6 +421,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     music: 'MÚSICA',
     callouts: 'AVISOS',
     mouseLabel: "MOUSE",
+    invertAim: 'MIRA INVERTIDA',
+
     pullClimb: "PUXE PARA TRÁS PARA SUBIR",
     pushClimb: "EMPURRE PARA CIMA PARA SUBIR",
     done: 'PRONTO',
@@ -462,7 +468,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: 'livre',
     phoneCard:
       'Suba numa plataforma PILOTO para voar, ou COPILOTO para operar uma torreta.\n' +
-      'Pilotar: joystick (puxe para trás para subir)\n' +
+      'Pilotar: joystick\n' +
       'Atirar: o botão grande TIRO, ou toque no lado direito\n' +
       'Esquive quando um tentáculo vier até você. Atire quando a fenda abrir.'
   },
@@ -566,6 +572,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     music: 'MUSIQUE',
     callouts: 'ANNONCES',
     mouseLabel: "SOURIS",
+    invertAim: 'VISÉE INVERSÉE',
+
     pullClimb: "TIRER POUR MONTER",
     pushClimb: "POUSSER VERS LE HAUT POUR MONTER",
     done: 'OK',
@@ -611,7 +619,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: 'libre',
     phoneCard:
       'Monte sur une plateforme PILOTE pour voler, ou COPILOTE pour une tourelle.\n' +
-      'Diriger : joystick (tire en arrière pour monter)\n' +
+      'Diriger : joystick\n' +
       'Tirer : le gros bouton TIR, ou touche le côté droit\n' +
       'Esquive quand un tentacule t’attrape. Tire quand sa faille s’ouvre.'
   },
@@ -715,6 +723,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     music: 'MUSIK',
     callouts: 'DURCHSAGEN',
     mouseLabel: "MAUS",
+    invertAim: 'INVERTIERTES ZIELEN',
+
     pullClimb: "ZIEHEN ZUM STEIGEN",
     pushClimb: "NACH OBEN SCHIEBEN ZUM STEIGEN",
     done: 'FERTIG',
@@ -760,7 +770,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: 'frei',
     phoneCard:
       'Tritt auf eine PILOT-Plattform zum Fliegen oder eine SCHÜTZE-Plattform für einen Geschützturm.\n' +
-      'Steuern: Joystick (zurückziehen zum Steigen)\n' +
+      'Steuern: Joystick\n' +
       'Feuern: der große FEUER-Knopf oder rechts tippen\n' +
       'Weiche aus, wenn ein Tentakel nach dir greift. Feuere, wenn sein Riss sich öffnet.'
   },
@@ -864,6 +874,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     music: 'МУЗЫКА',
     callouts: 'ОПОВЕЩЕНИЯ',
     mouseLabel: "МЫШЬ",
+    invertAim: 'ИНВЕРСИЯ ПРИЦЕЛА',
+
     pullClimb: "НА СЕБЯ — ВВЕРХ",
     pushClimb: "ВПЕРЁД — ВВЕРХ",
     done: 'ГОТОВО',
@@ -909,7 +921,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: 'свободно',
     phoneCard:
       'Встань на площадку ПИЛОТ, чтобы лететь, или СТРЕЛОК, чтобы управлять турелью.\n' +
-      'Управление: джойстик (на себя — вверх)\n' +
+      'Управление: джойстик\n' +
       'Огонь: большая кнопка ОГОНЬ или касание справа\n' +
       'Уклоняйся, когда тянется щупальце. Стреляй, когда открыт разлом.'
   },
@@ -1013,6 +1025,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     music: '音乐',
     callouts: '语音提示',
     mouseLabel: "鼠标",
+    invertAim: '反转瞄准',
+
     pullClimb: "向后拉以爬升",
     pushClimb: "向上推以爬升",
     done: '完成',
@@ -1058,7 +1072,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: '空闲',
     phoneCard:
       '走上驾驶员平台驾驶战机，或走上炮手平台操作炮塔。\n' +
-      '操控：摇杆（后拉上升）\n' +
+      '操控：摇杆\n' +
       '开火：大号开火按钮，或点按屏幕右侧\n' +
       '触手来袭时闪避。裂隙打开时开火。'
   },
@@ -1162,6 +1176,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     music: '音楽',
     callouts: 'コールアウト',
     mouseLabel: "マウス",
+    invertAim: '照準反転',
+
     pullClimb: "手前に引いて上昇",
     pushClimb: "奥へ押して上昇",
     done: '完了',
@@ -1207,7 +1223,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: '空き',
     phoneCard:
       'パイロットの台に乗れば操縦、ガンナーの台なら砲塔を担当。\n' +
-      '操縦：スティック（手前で上昇）\n' +
+      '操縦：スティック\n' +
       '射撃：大きな射撃ボタン、または画面右側をタップ\n' +
       '触手が迫ったら回避。裂け目が開いたら撃て。'
   },
@@ -1311,6 +1327,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     music: '음악',
     callouts: '음성 알림',
     mouseLabel: "마우스",
+    invertAim: '조준 반전',
+
     pullClimb: "당겨서 상승",
     pushClimb: "밀어서 상승",
     done: '완료',
@@ -1356,7 +1374,7 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     free: '비어 있음',
     phoneCard:
       '조종사 발판에 서면 비행, 사수 발판에 서면 포탑 담당.\n' +
-      '조종: 조이스틱 (당기면 상승)\n' +
+      '조종: 조이스틱\n' +
       '발사: 큰 발사 버튼, 또는 화면 오른쪽 탭\n' +
       '촉수가 오면 회피. 균열이 열리면 발사.'
   }

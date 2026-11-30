@@ -10,6 +10,7 @@ import { newFire, stepFire, FireState } from '../shared/fire'
 import { fighterTraits } from '../shared/fighterTraits'
 import { forward } from '../shared/flight'
 import { gunnerCamera, turretAim } from '../shared/turret'
+import { pitchFromMouse } from '../shared/settings'
 import { ARENA } from '../shared/arena'
 import { add, scale, sub, Vec3 } from '../shared/vec'
 import { view } from './dark'
@@ -74,7 +75,8 @@ export function setupCopilot() {
     }
     const t = turretAim({ yaw: c.yaw, pitch: c.pitch }, p.yaw, p.pitch,
       (i.mouseDx + (hudState.phone ? i.keyYaw : i.roll) * 120 * dt / DEG_PER_PX) * DEG_PER_PX,
-      -(i.mouseDy - (hudState.phone ? i.keyPitch : i.thrust) * 90 * dt / DEG_PER_PX) * DEG_PER_PX)
+      // the mouse's up and down as the player set it (shared/settings.ts; the default, not inverted, is as it always was)
+      (pitchFromMouse(i.mouseDy, hudState.invertY) + (hudState.phone ? i.keyPitch : i.thrust) * 90 * dt / DEG_PER_PX) * DEG_PER_PX)
     c.yaw = t.yaw // where you point
     c.pitch = t.pitch
     c.yawRel = t.yawRel

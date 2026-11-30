@@ -97,6 +97,13 @@ function Button(props: { key?: string; text: string; on?: boolean; width: number
   )
 }
 
+/** INVERTED AIM: pull back to climb or aim up (shared/settings.ts), for the pilot and the gunner, saved for you
+ *  (playtest Nov 30: "give the players a button to turn on inverted aim while they're playing ... the setting should
+ *  persist"). Lit while on. */
+function InvertButton(props: { width: number; size: number }) {
+  return <Button text={t('invertAim')} width={props.width} size={props.size} on={h.invertY} onClick={() => { h.invertY = !h.invertY; settingsChanged() }} />
+}
+
 /** The splash (client/splash.ts): pick a language over the orbiting view, then practice flight with your keyboard
  *  lighting up, the briefing one button away, then the carrier. */
 function Splash() {
@@ -188,6 +195,9 @@ function Splash() {
         {LANGS.map((l) => (
           <Button key={l.code} text={langLabel(l)} width={langLabel(l).length > 2 ? 60 : 40} size={12} on={h.lang === l.code} onClick={() => splashLang(l.code)} />
         ))}
+      </UiEntity>
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 64, top: 310 } }}>
+        <InvertButton width={200} size={12} />
       </UiEntity>
     </UiEntity>
   )
@@ -382,7 +392,7 @@ function Hud() {
       {flying ? (
         // centred along the bottom on desktop, clear of the chat (left) and the radar (right) (playtest)
         // phones: a column on the left under LEAVE / SWAP SEATS (a row along the top ran under the star's health bar)
-        <UiEntity uiTransform={h.phone ? { positionType: 'absolute', position: { left: 12, top: 170 }, flexDirection: 'column', alignItems: 'flex-start' } : { positionType: 'absolute', position: { left: 0, bottom: 24 }, width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
+        <UiEntity uiTransform={h.phone ? { positionType: 'absolute', position: { left: 12, top: 210 }, flexDirection: 'column', alignItems: 'flex-start' } : { positionType: 'absolute', position: { left: 0, bottom: 24 }, width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
           <Bar icon="hull" label={t('hull', { n: Math.round(h.hull) })} value={h.hull / 100} color={h.hull < 30 ? RED : CYAN} width={180} tint={h.hull < 30 ? RED : undefined} on={h.hull < 30 && now % 600 < 300} />
           {h.mode === 'pilot' ? <Bar icon="boost" label={t('boost')} value={h.boost} color={CYAN} width={100} on={h.boost >= 0.999} /> : null}
           {h.mode === 'pilot' ? <Bar icon="dodge" label={h.rollReady >= 1 ? t('dodgeReady') : t('dodge')} value={h.rollReady} color={CYAN} width={70} on={h.rollReady >= 1} /> : null}
@@ -415,6 +425,7 @@ function Hud() {
         <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 12, top: 84 } }}>
           <Button text={t('leaveButton')} width={190} size={11} onClick={() => leaveFighter(3)} />
           {canSwap() ? <SwapButton width={190} size={11} /> : null}
+          <InvertButton width={190} size={11} />
         </UiEntity>
       ) : null}
       {flying ? (
@@ -446,6 +457,7 @@ function Hud() {
           {/* the cursor's free, so this can be clicked: the way out (or hold Ctrl) */}
           <Button text={t('leaveButton')} width={300} size={16} onClick={() => leaveFighter(3)} />
           {canSwap() ? <SwapButton width={300} size={16} /> : null}
+          <InvertButton width={300} size={16} />
           <Label value={t('leaveHint')} fontSize={13} color={Color4.create(0.7, 0.85, 0.9, 0.9)} />
         </UiEntity>
       ) : null}

@@ -3,8 +3,8 @@ import { DEFAULT_SETTINGS, musicVolume, pitchFromMouse, sanitizeSettings, voiceV
 
 describe('player settings (playtest: "persistent settings for this and the language that people can set on the carrier")', () => {
   it('anything stored or sent comes back sane: a known language, levels 0..10', () => {
-    expect(sanitizeSettings({ lang: 'ru', music: 9, voice: 2 })).toEqual({ lang: 'ru', music: 9, voice: 2, invertY: true })
-    expect(sanitizeSettings({ lang: 'xx', music: 99, voice: -3 })).toEqual({ lang: DEFAULT_SETTINGS.lang, music: 10, voice: 0, invertY: true })
+    expect(sanitizeSettings({ lang: 'ru', music: 9, voice: 2 })).toEqual({ lang: 'ru', music: 9, voice: 2, invertY: false })
+    expect(sanitizeSettings({ lang: 'xx', music: 99, voice: -3 })).toEqual({ lang: DEFAULT_SETTINGS.lang, music: 10, voice: 0, invertY: false })
     expect(sanitizeSettings(null)).toEqual(DEFAULT_SETTINGS)
     expect(sanitizeSettings({ music: 'loud' })).toEqual(DEFAULT_SETTINGS)
   })
@@ -22,17 +22,41 @@ describe('player settings (playtest: "persistent settings for this and the langu
 })
 
 describe('the mouse\'s up and down (playtest: "a toggle into settings that lets people change the inverted up and down with the mouse")', () => {
-  it('flies as before by default: pull back to climb', () => {
-    expect(DEFAULT_SETTINGS.invertY).toBe(true)
-    expect(sanitizeSettings({}).invertY).toBe(true)
-    expect(sanitizeSettings({ lang: 'fr', music: 4, voice: 4 }).invertY).toBe(true) // saved before the toggle existed
+  it('not inverted unless chosen (was inverted by default until Nov 30)', () => {
+    expect(DEFAULT_SETTINGS.invertY).toBe(false)
+    expect(sanitizeSettings({}).invertY).toBe(false)
+    expect(sanitizeSettings({ lang: 'fr', music: 4, voice: 4 }).invertY).toBe(false)
   })
   it('keeps your choice, and only a real yes or no', () => {
-    expect(sanitizeSettings({ invertY: false }).invertY).toBe(false)
-    expect(sanitizeSettings({ invertY: 'no' }).invertY).toBe(true)
+    expect(sanitizeSettings({ invertY: true }).invertY).toBe(true)
+    expect(sanitizeSettings({ invertY: 'yes' }).invertY).toBe(false)
   })
   it('turns the mouse\'s pitch the other way when it is off', () => {
     expect(pitchFromMouse(10, true)).toBe(10) // down the screen: climb (a flight stick)
     expect(pitchFromMouse(10, false)).toBe(-10) // down the screen: dive
+  })
+})
+
+import { aimPitchFromStick, fromSavedV1 } from '../src/shared/settings'
+describe('aim not inverted by default (playtest Nov 30: "set the default aiming mode to not be inverted, and give the players a button to turn on inverted aim")', () => {
+  it('a new player: not inverted', () => {
+    expect(DEFAULT_SETTINGS.invertY).toBe(false)
+    expect(sanitizeSettings({}).invertY).toBe(false)
+  })
+  it('a save from before (settings.v1): language and volumes kept, aim back to not inverted (inverted was the default, so a saved true was rarely a choice)', () => {
+    expect(fromSavedV1({ lang: 'fr', music: 3, voice: 9, invertY: true })).toEqual({ lang: 'fr', music: 3, voice: 9, invertY: false })
+    expect(fromSavedV1({ lang: 'ja', music: 6, voice: 6, invertY: false }).invertY).toBe(false)
+  })
+  it('the mouse: up climbs, unless inverted (then pulling back climbs)', () => {
+    // mouseDy: the screen delta, down positive; pitch positive: nose up
+    expect(pitchFromMouse(-10, false)).toBeGreaterThan(0)
+    expect(pitchFromMouse(10, true)).toBeGreaterThan(0)
+  })
+  it('the phone stick: pushing up climbs, unless inverted (then pulling back climbs)', () => {
+    // the stick's forward / back as +1 / -1; positive: nose (or turret) up
+    expect(aimPitchFromStick(1, false)).toBe(1)
+    expect(aimPitchFromStick(-1, false)).toBe(-1)
+    expect(aimPitchFromStick(-1, true)).toBe(1)
+    expect(aimPitchFromStick(0, true)).toBe(0)
   })
 })

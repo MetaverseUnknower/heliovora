@@ -7,6 +7,7 @@ import { mouseLook } from '../shared/controls'
 import { hudState } from './hudState'
 import { onRightHalf } from '../shared/touch'
 import { stepPhoneStick } from '../shared/phoneStick'
+import { aimPitchFromStick } from '../shared/settings'
 
 export type FrameInput = {
   mouseDx: number // screen pixels this frame
@@ -40,7 +41,8 @@ function phoneStick() {
   const dt = stick.at ? Math.min(0.1, Math.max(0, now - stick.at)) : 0
   stick = {
     yaw: stepPhoneStick(stick.yaw, axis(InputAction.IA_RIGHT, InputAction.IA_LEFT), dt),
-    pitch: stepPhoneStick(stick.pitch, -axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD), dt), // inverted
+    // pushing up climbs, unless the player turned on inverted aim (shared/settings.ts)
+    pitch: stepPhoneStick(stick.pitch, aimPitchFromStick(axis(InputAction.IA_FORWARD, InputAction.IA_BACKWARD), hudState.invertY), dt),
     at: now
   }
   return stick
