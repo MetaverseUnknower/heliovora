@@ -9,6 +9,7 @@ import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { movePlayerTo } from '~system/RestrictedActions'
 import { JetLevels } from '../shared/jets'
 import { Vec3 } from '../shared/vec'
+import { CamLock, camLockStep } from '../shared/camLock'
 
 /** Where avatars wait while they fly: a closed box in the scene's south-west corner, below the arena floor. */
 export const PARK = { x: 6, y: 0.5, z: 6 }
@@ -65,11 +66,36 @@ export function useCamera(on: boolean) {
     // panel is sized for it (shared/videoFit.ts)
     VirtualCamera.create(cam, { defaultTransition: { transitionMode: VirtualCamera.Transition.Time(0) }, fov: CAMERA_FOV })
   }
-  if (on) MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: cam })
+  wantCam = on
+  stepCam()
+}
+
+// C's lock (shared/camLock.ts): a CameraModeArea round the avatar from just before the scene takes the camera until it
+// hands it back, so the explorer's photo camera can't be opened (or is closed) while the game holds the view (playtest:
+// stuck in the C camera)
+const camLock = engine.addEntity()
+let lock: CamLock = { lockSince: 0 }
+let wantCam = false
+let lockSystem = false
+function stepCam() {
+  if (!lockSystem) {
+    lockSystem = true
+    engine.addSystem(stepCam)
+  }
+  const r = camLockStep(lock, wantCam, Date.now())
+  lock = r.state
+  const at = Transform.getOrNull(engine.PlayerEntity)?.position
+  if (r.area) {
+    if (!Transform.has(camLock)) Transform.create(camLock, {})
+    if (at) Transform.getMutable(camLock).position = Vector3.create(at.x, at.y + 1, at.z)
+    if (!CameraModeArea.has(camLock)) CameraModeArea.create(camLock, { area: Vector3.create(4, 4, 4), mode: CameraType.CT_THIRD_PERSON })
+  } else if (CameraModeArea.has(camLock)) CameraModeArea.deleteFrom(camLock)
+  const live = MainCamera.getOrNull(engine.CameraEntity)?.virtualCameraEntity === cam
+  if (r.camera && !live) MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: cam })
   // hand the camera back by clearing it, never by deleting MainCamera: the explorer's removal path turns the scene
   // camera off but never lifts its "camera locked" restriction, so the player's camera stayed stuck (playtest: "my
   // camera got stuck after i won"; unity-explorer MainCameraSystem, HandleMainCameraRemoval vs HandleVirtualCameraChange)
-  else if (MainCamera.has(engine.CameraEntity)) MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: undefined })
+  else if (!r.camera && live) MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: undefined })
 }
 /** Put the camera at `pos` looking at `at`; `up` rolls it (the pilot's chase camera rolls with the ship). */
 export function placeCamera(pos: Vec3, at: Vec3, up?: Vec3) {
