@@ -124,7 +124,7 @@ for x in range(SX0 + 6, SX1 - 10, 22):
 import random
 rnd = random.Random(7)
 NAME_X = MID + 150  # the ship's name, centred here on the flank (below)
-for y in (8, 26):
+for y in (8, 24.4):  # the upper row under the top skirt (at 26 its slope swallowed two-thirds of each window)
     x = SX0 + 8
     while x < SX1 - 10:
         run = rnd.randint(2, 7)  # a lit stretch of windows, then a dark gap
@@ -136,7 +136,9 @@ for y in (8, 26):
 x = SX0 + 46
 while x < SX1 - 50:
     for k in range(rnd.randint(3, 8)):
-        box('window', x, x + 2.2, Z1 - 12.06, Z1 - 12.0, DECK1 + 5, DECK1 + 6, WINDOW)
+        # proud of the upper deck's face (z Z1 - 12), as the tower's are: built inside it, their faces shared its plane and
+        # flickered against it
+        box('window', x, x + 2.2, Z1 - 12.0, Z1 - 11.75, DECK1 + 5, DECK1 + 6, WINDOW)
         x += 3.6
     x += rnd.randint(14, 40)
 for side in range(4):
