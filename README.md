@@ -74,13 +74,13 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 
 | | Desktop | Phone |
 |---|---|---|
-| Point the ship | mouse (pull back to climb; SETTINGS turns it to push up to climb) | drag a finger on the right side (drag up to point up) |
-| Thrust / reverse | W / S | joystick up / down |
+| Point the ship | mouse (pull back to climb; SETTINGS turns it to push up to climb) | joystick (pull back to climb) |
+| Thrust / reverse | W / S | always on (cruise) |
 | Roll left / right | A / D | — |
-| Strafe left / right | 2 / 3 | joystick left / right |
+| Strafe left / right | 2 / 3 | — |
 | Up / down thrust | Space / Shift | — |
 | Boost | E | E |
-| Fire | F or click | tap or hold the right side, or the big button |
+| Fire | F or click | the big FIRE button, or tap the right side |
 | Dodge (a barrel roll) | 4, or double-tap A / D | jump |
 | U-turn (up and over, then a half roll; keeps your momentum) | 1 | 1 |
 | Struggle when caught | mash A / D | mash jump |
@@ -92,9 +92,9 @@ The mouse steers only while the cursor is locked: click to take the stick.
 cockpit voice, the briefing, the documentary and the museums' signs), picked on
 the carrier's deck.
 
-**Best on desktop.** On phones the left joystick drives and a finger on the right aims and fires (no roll or up/down
-thrust), with labelled FIRE, BOOST, DODGE and U-TURN buttons while you fly or practise, and a gentle aim assist onto
-the open rift.
+**Best on desktop.** Phones fly a simpler ship: the joystick steers and the engines run at cruise (no strafe, roll or
+up/down thrust), with labelled FIRE, BOOST, DODGE and U-TURN buttons while you fly or practise, and a gentle aim
+assist onto the open rift.
 
 Flight is six degrees of freedom with momentum: pointing isn't moving, you coast, and the engines only push you up
 to cruise (a boost nearly triples it). Thrusters on the ship fire whichever way you push. The star's gravity pulls harder the closer you get: dive past it and it flings you out
