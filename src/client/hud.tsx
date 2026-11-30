@@ -15,6 +15,7 @@ import { briefingFromDeck, deckBriefing, hasBriefing, splash, splashBack, splash
 import { practice } from './practice'
 import { keyboardFor } from '../shared/keyboard'
 import { KEYBOARD_SIZE } from '../shared/keyboardLayout'
+import { arrivalCard, cardLines } from '../shared/arrival'
 
 const CYAN = Color4.create(0.3, 1, 0.9, 1)
 const DIM = Color4.create(0, 0, 0, 0.45)
@@ -363,7 +364,9 @@ function Hud() {
   const flying = h.mode === 'pilot' || h.mode === 'copilot'
   const blind = now < h.blindUntil ? (h.blindUntil - now) / h.blindMs : 0
   const white = Math.min(1, blind)
-  const card = h.cardKey ? t(h.cardKey) : h.card
+  const card = h.cardKey === 'arrival' ? arrivalCard(h.phone, (k) => t(k)) : h.cardKey ? t(h.cardKey) : h.card
+  // the card's box fits its text as it wraps (a phone's root is narrower than its canvas: the safe area)
+  const cardW = (UiCanvasInformation.getOrNull(engine.RootEntity)?.width ?? 1600) * (h.phone ? 0.43 : 0.5) - 24
   // the crosshair: gold on the open rift (fire!), violet on the star's crust, cyan with nothing in reach
   const reticle = now < h.hitFlashUntil || h.aim === 'rift' ? GOLD : h.aim === 'star' ? VIOLET : CYAN
   return (
@@ -474,7 +477,7 @@ function Hud() {
       {h.mode === 'splash' ? <Splash /> : null}
       {(h.card || h.cardKey) && now < h.cardUntil ? (
         <UiEntity
-          uiTransform={{ positionType: 'absolute', position: { top: h.mode === 'watch' ? '58%' : '26%', left: '25%' }, width: '50%', height: 22 * (card.split('\n').length + 2) + 24, padding: 12 }}
+          uiTransform={{ positionType: 'absolute', position: { top: h.mode === 'watch' ? '58%' : '26%', left: '25%' }, width: '50%', height: 22 * (cardLines(card, cardW, 20) + 2) + 24, padding: 12 }}
           uiBackground={{ color: Color4.create(0.02, 0.03, 0.06, 0.88) }}
         >
           <Label value={card} fontSize={20} color={Color4.create(0.9, 0.95, 1, 1)} textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />

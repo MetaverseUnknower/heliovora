@@ -51,10 +51,9 @@ function go(e: SplashEvent) {
     // from training you're put outside the booth you used; from the deck's BRIEFING button you stay where you were
     if (!fromDeck) onTrainingDone.cb()
     fromDeck = false
-    if (hudState.phone) {
-      hudState.cardKey = 'phoneCard'
-      hudState.cardUntil = Date.now() + 16000
-    }
+    // the objective for everyone, the phone's controls under it on a phone (shared/arrival.ts)
+    hudState.cardKey = 'arrival'
+    hudState.cardUntil = Date.now() + (hudState.phone ? 16000 : 10000)
   } else if (now !== 'done' && before === 'done') begin()
 }
 // the language screen is the first visit's: picking a language plays the briefing in it, then the carrier (where you

@@ -148,6 +148,7 @@ const en = {
   starBurns: 'THE STAR BURNS AGAIN',
   starLost: 'THE STAR IS LOST',
   wonBody: 'The Heliovora is torn open, and the garden world has its light back.',
+  objective: 'OBJECTIVE\nTear the Heliovora open and give the garden world its light back.',
   time: 'Time {t}',
   lostBody: 'The carrier has no fighters left to send.\nThe crew will be back on deck in a moment. Try again.',
   lostLeft: "The Heliovora had {p}% left.",
@@ -299,6 +300,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     starBurns: 'LA ESTRELLA ARDE DE NUEVO',
     starLost: 'LA ESTRELLA SE HA PERDIDO',
     wonBody: 'La Heliovora ha sido desgarrada, y el mundo jardín recupera su luz.',
+
+    objective: 'OBJETIVO\nDesgarra la Heliovora y devuélvele su luz al mundo jardín.',
     time: 'Tiempo {t}',
     lostBody: 'El portanaves no tiene más cazas que enviar.\nLa tripulación volverá a la cubierta en un momento. Inténtalo de nuevo.',
     lostLeft: "Al Heliovora le quedaba un {p}%.",
@@ -446,6 +449,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     starBurns: 'A ESTRELA BRILHA DE NOVO',
     starLost: 'A ESTRELA ESTÁ PERDIDA',
     wonBody: 'A Heliovora foi rasgada, e o mundo jardim tem sua luz de volta.',
+
+    objective: 'OBJETIVO\nRasgue a Heliovora e devolva a luz ao mundo jardim.',
     time: 'Tempo {t}',
     lostBody: 'O porta-naves não tem mais caças para enviar.\nA tripulação volta ao convés em instantes. Tente de novo.',
     lostLeft: "Restavam {p}% do Heliovora.",
@@ -593,6 +598,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     starBurns: 'L’ÉTOILE BRÛLE À NOUVEAU',
     starLost: 'L’ÉTOILE EST PERDUE',
     wonBody: 'L’Heliovora est déchirée, et le monde-jardin retrouve sa lumière.',
+
+    objective: 'OBJECTIF\nDéchire l’Heliovora et rends sa lumière au monde-jardin.',
     time: 'Temps {t}',
     lostBody: 'Le porte-vaisseaux n’a plus de chasseurs à envoyer.\nL’équipage revient sur le pont dans un instant. Réessaie.',
     lostLeft: "Il restait {p} % au Heliovora.",
@@ -740,6 +747,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     starBurns: 'DER STERN BRENNT WIEDER',
     starLost: 'DER STERN IST VERLOREN',
     wonBody: 'Die Heliovora ist aufgerissen, und die Gartenwelt hat ihr Licht zurück.',
+
+    objective: 'ZIEL\nReiß die Heliovora auf und gib der Gartenwelt ihr Licht zurück.',
     time: 'Zeit {t}',
     lostBody: 'Der Träger hat keine Jäger mehr.\nDie Crew ist gleich wieder an Deck. Versuch es noch einmal.',
     lostLeft: "Dem Heliovora blieben {p} %.",
@@ -887,6 +896,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     starBurns: 'ЗВЕЗДА СНОВА ГОРИТ',
     starLost: 'ЗВЕЗДА ПОТЕРЯНА',
     wonBody: 'Гелиовора разорвана, и мир-сад снова получил свой свет.',
+
+    objective: 'ЗАДАЧА\nРазорви Гелиовору и верни миру-саду его свет.',
     time: 'Время {t}',
     lostBody: 'У авианосца не осталось истребителей.\nЭкипаж скоро вернётся на палубу. Попробуй ещё раз.',
     lostLeft: "У Гелиоворы оставалось {p}%.",
@@ -1034,6 +1045,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     starBurns: '恒星重新燃烧',
     starLost: '恒星已失守',
     wonBody: '赫利奥沃拉已被撕开，花园世界重获光明。',
+
+    objective: '任务\n撕开赫利奥沃拉，让花园世界重获光明。',
     time: '用时 {t}',
     lostBody: '母舰已没有战机可派。\n机组很快会回到甲板。再试一次。',
     lostLeft: "Heliovora 只剩 {p}%。",
@@ -1181,6 +1194,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     starBurns: '星が再び燃える',
     starLost: '星は失われた',
     wonBody: 'ヘリオヴォラは引き裂かれ、庭の世界に光が戻った。',
+
+    objective: '目標\nヘリオヴォラを引き裂き、庭の世界に光を取り戻せ。',
     time: 'タイム {t}',
     lostBody: '母艦に送れる戦闘機はもうない。\nクルーはまもなく甲板に戻る。もう一度挑もう。',
     lostLeft: "ヘリオヴォラの残りは {p}%。",
@@ -1328,6 +1343,8 @@ export const STRINGS: Record<Lang, Record<Key, string>> = {
     starBurns: '별이 다시 타오른다',
     starLost: '별을 잃었다',
     wonBody: '헬리오보라는 찢겨 열렸고, 정원 세계에 빛이 돌아왔다.',
+
+    objective: '목표\n헬리오보라를 찢어 열고, 정원 세계에 빛을 되찾아라.',
     time: '시간 {t}',
     lostBody: '모함에 보낼 전투기가 더 없다.\n승무원이 곧 갑판으로 돌아온다. 다시 도전하라.',
     lostLeft: "헬리오보라는 {p}% 남아 있었다.",

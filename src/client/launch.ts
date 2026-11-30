@@ -76,6 +76,7 @@ export function setupLaunch() {
         .filter((f) => f && f.pilot)
         .map((f) => (f.copilot ? `${nameOf(f.pilot)} & ${nameOf(f.copilot)}` : nameOf(f.pilot)))
         .join('\n')
+      hudState.cardKey = '' // a keyed card (the arrival's) would show over this one
       hudState.card = `${t('starBurns')}\n\n${t('wonBody')}\n\n${t('time', { t: fmt(Date.now() - seenAt('fighting:' + (rv?.startedAt ?? 0))) })}\n\n${crew}`
       // over the reborn star, and gone before the Seedbearer jumps back in (playtest frames: it covered the arrival)
       hudState.cardUntil = Date.now() + (RETURN_S - 0.9) * 1000
@@ -83,6 +84,7 @@ export function setupLaunch() {
       // how close it came (the run's summaries: losses with it on 5% and 16% left looked like any other)
       const b = bossView()
       const left = b && b.maxHp > 0 ? Math.max(1, Math.ceil((b.hp / b.maxHp) * 100)) : 0
+      hudState.cardKey = ''
       hudState.card = `${t('starLost')}\n\n${left ? `${t('lostLeft', { p: left })}\n` : ''}${t('lostBody')}`
       hudState.cardUntil = Date.now() + 11000
     } else if (e.kind === 'reset') {
