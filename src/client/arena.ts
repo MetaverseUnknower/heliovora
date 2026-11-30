@@ -1,6 +1,6 @@
 // The space around the fight: nothing at all (an unlit black dome over the explorer's sky, unlit black over its
 // ground), the garden world the star lights, dim until the star is saved, and a few drifting rocks for speed.
-import { EnvironmentFog, InputAction, Skybox, Sun, TouchScreenControls, engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, Transform, Tween, EasingFunction } from '@dcl/sdk/ecs'
+import { EnvironmentFog, InputAction, Skybox, SkyboxTime, Sun, TouchScreenControls, engine, Entity, GltfContainer, LightSource, Material, MeshRenderer, Transform, Tween, EasingFunction } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA, PLANET } from '../shared/arena'
 import { hudState } from './hudState'
@@ -27,6 +27,17 @@ export function buildArena() {
   })
   EnvironmentFog.createOrReplace(engine.RootEntity, { density: 0, color: dim(0, 0, 0) })
   Sun.createOrReplace(engine.RootEntity, { visible: false, intensity: 0.15 })
+  // phones: the phone app (decentraland/godot-explorer, the 1.16.2 build 881cb05) draws neither our Skybox nor our
+  // EnvironmentFog and ignores scene.json's skyboxConfig.fixedTime, so it showed its daytime sky and a white haze
+  // (playtest screenshots). The one sky control it honours is the SkyboxTime component on the root entity
+  // (lib/src/scene_runner/components/skybox_time.rs): at midnight its sky is the night one (stars, the Milky Way, the
+  // moon) and its fog turns a deep violet (godot/assets/environment/gradients/fog_color.tres). Desktop keeps our sky.
+  let phoneNight = false
+  engine.addSystem(() => {
+    if (phoneNight || !hudState.phone) return
+    phoneNight = true
+    SkyboxTime.createOrReplace(engine.RootEntity, { fixedTime: 1 }) // as scene.json's fixedTime: just past midnight
+  })
   // phones: while flying, the on-screen buttons are the fighter's: the big button fires (F), plus boost (E), dodge
   // (jump) and flip (1); the rest are hidden, and so is the explorer's reticle (ours is in the HUD). On the deck the
   // normal buttons come back. Desktop ignores this component.
