@@ -4,6 +4,7 @@ import { EnvironmentFog, InputAction, Skybox, Sun, TouchScreenControls, engine, 
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { ARENA, PLANET } from '../shared/arena'
 import { hudState } from './hudState'
+import { PadButton, padButtons } from '../shared/touch'
 import { haloLook, makeHalo, placeHalo } from './atmosphere'
 
 export const world = { planet: 0 as Entity, planetDim: 0 as Entity, sun: 0 as Entity, air: 0 as Entity }
@@ -31,14 +32,16 @@ export function buildArena() {
   // normal buttons come back. Desktop ignores this component.
   // the flying buttons are labelled, a symbol over the word in your language (playtest on mobile: "the buttons need
   // better labeling"; tools/touch_icons.py)
-  const LABELLED: [InputAction, string][] = [
+  const LABELLED: [InputAction, PadButton][] = [
     [InputAction.IA_SECONDARY, 'fire'], [InputAction.IA_PRIMARY, 'boost'], [InputAction.IA_JUMP, 'dodge'], [InputAction.IA_ACTION_3, 'uturn']
   ]
   let flightPad: string | null = null
   engine.addSystem(() => {
     // practice too (playtest: "make the mobile controls the same in practice mode as the real fight")
     const flying = hudState.mode === 'pilot' || hudState.mode === 'copilot' || hudState.practicing
-    const key = flying ? `flying ${hudState.lang}` : 'deck'
+    // a gunner's pad is FIRE alone (shared/touch.ts padButtons)
+    const seat = hudState.mode === 'copilot' ? 'copilot' : 'pilot'
+    const key = flying ? `flying ${seat} ${hudState.lang}` : 'deck'
     if (key === flightPad) return
     flightPad = key
     TouchScreenControls.createOrReplace(engine.RootEntity, flying
@@ -46,7 +49,10 @@ export function buildArena() {
           mainAction: InputAction.IA_SECONDARY,
           touchInputs: [
             ...[InputAction.IA_ACTION_4, InputAction.IA_ACTION_5, InputAction.IA_ACTION_6, InputAction.IA_POINTER].map((a) => ({ inputAction: a, hide: true })),
-            ...LABELLED.map(([a, name]) => ({ inputAction: a, hide: false, icon: Material.Texture.Common({ src: `assets/images/touch/${hudState.lang}/${name}.png` }) }))
+            ...LABELLED.map(([a, name]) =>
+              padButtons(seat).includes(name)
+                ? { inputAction: a, hide: false, icon: Material.Texture.Common({ src: `assets/images/touch/${hudState.lang}/${name}.png` }) }
+                : { inputAction: a, hide: true })
           ],
           hideJoystick: false,
           hideCrosshair: true

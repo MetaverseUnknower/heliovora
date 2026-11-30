@@ -86,6 +86,7 @@ two-seat fighters, and launch to break the canopy open. (The full lore is in [do
 | U-turn (up and over, then a half roll; keeps your momentum) | 1 | U-TURN |
 | Struggle when caught | mash A / D | mash DODGE |
 | Leave your fighter | hold Ctrl (or click RETURN TO THE CARRIER) | the RETURN TO THE CARRIER button |
+| Aim and fire the turret (copilot) | mouse, click | joystick, the FIRE button (a gunner's only button) |
 
 The mouse steers only while the cursor is locked: click to take the stick.
 
