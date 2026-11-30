@@ -14,8 +14,7 @@ const area = (ps: ReturnType<typeof phoneSkyPlanes>) => ps.reduce((s, p) => s + 
 
 describe('phone sky pieces', () => {
   const planes = phoneSkyPlanes(1024, top, 160)
-  it('stay under the old 240 m cap and inside the scene', () => {
-    expect(top).toBeLessThan(240)
+  it('stay inside the scene', () => {
     for (const p of planes) {
       const e = extent(p)
       expect(e.y0).toBeGreaterThanOrEqual(0)
@@ -55,17 +54,15 @@ describe('the floor around the carrier deck', () => {
   })
 })
 
-describe('the phone sky models', () => {
-  it('are baked from these faces (tools/phone_sky_glb.cjs): the box reaches the World edges and PHONE_SKY_TOP', async () => {
-    const fs = await import('fs')
-    const b = fs.readFileSync('assets/models/phone_sky.glb')
-    const n = b.readUInt32LE(12)
-    const j = JSON.parse(b.subarray(20, 20 + n).toString())
-    expect(j.extensionsUsed).toContain('KHR_materials_unlit') // fogless on the phone
-    const a = j.accessors[0]
-    expect(a.min[0]).toBeCloseTo(0, 1)
-    expect(a.max[0]).toBeCloseTo(1024, 1)
-    expect(a.max[1]).toBeCloseTo(PHONE_SKY_TOP, 1)
-    expect(a.min[2]).toBeCloseTo(-1024, 1) // glTF's z is the scene's, flipped
+describe('the bay backdrop', () => {
+  it('covers the bay as seen from the back of the deck', async () => {
+    const { BAY_BACKDROP } = await import('../src/shared/phoneSky')
+    // the opening's far corners (x 482 / 542, up to 12 m, at z 48) seen from z 10, 1.6 m up, reach the backdrop's plane at
+    const eye = { x: 512, y: 1.6, z: 10 }
+    const t = (BAY_BACKDROP.pos.z - eye.z) / (48 - eye.z)
+    const hx = 30 * t, top = eye.y + (12 - eye.y) * t
+    expect(BAY_BACKDROP.scale.x / 2).toBeGreaterThan(hx)
+    expect(BAY_BACKDROP.pos.y + BAY_BACKDROP.scale.y / 2).toBeGreaterThan(top)
+    expect(BAY_BACKDROP.pos.y - BAY_BACKDROP.scale.y / 2).toBeLessThanOrEqual(0)
   })
 })

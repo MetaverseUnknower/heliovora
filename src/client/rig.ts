@@ -12,6 +12,7 @@ import { Vec3 } from '../shared/vec'
 
 /** Where avatars wait while they fly: a closed box in the scene's south-west corner, below the arena floor. */
 export const PARK = { x: 6, y: 0.5, z: 6 }
+import { dioramaAt, keepReal } from './diorama'
 const V = (p: Vec3) => Vector3.create(p.x, p.y, p.z)
 
 let boxBuilt = false
@@ -65,11 +66,15 @@ export function useCamera(on: boolean) {
     // panel is sized for it (shared/videoFit.ts)
     VirtualCamera.create(cam, { defaultTransition: { transitionMode: VirtualCamera.Transition.Time(0) }, fov: CAMERA_FOV })
   }
+  keepReal(cam)
+  keepReal(look)
   if (on) MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: cam })
   // hand the camera back by clearing it, never by deleting MainCamera: the explorer's removal path turns the scene
   // camera off but never lifts its "camera locked" restriction, so the player's camera stayed stuck (playtest: "my
   // camera got stuck after i won"; unity-explorer MainCameraSystem, HandleMainCameraRemoval vs HandleVirtualCameraChange)
   else if (MainCamera.has(engine.CameraEntity)) MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: undefined })
+  // the avatar walks the real deck again: the World at its true size
+  if (!on) dioramaAt(null)
 }
 /** Put the camera at `pos` looking at `at`; `up` rolls it (the pilot's chase camera rolls with the ship). */
 export function placeCamera(pos: Vec3, at: Vec3, up?: Vec3) {
@@ -78,6 +83,9 @@ export function placeCamera(pos: Vec3, at: Vec3, up?: Vec3) {
   const d = Vector3.subtract(V(at), V(pos))
   if (Vector3.length(d) > 1e-3) t.rotation = Quaternion.lookRotation(d, up ? V(up) : Vector3.Up())
   Transform.getMutable(look).position = V(at)
+  // on a phone the World is drawn shrunk round this point, out of the fog (client/diorama.ts); the camera and its
+  // target stay in the real World, where the camera really is
+  dioramaAt(pos)
 }
 
 // ---- fighters

@@ -15,9 +15,13 @@ export type Rect = { x0: number; x1: number; z0: number; z1: number }
 /** No piece wider or taller than this (an older phone explorer hides a mesh that crosses the scene's bounds whole, so
  *  smaller pieces keep the rest showing). */
 export const PIECE_M = 256
-/** The top of the phone's sky box. Phone explorers before Sep 21 2026 cap a World at its parcels' Genesis height
- *  (log2(4097) x 20 = 240 m here), not 330 m: the ceiling and walls stop under it. */
-export const PHONE_SKY_TOP = 235
+/** The top of the phone's sky box: the World's ceiling (shared/arena.ts WORLD_HEIGHT), less the inset. */
+export const PHONE_SKY_TOP = 330
+
+/** The deck's backdrop on a phone: a starfield across the bay, 10 m out and wider and taller than its opening seen
+ *  from the deck (the bay is x 482..542, 12 m high, at z 48; from the spawn at z 10 it spans 38 m of depth), so the
+ *  phone's fogged daytime sky doesn't show through it. Only while the World is at its true size. */
+export const BAY_BACKDROP: SkyPlane = { pos: { x: 512, y: 20, z: 58 }, rot: { x: 0, y: 0, z: 0 }, scale: { x: 110, y: 40, z: 1 }, repeat: { u: 110 / 160, v: 40 / 160 } }
 
 const cuts = (a: number, b: number) => {
   const n = Math.max(1, Math.ceil((b - a) / PIECE_M - 1e-9))
@@ -68,7 +72,3 @@ export function phoneSkyPlanes(side: number, top: number, tileM: number, hole?: 
   ]
 }
 
-/** The World's layout for the phone's sky (tools/phone_sky_glb.cjs bakes it into models): a 64-parcel side, a tile
- *  every 160 m, and the deck and museum left open (tools/blender/hangar.py's deck box x 472..556, z 2..52, and
- *  museum.py's room to x 598). */
-export const PHONE_SKY_LAYOUT = { SIDE: 1024, TILE_M: 160, DECK_RECT: { x0: 472, x1: 598, z0: 2, z1: 52 } as Rect }
