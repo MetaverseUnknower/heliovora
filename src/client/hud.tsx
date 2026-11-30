@@ -33,9 +33,16 @@ function Icon(props: { name: string; size: number; on?: boolean; tint?: Color4 }
 
 const RED = Color4.create(1, 0.3, 0.3, 1)
 
+/** The phone's font has Hangul but no Han characters (playtest screenshots: 中文 and 日本語 drawn as boxes), so on a
+ *  phone Chinese and Japanese are named in Latin letters. */
+type LangRow = (typeof LANGS)[number]
+const HAN_FREE: Partial<Record<string, { label: string; name: string }>> = { zh: { label: 'ZH', name: 'Chinese (ZH)' }, ja: { label: 'JA', name: 'Japanese (JA)' } }
+const langLabel = (l: LangRow) => (h.phone && HAN_FREE[l.code]?.label) || l.label
+const langName = (l: LangRow) => (h.phone && HAN_FREE[l.code]?.name) || l.name
+
 function Bar(props: { label: string; value: number; color: Color4; width: number; icon: string; on?: boolean; tint?: Color4 }) {
   return (
-    <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'flex-end', margin: { right: 16 } }}>
+    <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'flex-end', margin: h.phone ? { bottom: 6 } : { right: 16 } }}>
       <Icon name={props.icon} size={34} on={props.on} tint={props.tint} />
       <UiEntity uiTransform={{ flexDirection: 'column', margin: { left: 6 } }}>
         <Label value={props.label} fontSize={13} color={props.color} uiTransform={{ height: 18 }} />
@@ -104,7 +111,7 @@ function Splash() {
         <Label value={t('chooseLanguage')} fontSize={18} color={Color4.create(0.75, 0.9, 1, 1)} uiTransform={{ height: 40, margin: { bottom: 12 } }} />
         <UiEntity uiTransform={{ width: Math.min(cw - 32, 760), flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
           {LANGS.map((l) => (
-            <Button key={l.code} text={l.name} width={h.phone ? 130 : 220} size={h.phone ? 16 : 20} on={h.lang === l.code} onClick={() => splashPick(l.code)} />
+            <Button key={l.code} text={langName(l)} width={h.phone ? 130 : 220} size={h.phone ? 16 : 20} on={h.lang === l.code} onClick={() => splashPick(l.code)} />
           ))}
         </UiEntity>
       </UiEntity>
@@ -178,7 +185,7 @@ function Splash() {
       {/* below the explorer's own panels (location top-left, tools top-right) */}
       <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 70, top: 220 }, flexDirection: 'row', flexWrap: 'wrap', width: 300 }}>
         {LANGS.map((l) => (
-          <Button key={l.code} text={l.label} width={l.label.length > 2 ? 60 : 40} size={12} on={h.lang === l.code} onClick={() => splashLang(l.code)} />
+          <Button key={l.code} text={langLabel(l)} width={langLabel(l).length > 2 ? 60 : 40} size={12} on={h.lang === l.code} onClick={() => splashLang(l.code)} />
         ))}
       </UiEntity>
     </UiEntity>
@@ -205,14 +212,22 @@ function SettingsPanel() {
       <UiEntity uiTransform={{ flexDirection: 'column', alignItems: 'center', padding: 16 }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.92) }}>
         {row(t('music'), h.musicLevel, (n) => { h.musicLevel = n; settingsChanged() })}
         {row(t('callouts'), h.voiceLevel, (n) => { h.voiceLevel = n; settingsChanged() })}
-        <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', margin: { bottom: 10 } }}>
+        {h.phone ? null : <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', margin: { bottom: 10 } }}>
           <Label value={t('mouseLabel')} fontSize={15} color={Color4.create(0.85, 0.95, 1, 1)} textAlign="middle-left" uiTransform={{ width: 150 }} />
           <Button text={h.invertY ? t('pullClimb') : t('pushClimb')} width={330} size={14} on={!h.invertY} onClick={() => { h.invertY = !h.invertY; settingsChanged() }} />
-        </UiEntity>
+        </UiEntity>}
         <Button text={t('done')} width={160} size={14} on onClick={() => { h.settingsOpen = false }} />
       </UiEntity>
     </UiEntity>
   )
+}
+
+/** Where the toast goes: top right, but under practice's TO THE CARRIER panel during the splash, and on a phone in
+ *  flight or practice along the bottom middle (top right is the phone's radar, the right edge its buttons). */
+function toastAt(w: number) {
+  const flying = h.mode === 'pilot' || h.mode === 'copilot'
+  if (h.phone && (flying || h.mode === 'splash')) return { position: { bottom: 16, left: '50%' as const }, margin: { left: -w / 2 } }
+  return { position: { top: h.mode === 'splash' ? 350 : flying ? 230 : 110, right: 24 } }
 }
 
 /** An achievement just earned (records.ts queues them): top right, clear of the star's bar and the banners, its badge
@@ -222,7 +237,7 @@ function Toast() {
   const c = h.toasts[0]
   const mine = c.mine
   return (
-    <UiEntity uiTransform={{ positionType: 'absolute', position: { top: h.mode === 'pilot' || h.mode === 'copilot' ? 230 : 110, right: 24 }, width: mine ? 500 : 380, flexDirection: 'row' }}>
+    <UiEntity uiTransform={{ positionType: 'absolute', ...toastAt(mine ? 500 : 380), width: mine ? 500 : 380, flexDirection: 'row' }}>
       <UiEntity uiTransform={{ width: 6, height: '100%' }} uiBackground={{ color: mine ? GOLD : Color4.create(0.35, 0.95, 1, 1) }} />
       <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', padding: { left: 10, right: 14, top: 8, bottom: 8 }, flexGrow: 1 }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.92) }}>
       <UiEntity uiTransform={{ width: mine ? 92 : 60, height: mine ? 92 : 60, flexShrink: 0, margin: { right: 12 } }} uiBackground={{ textureMode: 'stretch', texture: { src: `assets/images/badges/${c.id}.png` } }} />
@@ -257,7 +272,8 @@ function DeckBar() {
       <Label value={text} fontSize={13} color={open ? Color4.create(0.02, 0.05, 0.08, 1) : fg} />
     </UiEntity>
   )
-  const current = LANGS.find((l) => l.code === h.lang)?.label ?? ''
+  const cur = LANGS.find((l) => l.code === h.lang)
+  const current = cur ? langLabel(cur) : ''
   return (
     <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: h.phone ? 110 : 24 }, width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
       {btn('practice', t('practice'), false, Color4.create(0.45, 0.25, 0.05, 0.9), GOLD_HI, () => { h.settingsOpen = false; h.langOpen = false; h.controlsOpen = false; splashReplay() })}
@@ -271,6 +287,14 @@ function DeckBar() {
 /** The deck's CONTROLS panel (playtest: "a 'controls' tab that just shows the controls in the person's selected
  *  language"): the keyboard picture practice uses, in their language, beside the pilot's controls and the copilot's. */
 function ControlsPanel() {
+  if (h.phone)
+    return (
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, bottom: 160 }, width: '100%', justifyContent: 'center' }}>
+        <UiEntity uiTransform={{ width: 640, padding: 14 }} uiBackground={{ color: Color4.create(0.02, 0.05, 0.08, 0.94) }}>
+          <Label value={t('phoneCard')} fontSize={15} color={Color4.create(0.88, 0.95, 1, 1)} textAlign="middle-left" textWrap="wrap" uiTransform={{ width: '100%', height: 130 }} />
+        </UiEntity>
+      </UiEntity>
+    )
   const kb = keyboardFor(h.lang)
   const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
   const kw = Math.min(((canvas?.width ?? 1600) - 120) * 0.45, 600)
@@ -325,7 +349,7 @@ function LanguagePanel() {
               h.langOpen = false
             }}
           >
-            <Label value={l.name} fontSize={15} color={h.lang === l.code ? Color4.create(0.02, 0.05, 0.08, 1) : Color4.create(0.85, 0.95, 1, 1)} />
+            <Label value={langName(l)} fontSize={15} color={h.lang === l.code ? Color4.create(0.02, 0.05, 0.08, 1) : Color4.create(0.85, 0.95, 1, 1)} />
           </UiEntity>
         ))}
       </UiEntity>
@@ -354,7 +378,8 @@ function Hud() {
       ) : null}
       {flying ? (
         // centred along the bottom on desktop, clear of the chat (left) and the radar (right) (playtest)
-        <UiEntity uiTransform={h.phone ? { positionType: 'absolute', position: { left: '14%', top: 16 }, flexDirection: 'row', alignItems: 'flex-end' } : { positionType: 'absolute', position: { left: 0, bottom: 24 }, width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
+        // phones: a column on the left under LEAVE / SWAP SEATS (a row along the top ran under the star's health bar)
+        <UiEntity uiTransform={h.phone ? { positionType: 'absolute', position: { left: 12, top: 170 }, flexDirection: 'column', alignItems: 'flex-start' } : { positionType: 'absolute', position: { left: 0, bottom: 24 }, width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
           <Bar icon="hull" label={t('hull', { n: Math.round(h.hull) })} value={h.hull / 100} color={h.hull < 30 ? RED : CYAN} width={180} tint={h.hull < 30 ? RED : undefined} on={h.hull < 30 && now % 600 < 300} />
           {h.mode === 'pilot' ? <Bar icon="boost" label={t('boost')} value={h.boost} color={CYAN} width={100} on={h.boost >= 0.999} /> : null}
           {h.mode === 'pilot' ? <Bar icon="dodge" label={h.rollReady >= 1 ? t('dodgeReady') : t('dodge')} value={h.rollReady} color={CYAN} width={70} on={h.rollReady >= 1} /> : null}
