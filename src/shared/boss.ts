@@ -65,7 +65,7 @@ export function newBoss(crewed: number): Boss {
   }
 }
 
-/** Its health for this many crewed fighters: the first counts in full, each one after adds half (playtest: "can we make
+/** Its health for this many crewed fighters: the first counts in full, each one after adds a quarter (TEAM_HP_EXTRA) (playtest: "can we make
  *  multiplayer games a little less difficult? Seems to always be someone who is figuring out the flight controls and
  *  can't figure out how to shoot"): a beginner no longer adds as much as a sharp pilot. Solo is as it was. */
 export const bossHpFor = (crewed: number) => BOSS_HP_PER_FIGHTER * (1 + TEAM_HP_EXTRA * (Math.max(1, crewed) - 1))

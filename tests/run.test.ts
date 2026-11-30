@@ -85,7 +85,7 @@ describe('launch', () => {
     advance(LAUNCH_S)
     expect(run.runView().phase).toBe('fighting')
     expect([f(0).state, f(1).state, f(2).state]).toEqual(['flying', 'hangar', 'flying'])
-    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5) // a second fighter adds half (boss.ts bossHpFor)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.25) // a second person adds a quarter (boss.ts bossHpFor)
     expect(run.runView().reserve).toBe(RESERVE_BASE + 2)
   })
 })
@@ -102,7 +102,7 @@ describe('joining late', () => {
     expect(f(1).state).toBe('launching')
     advance(LAUNCH_S / 2 + 0.1)
     expect(f(1).state).toBe('flying')
-    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5) // a second fighter adds half (boss.ts bossHpFor)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.25) // a second person adds a quarter (boss.ts bossHpFor)
     expect(run.bossView().hp).toBeGreaterThan(hp)
   })
   it('refuses boarding while launching, won or lost — without restarting the countdown (Review Focus 4)', () => {
@@ -283,7 +283,7 @@ describe('review fixes', () => {
     advance(LAUNCH_S / 2 + 0.2)
     expect(f(1).state).toBe('flying')
     expect(run.runView().reserve).toBe(reserve + 1)
-    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5) // a second fighter adds half (boss.ts bossHpFor)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.25) // a second person adds a quarter (boss.ts bossHpFor)
   })
   it('ignores reports that are not finite numbers', () => {
     solo()
@@ -721,11 +721,11 @@ describe('swapping seats in flight (playtest: "can we add a button to swap pilot
 // counted fighters, so a copilot (the game's two-seat crew) halved the fight (sim: 253 s solo, 137 s with a gunner).
 // Now every person aboard counts, a second one adding half as a second fighter does.
 describe('the star grows with the people aboard, copilots too', () => {
-  it('a pilot and a copilot launch against one and a half stars, as two pilots do', () => {
+  it('a pilot and a copilot launch against one and a quarter stars, as two pilots do', () => {
     run.board('a', 0, 'pilot')
     run.board('b', 0, 'copilot')
     advance(COUNTDOWN_S + LAUNCH_S)
-    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.25)
     expect(run.runView().reserve).toBe(RESERVE_BASE + 1) // spares still one per fighter
   })
   it('a full fighter and a lone pilot: three people', () => {
@@ -733,22 +733,22 @@ describe('the star grows with the people aboard, copilots too', () => {
     run.board('b', 0, 'copilot')
     run.board('c', 1, 'pilot')
     advance(COUNTDOWN_S + LAUNCH_S)
-    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 2)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5)
   })
   it('a latecomer copilot on a flying fighter grows it, once, keeping its share of health', () => {
     solo()
     const frac = run.bossView().hp / run.bossView().maxHp
     expect(run.board('b', 0, 'copilot')).toBe(true)
-    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.25)
     expect(run.bossView().hp / run.bossView().maxHp).toBeCloseTo(frac)
     run.board('b', 0, 'copilot') // asking again changes nothing
-    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.25)
   })
   it('a copilot who leaves and comes back counts once', () => {
     solo()
     run.board('b', 0, 'copilot')
     run.leave('b')
     run.board('b', 0, 'copilot')
-    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.5)
+    expect(run.bossView().maxHp).toBe(BOSS_HP_PER_FIGHTER * 1.25)
   })
 })

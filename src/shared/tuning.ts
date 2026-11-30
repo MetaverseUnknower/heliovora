@@ -34,7 +34,7 @@ export const GRAV_INHALE_CAP = 22 // while it inhales (×3): still under THRUST 
 // (lands a shot a quarter of the open time) now wins solo in ~3 min, a sharp one in ~1 min (tests/sim.test.ts)
 export const BOSS_HP_PER_FIGHTER = 180 // playtest (Nov 28, real solo wins in 1:36, 1:44, 2:07 with 380 m guns and 6DOF): was 120
 /** Each crewed fighter after the first adds this much of BOSS_HP_PER_FIGHTER (boss.ts bossHpFor; was 1). */
-export const TEAM_HP_EXTRA = 0.5
+export const TEAM_HP_EXTRA = 0.25 // playtest Nov 30: "only add 25% of health per player because some people really struggle with the controls" (was 0.5)
 export const HIT_DMG = 1
 /** Kamikaze (playtest: "kamikaze attacks do have an effect on the star ... based on velocity"): flying into the star
  *  tears off up to RAM_DMG (a sixth of a solo star), rising from nothing at RAM_MIN m/s to all of it at VMAX. It costs

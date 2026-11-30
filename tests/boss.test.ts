@@ -254,8 +254,8 @@ describe('death and crew', () => {
   })
   it('each fighter after the first adds half as much (playtest: "make multiplayer games a little less difficult ... always someone who is figuring out the flight controls")', () => {
     expect(bossHpFor(1)).toBe(BOSS_HP_PER_FIGHTER) // solo as before
-    expect(bossHpFor(2)).toBe(BOSS_HP_PER_FIGHTER * 1.5)
-    expect(bossHpFor(5)).toBe(BOSS_HP_PER_FIGHTER * 3)
+    expect(bossHpFor(2)).toBe(BOSS_HP_PER_FIGHTER * 1.25)
+    expect(bossHpFor(5)).toBe(BOSS_HP_PER_FIGHTER * 2)
     expect(bossHpFor(0)).toBe(BOSS_HP_PER_FIGHTER)
   })
 })
